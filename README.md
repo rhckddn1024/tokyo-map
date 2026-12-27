@@ -28,6 +28,14 @@ python3 -m http.server 8000 -d app
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.
 
+## 디자인
+
+피그마 원본: [숙소 주변 지도 앱 (복사)](https://www.figma.com/design/xRH4NoRugmJlcn9BEtzzSq)
+
+- "현재 화면"은 지금 앱 화면이고, "캘린더 시안"은 새로 만들 화면입니다. 시안은 사람이 확정한 뒤에 코드로 옮깁니다.
+- 이전 파일(fXySfcf2WLyQcJ1Jab03UL)은 더 쓰지 않습니다.
+- 무료 팀에 있는 파일이라 AI가 피그마를 읽는 횟수에 제한이 있습니다. 필요한 화면의 링크만 주고, 횟수를 다 쓰면 화면 캡처를 줍니다.
+
 ## 같이 작업하는 순서
 
 1. `git pull`로 최신 버전을 받습니다.

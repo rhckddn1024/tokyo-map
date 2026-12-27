@@ -1,0 +1,37 @@
+# 숙소 주변 지도
+
+도쿄 숙소 주변의 맛집과 놀거리를 모은 지도 앱입니다. 빌드 도구 없이 HTML 파일 하나로 돌아가고, 아이폰 홈 화면에 추가할 수 있습니다.
+
+인스타그램 사진과 후기 요약이 들어 있으니 저장소와 배포 주소를 외부에 공개하지 마세요.
+
+## 실행
+
+```
+python3 -m http.server 8000 -d app
+```
+
+브라우저에서 http://localhost:8000 을 엽니다.
+
+## 폴더
+
+| 위치 | 내용 |
+| --- | --- |
+| app/index.html | 화면과 기능 전부 |
+| app/sw.js, app/manifest.webmanifest | PWA 설정 |
+| app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
+| app/base.json, app/buildings.json | 지도 바탕(도로, 건물). 숙소 주변만 들어 있습니다 |
+| app/img | 장소 사진 |
+| data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |
+| data/photos.json | 장소별 사진 목록 |
+| data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
+
+장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.
+
+## 같이 작업하는 순서
+
+1. `git pull`로 최신 버전을 받습니다.
+2. `git switch -c 작업이름`으로 브랜치를 만듭니다.
+3. 고치고 직접 열어서 확인한 다음 커밋하고 푸시합니다.
+4. 깃허브에서 PR을 올리고, 다른 사람이 확인한 뒤 main에 합칩니다.
+
+AI에게 맡길 때 따라야 할 규칙은 AGENTS.md에 있습니다.

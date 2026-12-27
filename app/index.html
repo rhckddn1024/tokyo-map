@@ -100,6 +100,7 @@ body.aiming #osm{top:calc(12px + env(safe-area-inset-top));bottom:auto!important
 #aim .box{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:16px;pointer-events:auto}
 #aim p{margin:0 0 12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.place-slot{display:contents}
 
 /* 목록 판 */
 #sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;top:60%;background:var(--panel);border-radius:16px 16px 0 0;box-shadow:0 -3px 18px rgba(20,35,32,.2);display:flex;flex-direction:column;transition:top .24s cubic-bezier(.2,.8,.2,1)}
@@ -518,7 +519,9 @@ function open(p){
   if(p.i.length){const g=el('div','pics');for(const [src,w,hh,,,,o] of p.i){const b=el('button');b.type='button';b.setAttribute('aria-label',p.k+' 사진 크게 보기');const im=el('img');im.src=src;im.width=w;im.height=hh;im.alt=p.k+(o?' 다른 지점 사진':' 사진');b.append(im);if(o)b.append(el('span','','다른 지점'));b.onclick=()=>{$('bigimg').src=src;$('bigimg').alt=im.alt;$('bigtag').hidden=!o;$('big').showModal()};g.append(b)}d.append(g)}
   d.append(el('p','lead',p.w));
   const e=encodeURIComponent,name=p.j+' '+p.a,go=el('div','row act');
-  go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1&origin=${home[0]},${home[1]}&destination=${e(name)}&travelmode=walking`,p.k+' 구글 지도 길찾기'),a('btn',p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(p.f?' 타베로그':' 구글 지도')+' 사진 보기'));d.append(go);
+  go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1&origin=${home[0]},${home[1]}&destination=${e(name)}&travelmode=walking`,p.k+' 구글 지도 길찾기'),a('btn',p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(p.f?' 타베로그':' 구글 지도')+' 사진 보기'));
+  const slot=el('span','place-slot');
+  go.append(slot);d.append(go);
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
@@ -543,6 +546,7 @@ function open(p){
   d.append(r);
   if(p.i.length){const c=el('p','cred','사진 ');p.i.forEach((x,i)=>{if(i)c.append(', ');c.append(a('',`${x[3]} (${x[4]})`,x[5],x[3]+' 사진 원본'))});d.append(c)}
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');d.focus({preventScroll:true});focus(p.g,16);labels();
+  document.dispatchEvent(new CustomEvent('place-open',{detail:{id:p.id,slot}}));
 }
 function closeDetail(){if(!sel)return;const m=mk.get(sel);m.getElement()?.classList.remove('on');m.setZIndexOffset(0);const keep=shown.includes(sel);if(!keep)m.remove();sel=null;$('detail').hidden=true;$('list').hidden=$('bar').hidden=false;if(last?.isConnected)last.focus({preventScroll:true})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('plan').hidden&&!$('big').open&&!$('rf').open&&!$('backup').open){if(!$('aim').hidden)aim(false);else closeDetail()}});

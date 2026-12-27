@@ -9,6 +9,7 @@ const KINDS = { food: '맛집', cafe: '카페·빵집', bath: '온천·사우나
 const LENGTHS = [30, 60, 90, 120, 180];
 const FIELDS = ['title', 'date', 'start', 'min', 'memo'];
 const POLL = 20_000;
+const TOAST = 6_000;
 
 const root = document.getElementById('plan');
 let plan = null;
@@ -16,6 +17,9 @@ let needLogin = false;
 let problem = '';
 let removed = null;
 let sheet = null;
+let toast = null;
+let lastDay = FIRST_DAY;
+let waiting = null;
 let turn = 0;
 
 function el(tag, className, ...children) {
@@ -116,6 +120,7 @@ function drawLogin() {
       needLogin = false;
       draw();
       await load();
+      if (waiting && !needLogin) resume();
     } catch (error) {
       alert.textContent = error.message;
       submit.disabled = false;
@@ -202,7 +207,7 @@ function drawDay(date) {
     if (inTrip(target)) head.append(link('plan-move', `#plan/${target}`, text));
   }
 
-  const add = el('div', 'plan-add', button('btn key plan-wide', '일정 추가', () => openForm(null, date)));
+  const add = el('div', 'plan-add', button('btn key plan-wide', '일정 추가', () => openForm(null, { date })));
   const events = eventsOn(date);
   if (!events.length) {
     return [head, el('div', 'plan-empty', el('h2', '', '아직 일정이 없어요'), el('p', 'plan-sub', '가고 싶은 곳을 먼저 넣어 보세요.')), add];
@@ -223,12 +228,55 @@ function accept(event) {
   load();
 }
 
+async function addFromPlace(place, trigger) {
+  const draft = { date: lastDay, title: place.k, place: place.id };
+  if (!plan && !needLogin) {
+    trigger.disabled = true;
+    await load();
+    trigger.disabled = false;
+    if (isOpen() || !trigger.isConnected) return;
+  }
+  if (needLogin) loginFirst(draft);
+  else openForm(null, draft);
+}
+
+function loginFirst(draft) {
+  waiting = draft;
+  location.hash = '#plan';
+}
+
+function resume() {
+  const draft = waiting;
+  waiting = null;
+  // 주소가 바뀔 때 열린 창을 닫으므로, 지도로 돌아간 다음에 엽니다.
+  addEventListener('hashchange', () => openForm(null, draft), { once: true });
+  window.app.openPlace(draft.place);
+}
+
+function closeToast() {
+  clearTimeout(toast?.timer);
+  toast?.node.remove();
+  toast = null;
+}
+
+function showToast(event) {
+  closeToast();
+  const node = el('div', 'plan-toast', el('p', '', `${dateText(event.date)}에 넣었어요`), link('', `#plan/${event.date}`, '일정 보기'));
+  node.setAttribute('role', 'status');
+  document.body.append(node);
+  toast = { node, timer: setTimeout(closeToast, TOAST) };
+}
+
 function openSheet() {
   sheet?.close();
   const dialog = el('dialog', 'plan-sheet');
   dialog.setAttribute('aria-labelledby', 'plan-sheet-title');
   dialog.addEventListener('cancel', event => {
     if (dialog.dataset.busy) event.preventDefault();
+  });
+  // 지도도 Esc로 장소 상세를 닫으므로 창 밖으로 보내지 않습니다.
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.stopPropagation();
   });
   dialog.addEventListener('close', () => {
     dialog.remove();
@@ -261,7 +309,7 @@ function alertLine() {
   return alert;
 }
 
-async function save(dialog, alert, task, onConflict) {
+async function save(dialog, alert, task, onConflict, draft) {
   setBusy(dialog, true);
   alert.textContent = '';
   try {
@@ -270,10 +318,13 @@ async function save(dialog, alert, task, onConflict) {
     dialog.close();
     accept(event);
     if (!event.gone && openDay() && openDay() !== event.date) location.hash = `#plan/${event.date}`;
+    if (!event.gone && !isOpen()) showToast(event);
   } catch (error) {
     setBusy(dialog, false);
-    if (error.status === 401) askLogin();
-    else if (error.status === 409 && error.event && dialog.isConnected) onConflict(error.event);
+    if (error.status === 401) {
+      askLogin();
+      if (draft && !isOpen()) loginFirst(draft);
+    } else if (error.status === 409 && error.event && dialog.isConnected) onConflict(error.event);
     else alert.textContent = error.message;
   }
 }
@@ -334,8 +385,8 @@ function lengthField(min) {
   return [group, extra];
 }
 
-function openForm(event, date) {
-  const base = event ?? { id: crypto.randomUUID(), date, start: null, min: 60, title: '', place: null, memo: '' };
+function openForm(event, draft) {
+  const base = event ?? { id: crypto.randomUUID(), start: null, min: 60, title: '', place: null, memo: '', ...draft };
   const dialog = openSheet();
   const alert = alertLine();
 
@@ -376,7 +427,7 @@ function openForm(event, date) {
       return;
     }
     if (!event) {
-      save(dialog, alert, () => create(next), latest => showConflict(dialog, latest, differences(latest, next), show));
+      save(dialog, alert, () => create(next), latest => showConflict(dialog, latest, differences(latest, next), show), next);
       return;
     }
     const changes = differences(base, next);
@@ -489,8 +540,11 @@ function start() {
   let wasOpen = false;
   const move = () => {
     sheet?.close();
+    closeToast();
     removed = null;
+    lastDay = openDay() ?? lastDay;
     if (!isOpen()) {
+      waiting = null;
       wasOpen = false;
       return;
     }
@@ -504,6 +558,14 @@ function start() {
   setInterval(refresh, POLL);
   move();
 }
+
+document.addEventListener('place-open', ({ detail: { id, slot } }) => {
+  const place = window.app?.place(id);
+  if (!place) return;
+  const add = button('btn', '일정에 추가', () => addFromPlace(place, add));
+  add.setAttribute('aria-label', `${place.k} 일정에 추가`);
+  slot.replaceChildren(add);
+});
 
 if (window.app) start();
 else document.addEventListener('app-ready', start, { once: true });

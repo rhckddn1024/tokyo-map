@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tokyo-map",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": { "directory": "./app", "run_worker_first": ["/api/*"] },
+  // database_id는 계정 주인이 D1을 만든 뒤 실제 값으로 바꿉니다.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tokyo-map", "database_id": "REPLACE_WITH_PRODUCTION_ID", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "2701", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "env": {
+    "test": {
+      "name": "tokyo-map-test",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "tokyo-map-test", "database_id": "REPLACE_WITH_TEST_ID", "migrations_dir": "migrations" }
+      ],
+      "ratelimits": [
+        { "name": "LOGIN_LIMIT", "namespace_id": "2702", "simple": { "limit": 5, "period": 60 } }
+      ]
+    }
+  }
+}

@@ -41,6 +41,7 @@ server/
   index.js            주소 나누기, 오류 응답
   auth.js             로그인, 쿠키
   events.js           일정 읽기, 추가, 수정
+  http.js             응답과 오류 형식
 migrations/           DB 표를 바꾸는 SQL. 번호 순서로 실행됩니다
 test/                 서버 테스트
 wrangler.jsonc        서버, DB, 배포 설정
@@ -223,7 +224,7 @@ document.dispatchEvent(new CustomEvent('place-open', { detail: { id, slot } }));
 
 | 단계 | 내용 | 고치는 파일 | 끝났다고 보는 기준 | 상태 |
 | --- | --- | --- | --- | --- |
-| 1 | 서버, DB, 로그인 | `server/`, `migrations/`, `test/`, `wrangler.jsonc`, `package.json`, `.gitignore` | 동시 추가 50건이 모두 남고, 같은 일정을 동시에 고치면 1명만 저장됩니다. 로그인하지 않으면 일정을 볼 수 없습니다 | 시작 전 |
+| 1 | 서버, DB, 로그인 | `server/`, `migrations/`, `test/`, `wrangler.jsonc`, `package.json`, `.gitignore` | 동시 추가 50건이 모두 남고, 같은 일정을 동시에 고치면 1명만 저장됩니다. 로그인하지 않으면 일정을 볼 수 없습니다 | PR 확인 중 |
 | 2 | 탭과 지도 연결 | `app/index.html`, `app/sw.js` | 지도 화면이 지금과 똑같이 동작하고 `app-ready`, `place-open`이 옵니다 | 시작 전 |
 | 3 | 캘린더, 하루 일정, 편집, 로그인 화면 | `app/api.js`, `app/plan.js`, `app/plan.css` | 한 기기에서 고친 일정이 다른 기기에 20초 안에 보입니다 | 시작 전 |
 | 4 | 장소에서 일정 추가, 오프라인 보기 | `app/plan.js`, `app/sw.js` | 비행기 모드에서도 마지막 일정이 보입니다 | 시작 전 |

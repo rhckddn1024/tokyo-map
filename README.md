@@ -23,6 +23,7 @@ python3 -m http.server 8000 -d app
 | app/img | 장소 사진 |
 | data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |
 | data/photos.json | 장소별 사진 목록 |
+| docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 (확정) |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.

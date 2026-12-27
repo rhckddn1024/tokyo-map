@@ -10,6 +10,7 @@ const LENGTHS = [30, 60, 90, 120, 180];
 const FIELDS = ['title', 'date', 'start', 'min', 'memo'];
 const POLL = 20_000;
 const TOAST = 6_000;
+const HOLD = 500;
 
 const root = document.getElementById('plan');
 let plan = null;
@@ -20,6 +21,7 @@ let sheet = null;
 let toast = null;
 let lastDay = FIRST_DAY;
 let waiting = null;
+let opened = null;
 let turn = 0;
 
 function el(tag, className, ...children) {
@@ -183,6 +185,64 @@ function drawCalendar() {
   return [head, week, grid];
 }
 
+function onHold(node, action) {
+  let timer = 0;
+  let held = false;
+  let from = null;
+  const cancel = () => clearTimeout(timer);
+  const run = () => {
+    cancel();
+    if (sheet || !node.isConnected) return;
+    held = true;
+    action();
+  };
+  node.addEventListener('pointerdown', event => {
+    cancel();
+    held = false;
+    from = event;
+    if (event.button === 0) timer = setTimeout(run, HOLD);
+  });
+  node.addEventListener('pointermove', event => {
+    if (from && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) > 10) cancel();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, cancel);
+  // 안드로이드의 길게 누르기, 마우스 오른쪽 단추, 키보드 메뉴 키가 모두 여기로 옵니다.
+  node.addEventListener('contextmenu', event => {
+    event.preventDefault();
+    run();
+  });
+  // 꾹 누른 손을 뗄 때 오는 클릭은 버립니다.
+  node.addEventListener('click', event => {
+    if (held && event.detail) event.stopImmediatePropagation();
+    held = false;
+  }, { capture: true });
+}
+
+function openEventPlace(event) {
+  opened = event;
+  window.app.openPlace(event.place);
+  opened = null;
+}
+
+function openInfo(event) {
+  const dialog = openSheet();
+  const rows = [
+    ['날짜', dateText(event.date)],
+    ['시작 시각', event.start ?? '시간 미정'],
+    ['소요 시간', minutesText(event.min)],
+  ];
+  if (event.memo) rows.push(['메모', event.memo]);
+  fill(dialog, event.title, () => dialog.close(),
+    el('dl', 'plan-info', ...rows.flatMap(([name, value]) => [el('dt', '', name), el('dd', '', value)])));
+}
+
+function drawNote(event) {
+  const note = el('div', 'plan-note',
+    el('p', 'plan-version-who', `${dateText(event.date)} ${event.start ?? '시간 미정'}, ${minutesText(event.min)}`));
+  if (event.memo) note.append(el('p', 'plan-note-memo', event.memo));
+  return note;
+}
+
 function drawEvent(event) {
   const place = event.place && window.app.place(event.place);
   const mark = el('span', 'plan-mark');
@@ -194,7 +254,8 @@ function drawEvent(event) {
   }
   const body = el('span', 'plan-body', el('span', 'plan-name', event.title), el('span', 'plan-sub', minutesText(event.min)));
   if (event.memo) body.append(el('span', 'plan-memo', event.memo));
-  const row = button('plan-row', '', () => openForm(event));
+  const row = button('plan-row', '', () => (place ? openEventPlace(event) : openInfo(event)));
+  onHold(row, () => openForm(event));
   row.append(el('span', 'plan-time', event.start ?? ''), mark, body);
   return el('li', '', row);
 }
@@ -548,6 +609,8 @@ function start() {
       wasOpen = false;
       return;
     }
+    // 캘린더에서 고치면 달라질 수 있어서 장소 상세에 남은 메모를 지웁니다.
+    document.querySelector('.plan-note')?.remove();
     draw();
     root.scrollTop = 0;
     if (!wasOpen) refresh();
@@ -565,6 +628,11 @@ document.addEventListener('place-open', ({ detail: { id, slot } }) => {
   const add = button('btn', '일정에 추가', () => addFromPlace(place, add));
   add.setAttribute('aria-label', `${place.k} 일정에 추가`);
   slot.replaceChildren(add);
+  if (opened?.place === id) {
+    const head = slot.closest('#detail')?.querySelector('.dh');
+    if (head) head.after(drawNote(opened));
+    else slot.parentElement.before(drawNote(opened));
+  }
 });
 
 if (window.app) start();

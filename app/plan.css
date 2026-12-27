@@ -41,7 +41,7 @@
 .plan-dayhead .ic{width:24px;height:24px}
 #plan .plan-move{display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;font-size:15px;font-weight:500;color:var(--key)}
 .plan-list li{border-bottom:1px solid var(--line)}
-.plan-row{display:flex;gap:12px;width:100%;padding:14px 16px;text-align:left}
+.plan-row{display:flex;gap:12px;width:100%;padding:14px 16px;text-align:left;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .plan-time{flex:none;width:48px;font-weight:700;font-variant-numeric:tabular-nums}
 .plan-mark{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--c,var(--soft));color:var(--pinink)}
 .plan-mark .ic{width:18px;height:18px}
@@ -79,6 +79,13 @@
 .plan-version .plan-name{white-space:pre-wrap}
 .plan-sheet .btn+.btn{margin-top:-10px;font-weight:500}
 .plan-actions .btn+.btn{margin-top:0;font-weight:700}
+.plan-info{display:grid;grid-template-columns:72px 1fr;gap:12px;margin:0;line-height:1.5}
+.plan-info dt{font-size:15px;line-height:24px;color:var(--sub)}
+.plan-info dd{min-width:0;margin:0;font-size:16px;white-space:pre-line;overflow-wrap:anywhere}
+.plan-note{margin:4px 0 12px;padding:12px 14px;border-radius:10px;background:var(--soft)}
+.plan-note p{margin:0}
+.plan-note .plan-note-memo{margin-top:2px;font-size:16px;white-space:pre-line;overflow-wrap:anywhere}
+
 .plan-toast{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(var(--tab,56px) + env(safe-area-inset-bottom) + 2px);display:flex;align-items:center;min-height:54px;padding:4px 4px 4px 16px;border-radius:10px;background:var(--ink);color:var(--panel);font-size:15px}
 .plan-toast p{flex:1;margin:0;font-weight:500}
 .plan-toast a{display:grid;place-items:center;height:44px;padding:0 12px;color:inherit;font-weight:700;text-underline-offset:3px}

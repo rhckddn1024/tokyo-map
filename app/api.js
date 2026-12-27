@@ -28,3 +28,5 @@ async function call(method, path, body) {
 export const login = (code, who) => call('POST', 'login', { code, who });
 export const logout = () => call('POST', 'logout');
 export const getPlan = rev => call('GET', rev === undefined ? 'plan' : `plan?rev=${rev}`);
+export const addEvent = event => call('POST', 'events', event);
+export const editEvent = (id, changes) => call('PATCH', `events/${id}`, changes);

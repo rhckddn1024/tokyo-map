@@ -184,20 +184,27 @@ h3+.vid{border-top:0;padding-top:2px}
 .rate.big .st,.rate.big .st svg,.rate.big .st i{height:20px}.rate.big .st,.rate.big .st svg{width:100px}
 .rank{margin:2px 0 0;font-size:15px}
 .rank b{color:var(--key)}
-#rf{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88%;background:var(--panel);color:var(--ink);border-radius:16px 16px 0 0;overflow:auto}
-#rf::backdrop{background:rgba(8,12,11,.45)}
-#rf>div{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
-#rf header{display:flex;align-items:center;justify-content:space-between}
-#rf h2{font-size:18px;margin:0}
+#backup-open{margin-left:auto;padding:0 12px}
+#backup p{margin:8px 0;line-height:1.55}
+#backup #backup-note{font-size:16px;color:var(--ink)}
+#backup .row{margin-top:16px}
+#backup .row button{flex:1}
+#home-choice{display:flex;align-items:center;gap:8px;min-height:44px}
+#use-home{width:20px;height:20px;accent-color:var(--key)}
+:is(#rf,#backup){border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88%;background:var(--panel);color:var(--ink);border-radius:16px 16px 0 0;overflow:auto}
+:is(#rf,#backup)::backdrop{background:rgba(8,12,11,.45)}
+:is(#rf,#backup)>div{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+:is(#rf,#backup) header{display:flex;align-items:center;justify-content:space-between}
+:is(#rf,#backup) h2{font-size:18px;margin:0}
 #rf h3{font-size:15px;margin:16px 0 8px}
-#rf p{margin:0;font-size:14px;color:var(--sub)}
+:is(#rf,#backup) p{margin:0;font-size:14px;color:var(--sub)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-size:15px;font-weight:500}
 .opts button span{color:var(--sub);font-weight:400;font-variant-numeric:tabular-nums}
 .opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
 .opts button[aria-pressed=true] span{color:inherit}
 #rf .row{margin-top:20px;flex-wrap:nowrap}#rf .row .key{flex:1}
-@media (min-width:860px){#rf{margin:auto;border-radius:16px}}
+@media (min-width:860px){:is(#rf,#backup){margin:auto;border-radius:16px}}
 .act{margin:12px 0 4px}
 .langs{display:flex;gap:4px;margin:0 0 4px;overflow-x:auto;scrollbar-width:none}
 .langs button{flex:none;height:44px;padding:0 12px;border-bottom:3px solid transparent;color:var(--sub);font-size:15px;font-weight:500;white-space:nowrap}
@@ -265,7 +272,7 @@ h3+.vid{border-top:0;padding-top:2px}
 
 <section id="sheet" aria-label="장소 목록">
   <button id="grip" aria-label="목록 크기 조절"></button>
-  <div class="bar" id="bar"><h1 id="cnt" aria-live="polite">불러오는 중</h1><select id="sort" aria-label="정렬"><option value="d">가까운 순</option><option value="s">별점 높은 순</option><option value="n">후기 많은 순</option></select></div>
+  <div class="bar" id="bar"><h1 id="cnt" aria-live="polite">불러오는 중</h1><button class="btn" id="backup-open" disabled>백업</button><select id="sort" aria-label="정렬"><option value="d">가까운 순</option><option value="s">별점 높은 순</option><option value="n">후기 많은 순</option></select></div>
   <div class="scroll" id="list"><ul id="ul"></ul>
     <div class="empty" id="empty" hidden><p>검색 결과가 없어요. 검색어를 바꾸거나 필터를 초기화해 보세요.</p><button class="btn" id="clear">필터 초기화</button></div>
     <div class="note"><h2>이용 안내</h2>
@@ -283,6 +290,17 @@ h3+.vid{border-top:0;padding-top:2px}
   <div class="scroll" id="detail" tabindex="-1" hidden></div>
 </section>
 
+<dialog id="backup" aria-labelledby="backup-title"><div>
+  <header><h2 id="backup-title">찜과 숙소 백업</h2><button id="backup-close" class="sq" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <p role="status" id="backup-note"></p>
+  <p>파일에 숙소 위치가 들어 있어요. 본인 기기에만 보관해 주세요.</p>
+  <input type="file" hidden id="backup-file" accept=".json,application/json">
+  <div class="row" id="backup-actions"><button class="btn" id="backup-load">가져오기</button><button class="btn key" id="backup-save">파일로 저장</button></div>
+  <div id="restore" hidden>
+    <label id="home-choice"><input type="checkbox" id="use-home">숙소 위치도 백업한 위치로 변경</label>
+    <div class="row"><button class="btn" id="backup-back">취소</button><button class="btn key" id="backup-apply">적용하기</button></div>
+  </div>
+</div></dialog>
 <dialog id="rf" aria-labelledby="rfh"><div><header><h2 id="rfh">후기 필터</h2><button class="sq" id="rfx" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <p>선택한 후기가 있는 장소만 표시돼요. 여러 개를 선택할 수 있어요.</p>
   <h3>언어</h3><div class="opts" id="rfl"></div><h3>출처</h3><div class="opts" id="rfs"></div>
@@ -443,7 +461,7 @@ const place=()=>{if(wide.matches){$('sheet').style.top='';$('ctl').style.bottom=
   const t=tops()[pos];$('sheet').style.top=t+'px';const b=H()-Math.max(t,tops().half);$('ctl').style.bottom=b+14+'px';$('osm').style.bottom=b+8+'px'};
 const snap=p=>{pos=p;place()};
 const drag=(node,tap)=>{let y0,t0,top,mv=false,id=null;
-  node.addEventListener('pointerdown',e=>{if(wide.matches||e.target.closest('select,.sq,.fav'))return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
+  node.addEventListener('pointerdown',e=>{if(wide.matches||e.target.closest('select,button'))return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
   node.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const dy=e.clientY-y0;if(!mv&&Math.abs(dy)>5){mv=true;node.setPointerCapture(id);$('sheet').classList.add('drag')}if(mv)$('sheet').style.top=Math.min(tops().peek+20,Math.max(tops().full-10,top+dy))+'px'});
   const end=e=>{if(e.pointerId!==id)return;id=null;$('sheet').classList.remove('drag');if(!mv)return;
     const dy=e.clientY-y0,v=dy/Math.max(1,e.timeStamp-t0),o=['full','half','peek'],i=o.indexOf(pos);
@@ -499,11 +517,84 @@ function open(p){
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');d.focus({preventScroll:true});focus(p.g,16);labels();
 }
 function closeDetail(){if(!sel)return;const m=mk.get(sel);m.getElement()?.classList.remove('on');m.setZIndexOffset(0);const keep=shown.includes(sel);if(!keep)m.remove();sel=null;$('detail').hidden=true;$('list').hidden=$('bar').hidden=false;if(last?.isConnected)last.focus({preventScroll:true})}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('big').open&&!$('rf').open){if(!$('aim').hidden)aim(false);else closeDetail()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('big').open&&!$('rf').open&&!$('backup').open){if(!$('aim').hidden)aim(false);else closeDetail()}});
 
 /* 숙소 위치 맞추기 */
 const aim=on=>{$('aim').hidden=!on;document.body.classList.toggle('aiming',on);$('sheet').hidden=$('top').hidden=$('ctl').hidden=on;if(on){hm.remove();map.setView(home,18,{animate:false})}else{hm.addTo(map);place()}};
 const setHome=g=>{home=g;hm.setLatLng(g);dist();aim(false);snap('half');apply();focus(g,16)};
+/* 주소를 바꿀 때 기기 사이에서 직접 옮기는 파일 */
+const backup=$('backup'), note=$('backup-note'), picker=$('backup-file');
+let pending=null;
+function resetBackup(){
+  pending=null;
+  $('restore').hidden=true;
+  $('backup-actions').hidden=false;
+  note.textContent='현재 찜 '+favs.size+'곳과 숙소 위치를 파일로 옮길 수 있어요.';
+}
+$('backup-open').onclick=()=>{resetBackup();backup.showModal()};
+$('backup-close').onclick=()=>backup.close();
+$('backup-back').onclick=resetBackup;
+$('backup-save').onclick=()=>{
+  const data={format:'tokyo-map-v1',favs:[...favs],home};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  const a=el('a');
+  a.href=url;a.download='tokyo-map-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  note.textContent='파일을 저장한 뒤 새 앱에서 ‘가져오기’를 선택해 주세요.';
+};
+$('backup-load').onclick=()=>picker.click();
+picker.onchange=async()=>{
+  const file=picker.files[0];
+  if(!file)return;
+  picker.value='';
+  try{
+    if(file.size>256*1024)throw Error();
+    const data=JSON.parse(await file.text());
+    const {favs:ids,home:g}=data;
+    if(data.format!=='tokyo-map-v1'||!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&/^p\d{3,6}$/.test(id))
+      ||!Array.isArray(g)||g.length!==2||!g.every(Number.isFinite)||!map.options.maxBounds.contains(g))throw Error();
+    const known=new Set(P.map(p=>p.id)),unique=[...new Set(ids)];
+    const valid=unique.filter(id=>known.has(id)),missing=unique.length-valid.length;
+    const added=valid.filter(id=>!favs.has(id)).length;
+    pending={valid,g};
+    note.textContent='기존 찜은 유지하고 '+added+'곳을 추가해요.'+(missing?' 지도에 없는 '+missing+'곳은 건너뛰어요.':'');
+    $('use-home').checked=false;
+    $('home-choice').hidden=g.every((n,i)=>n===home[i]);
+    $('backup-actions').hidden=true;
+    $('restore').hidden=false;
+    $('backup-back').focus();
+  }catch{
+    note.textContent='파일을 읽을 수 없어요. 이 앱에서 저장한 백업 파일을 선택해 주세요.';
+  }
+};
+$('backup-apply').onclick=()=>{
+  if(!pending)return;
+  const next=new Set([...favs,...pending.valid]), change=$('use-home').checked;
+  let old;
+  try{
+    old=localStorage.getItem('stay-favs');
+    localStorage.setItem('stay-favs',JSON.stringify([...next]));
+    if(change){
+      try{localStorage.setItem('stay-home',JSON.stringify(pending.g))}
+      catch(error){
+        if(old===null)localStorage.removeItem('stay-favs');
+        else localStorage.setItem('stay-favs',old);
+        throw error;
+      }
+    }
+  }catch{
+    note.textContent='저장하지 못했어요. 기기의 저장 공간과 설정을 확인해 주세요.';
+    return;
+  }
+  const added=next.size-favs.size;
+  favs=next;
+  if(change)setHome(pending.g);else apply();
+  resetBackup();
+  note.textContent='찜 '+added+'곳을 추가해 총 '+favs.size+'곳이에요.'+(change?' 숙소 위치도 바꿨어요.':'');
+  $('backup-close').focus();
+};
+
 $('move').onclick=()=>aim(true);$('aimno').onclick=()=>aim(false);
 $('aimok').onclick=()=>{const c=map.getCenter(),g=[+c.lat.toFixed(6),+c.lng.toFixed(6)];store.set('stay-home',g);setHome(g)};
 $('aimreset').onclick=()=>{store.set('stay-home',HOME0);setHome(HOME0)};
@@ -531,7 +622,7 @@ get('places.json').then(d=>{
   P=d;rank();for(const p of P){p.e=[...p.r.map(r=>[r[0],from(p,r)]),...p.v.map(v=>[Object.keys(FL).find(k=>FL[k]===v[1]),'yt'])];p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘';
     const h=el('b','',p.k);
     const m=L.marker(p.g,{icon:L.divIcon({className:'pin '+p.c,html:`<i>${svg(p.c)}</i>${h.outerHTML}`,iconSize:[34,34]}),alt:p.k,title:p.k,keyboard:false}).on('click',()=>open(p));mk.set(p,m)}
-  dist();apply();focus(home,16);document.fonts?.ready.then(labels);
+  dist();apply();$('backup-open').disabled=false;focus(home,16);document.fonts?.ready.then(labels);
 }).catch(()=>{$('cnt').textContent='장소를 불러오지 못했어요. 새로고침해 주세요.'});
 get('base.json').then(d=>{for(const f of d)add(grid.base,f[0],f,1);base.redraw();return get('buildings.json')}).then(d=>{for(const f of d)add(grid.bld,'b',f,0);if(map.getZoom()>=16)base.redraw()}).catch(()=>{});
 }

@@ -79,6 +79,10 @@
 .plan-version .plan-name{white-space:pre-wrap}
 .plan-sheet .btn+.btn{margin-top:-10px;font-weight:500}
 .plan-actions .btn+.btn{margin-top:0;font-weight:700}
-@media (min-width:860px){.plan-sheet{width:400px;margin:auto;border-radius:16px}}
+.plan-toast{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(var(--tab,56px) + env(safe-area-inset-bottom) + 2px);display:flex;align-items:center;min-height:54px;padding:4px 4px 4px 16px;border-radius:10px;background:var(--ink);color:var(--panel);font-size:15px}
+.plan-toast p{flex:1;margin:0;font-weight:500}
+.plan-toast a{display:grid;place-items:center;height:44px;padding:0 12px;color:inherit;font-weight:700;text-underline-offset:3px}
+.plan-toast a:focus-visible{outline-color:currentColor;outline-offset:-3px}
+@media (min-width:860px){.plan-sheet{width:400px;margin:auto;border-radius:16px}.plan-toast{right:auto;width:368px}}
 
 @media (hover:hover){.plan-grid a:hover,.plan-row:hover{background:var(--soft)}}

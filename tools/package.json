@@ -1,0 +1,1 @@
+{"name":"tokyo-map-tools","private":true,"type":"module","scripts":{"screens":"node screens.mjs"},"dependencies":{"@expo-google-fonts/ibm-plex-sans-kr":"^0.4.1","@sparticuz/chromium":"^158.0.1","playwright-core":"^1.66.1"}}

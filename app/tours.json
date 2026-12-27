@@ -1,0 +1,132 @@
+[
+  {
+    "id": "edo-20270108",
+    "date": "2027-01-08",
+    "start": "16:00",
+    "min": 30,
+    "title": "도쿠가와 쇼군가와 아쓰히메 전시 해설 1부",
+    "venue": "에도 도쿄 박물관",
+    "url": "https://edo-tokyo-museum.or.jp/education/event/13324/",
+    "note": "해설 무료, 상설전 입장권 필요. 예약 없이 5층 상설전시실 니혼바시 아래 집합."
+  },
+  {
+    "id": "tnm-11887",
+    "date": "2027-01-14",
+    "start": "11:30",
+    "min": 50,
+    "title": "정원 다실 투어",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=6&controller=dtl&id=11887",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 11시 15분부터 본관 현관 밖에서 번호표 배부. 선착순 10명, 1인 1장."
+  },
+  {
+    "id": "tnm-11889",
+    "date": "2027-01-15",
+    "start": "11:30",
+    "min": 30,
+    "title": "정원의 나무와 미술 이야기",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=6&controller=dtl&id=11889",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 본관 앞 집합. 걷기 편한 신발 권장. 악천후 시 변경 가능."
+  },
+  {
+    "id": "tnm-11890",
+    "date": "2027-01-15",
+    "start": "14:00",
+    "min": 20,
+    "title": "고고 전시실 해설",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=8&controller=dtl&id=11890",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 헤이세이관 고고 전시실 입구 집합."
+  },
+  {
+    "id": "edo-20270115",
+    "date": "2027-01-15",
+    "start": "16:00",
+    "min": 30,
+    "title": "도쿠가와 쇼군가와 아쓰히메 전시 해설 2부",
+    "venue": "에도 도쿄 박물관",
+    "url": "https://edo-tokyo-museum.or.jp/education/event/13324/",
+    "note": "해설 무료, 상설전 입장권 필요. 예약 없이 5층 상설전시실 니혼바시 아래 집합. 수어 통역과 UD토크 제공."
+  },
+  {
+    "id": "tnm-11895",
+    "date": "2027-01-16",
+    "start": "11:30",
+    "min": 40,
+    "title": "박물관 건축 산책",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=8&controller=dtl&id=11895",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 본관 앞 집합. 본관, 구로몬, 호류지 보물관 외관 해설. 악천후 시 변경 가능."
+  },
+  {
+    "id": "tnm-11892",
+    "date": "2027-01-16",
+    "start": "14:00",
+    "min": 20,
+    "title": "어린이 건축 산책과 퀴즈",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=6&controller=dtl&id=11892",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 본관 앞 집합. 야외 진행, 악천후 시 변경 가능."
+  },
+  {
+    "id": "chihiro-20270116",
+    "date": "2027-01-16",
+    "start": "14:00",
+    "min": 30,
+    "title": "학예사와 함께 보는 전시",
+    "venue": "치히로 미술관 도쿄",
+    "url": "https://chihiro.jp/tokyo/events/44932/",
+    "note": "해설 무료, 입장료 별도. 예약 없이 참여 가능."
+  },
+  {
+    "id": "tnm-11880",
+    "date": "2027-01-16",
+    "start": "15:00",
+    "min": 20,
+    "title": "호류지 보물관 해설",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=8&controller=dtl&id=11880",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 호류지 보물관 입구 집합."
+  },
+  {
+    "id": "tnm-11875",
+    "date": "2027-01-17",
+    "start": "11:30",
+    "min": 20,
+    "title": "동양관 대표 작품 투어",
+    "venue": "도쿄 국립박물관",
+    "url": "https://www.tnm.jp/modules/r_event/index.php?cid=8&controller=dtl&id=11875",
+    "note": "참가 무료, 입장료 별도. 당일 접수. 동양관 입구 집합."
+  },
+  {
+    "id": "edo-20270122",
+    "date": "2027-01-22",
+    "start": "16:00",
+    "min": 30,
+    "title": "도쿠가와 쇼군가와 아쓰히메 전시 해설 3부",
+    "venue": "에도 도쿄 박물관",
+    "url": "https://edo-tokyo-museum.or.jp/education/event/13324/",
+    "note": "해설 무료, 상설전 입장권 필요. 예약 없이 5층 상설전시실 니혼바시 아래 집합."
+  },
+  {
+    "id": "tobikan-20270123",
+    "date": "2027-01-23",
+    "start": "14:00",
+    "min": 45,
+    "title": "도비라와 함께하는 미술관 건축 투어",
+    "venue": "도쿄도 미술관",
+    "url": "https://www.tobikan.jp/en/learn/architecturaltour.html",
+    "note": "무료. 일본어 진행. 사전 예약 필수, 정원 30명 초과 시 추첨."
+  },
+  {
+    "id": "edo-20270129",
+    "date": "2027-01-29",
+    "start": "16:00",
+    "min": 30,
+    "title": "관동대지진 전시 해설",
+    "venue": "에도 도쿄 박물관",
+    "url": "https://edo-tokyo-museum.or.jp/education/event/13324/",
+    "note": "해설 무료, 상설전 입장권 필요. 예약 없이 5층 상설전시실 니혼바시 아래 집합."
+  }
+]

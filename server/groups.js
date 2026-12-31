@@ -28,9 +28,9 @@ const requireOwner = async (env, user, id) => {
 };
 
 export async function me(request, env, user) {
-  const [groups, members, favs] = await env.DB.batch([
+  const [groups, members, favs, asks] = await env.DB.batch([
     env.DB.prepare(`
-      SELECT groups.id, groups.name, groups.code, groups.owner FROM groups JOIN members ON members.grp = groups.id
+      SELECT groups.id, groups.name, groups.code, groups.owner, groups.door FROM groups JOIN members ON members.grp = groups.id
       WHERE members.user = ? ORDER BY members.joined
     `).bind(user.id),
     env.DB.prepare(`
@@ -38,6 +38,10 @@ export async function me(request, env, user) {
       WHERE members.grp IN (SELECT grp FROM members WHERE user = ?) ORDER BY members.joined
     `).bind(user.id),
     env.DB.prepare('SELECT place FROM favs WHERE user = ? ORDER BY at').bind(user.id),
+    env.DB.prepare(`
+      SELECT asks.grp, users.id, users.login, users.name, users.color FROM asks JOIN users ON users.id = asks.user
+      WHERE asks.grp IN (SELECT grp FROM members WHERE user = ?) ORDER BY asks.at
+    `).bind(user.id),
   ]);
   return json({
     user,
@@ -46,6 +50,7 @@ export async function me(request, env, user) {
       ...group,
       members: members.results.filter(row => row.grp === group.id)
         .map(({ id, name, color, photo, share }) => ({ id, name, color, photo, share: share === 1 })),
+      asks: asks.results.filter(row => row.grp === group.id).map(({ grp, ...person }) => person),
     })),
   });
 }
@@ -90,6 +95,50 @@ async function join(env, user, id) {
   return meta.changes > 0;
 }
 
+const full = () => invalid('그룹 인원이 다 찼거나 들어갈 수 있는 그룹 수를 넘었어요');
+
+// 가입할 그룹을 고를 때 보여 줍니다. 구성원 이름과 초대 코드는 주지 않습니다.
+export async function listGroups(request, env, user) {
+  const { results } = await env.DB.prepare(`
+    SELECT groups.id, groups.name, groups.door, users.name AS owner,
+      (SELECT COUNT(*) FROM members WHERE grp = groups.id) AS count,
+      EXISTS (SELECT 1 FROM asks WHERE grp = groups.id AND user = ?1) AS asked
+    FROM groups JOIN users ON users.id = groups.owner
+    WHERE NOT EXISTS (SELECT 1 FROM members WHERE grp = groups.id AND user = ?1) ORDER BY groups.made DESC LIMIT 100
+  `).bind(user.id).all();
+  return json({ groups: results.map(row => ({ ...row, asked: row.asked === 1 })) });
+}
+
+export async function askGroup(request, env, user, id) {
+  await limit(env, `join ${user.id}`);
+  const group = await env.DB.prepare('SELECT id, door FROM groups WHERE id = ?').bind(id).first();
+  if (!group) throw new Fail(404, 'group', '그룹을 찾지 못했어요');
+  if (group.door === 'open') {
+    if (!await join(env, user, id) && !await env.DB.prepare('SELECT 1 FROM members WHERE grp = ? AND user = ?').bind(id, user.id).first()) throw full();
+    await env.DB.prepare('DELETE FROM asks WHERE grp = ? AND user = ?').bind(id, user.id).run();
+    return json({ joined: true });
+  }
+  await env.DB.prepare(`
+    INSERT INTO asks (grp, user, at) SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM members WHERE grp = ?1 AND user = ?2) ON CONFLICT DO NOTHING
+  `).bind(id, user.id, now()).run();
+  return json({ joined: false });
+}
+
+export async function acceptAsk(request, env, user, id, target) {
+  await requireMember(env, user, id);
+  if (!await env.DB.prepare('SELECT 1 FROM asks WHERE grp = ? AND user = ?').bind(id, target).first()) throw new Fail(404, 'missing', '이미 처리했거나 취소한 신청이에요');
+  if (!await join(env, { id: target }, id) && !await env.DB.prepare('SELECT 1 FROM members WHERE grp = ? AND user = ?').bind(id, target).first()) throw full();
+  await env.DB.prepare('DELETE FROM asks WHERE grp = ? AND user = ?').bind(id, target).run();
+  return empty();
+}
+
+// 신청한 본인이 취소하거나 그룹 사람이 거절합니다.
+export async function dropAsk(request, env, user, id, target) {
+  if (target !== user.id) await requireMember(env, user, id);
+  await env.DB.prepare('DELETE FROM asks WHERE grp = ? AND user = ?').bind(id, target).run();
+  return empty();
+}
+
 export async function addGroup(request, env, user) {
   const name = groupName((await readBody(request)).name);
   const { count } = await env.DB.prepare('SELECT COUNT(*) AS count FROM members WHERE user = ?').bind(user.id).first();
@@ -109,16 +158,18 @@ export async function joinGroup(request, env, user) {
   if (!group) throw new Fail(404, 'code', '초대 코드를 확인해 주세요');
   const joined = await join(env, user, group.id);
   if (!joined && !(await env.DB.prepare('SELECT 1 FROM members WHERE grp = ? AND user = ?').bind(group.id, user.id).first())) {
-    throw invalid('그룹 인원이 다 찼거나 들어갈 수 있는 그룹 수를 넘었어요');
+    throw full();
   }
+  await env.DB.prepare('DELETE FROM asks WHERE grp = ? AND user = ?').bind(group.id, user.id).run();
   return json({ id: group.id });
 }
 
 export async function editGroup(request, env, user, id) {
   const group = await requireOwner(env, user, id);
   const body = await readBody(request);
-  await env.DB.prepare('UPDATE groups SET name = ?, code = ? WHERE id = ?')
-    .bind(body.name === undefined ? group.name : groupName(body.name), body.newCode === true ? newCode(8) : group.code, id).run();
+  if (body.door !== undefined && body.door !== 'ask' && body.door !== 'open') throw invalid('가입 방법을 다시 골라 주세요');
+  await env.DB.prepare('UPDATE groups SET door = ?, name = ?, code = ? WHERE id = ?')
+    .bind(body.door ?? group.door, body.name === undefined ? group.name : groupName(body.name), body.newCode === true ? newCode(8) : group.code, id).run();
   return empty();
 }
 

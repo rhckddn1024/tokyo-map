@@ -6,3 +6,6 @@ tools/shots/
 .wrangler/
 .dev.vars
 tools/preview/out/
+android/out/
+*.p12
+*.jks

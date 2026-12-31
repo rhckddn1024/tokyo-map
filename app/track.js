@@ -57,6 +57,12 @@ export function locate() {
   });
 }
 
+// 설치 앱이 가게에서 나올 때 "어땠어요?" 알림에 이름을 넣을 수 있게 장소 목록을 알려 줍니다.
+export function tellPlaces() {
+  if (!native()?.places || !window.app) return;
+  native().places(JSON.stringify({ home: window.app.home(), list: window.app.all().map(place => [place.k, ...place.g]) }));
+}
+
 export async function setOn(on) {
   if (native()) {
     if (on) await new Promise((resolve, reject) => {
@@ -64,6 +70,7 @@ export async function setOn(on) {
       native().start(location.origin);
     });
     else native().stop();
+    tellPlaces();
     return;
   }
   if (on) await locate();
@@ -75,7 +82,8 @@ export async function setOn(on) {
 export function setUser(id) {
   if (who === id) return;
   who = id;
-  if (native() && !id) native().stop();
+  // 아직 확인하지 못했거나 인터넷이 끊긴 때(undefined)는 끄지 않습니다.
+  if (native() && id === null) native().stop();
   sync();
 }
 document.addEventListener('visibilitychange', sync);

@@ -1,6 +1,6 @@
 // 로그인, 프로필, 지금 보고 있는 그룹. 다른 화면은 onMe로 바뀐 것을 듣습니다.
 import * as api from './api.js';
-import { alertLine, button, closeSheet, el, face, field, fill, icon, input, openSheet, run } from './ui.js';
+import { alertLine, button, closeSheet, el, face, field, fill, icon, input, openSheet, run, showToast } from './ui.js';
 
 export const me = { state: 'loading', user: null, groups: [], problem: '' };
 const GROUP = 'stay-group';
@@ -170,10 +170,41 @@ export function openGroupForm(kind) {
   fill(dialog, make ? '그룹 만들기' : '그룹 들어가기', () => dialog.close(), form);
 }
 
+// 이미 있는 그룹에서 골라 가입합니다. 바로 들어가는 그룹이 아니면 그룹 사람이 수락할 때까지 기다립니다.
+export function openGroupList() {
+  const dialog = openSheet();
+  const alert = alertLine();
+  const list = el('ul', 'people', el('li', '', el('span', 'sub', '불러오는 중이에요.')));
+  const row = item => {
+    const act = button(item.asked ? 'btn' : 'btn key', item.asked ? '신청 취소' : item.door === 'open' ? '가입' : '가입 신청', async () => {
+      const done = await run(dialog, alert, async () => {
+        if (item.asked) await api.dropAsk(item.id, me.user.id);
+        else if ((await api.askGroup(item.id)).joined) {
+          write(GROUP, item.id);
+          dialog.close();
+          return loadMe();
+        }
+        return load();
+      });
+      if (done && !item.asked && item.door !== 'open') showToast('신청했어요. 그룹 사람이 수락하면 들어가요');
+    });
+    return el('li', '', el('div', 'who', el('b', '', item.name), el('small', '', `${item.owner} 님이 만든 그룹, ${item.count}명${item.asked ? ', 수락 기다리는 중' : ''}`)), act);
+  };
+  const load = async () => {
+    const { groups } = await api.getGroups();
+    list.replaceChildren(...groups.map(row));
+    if (!groups.length) list.replaceChildren(el('li', '', el('span', 'sub', '가입할 수 있는 그룹이 없어요. 새로 만들어 보세요.')));
+  };
+  fill(dialog, '그룹 가입하기', () => dialog.close(), list, alert,
+    el('div', 'actions', button('btn', '초대 코드 입력', () => openGroupForm('join')), button('btn', '새 그룹 만들기', () => openGroupForm('make'))));
+  load().catch(error => { list.replaceChildren(); alert.textContent = error.message; });
+}
+
 export function drawNoGroup(text) {
   return el('div', 'blank',
     el('h2', '', '아직 그룹이 없어요'), el('p', 'sub', text),
-    button('btn key wide', '그룹 만들기', () => openGroupForm('make')),
+    button('btn key wide', '그룹 가입하기', openGroupList),
+    button('btn wide', '그룹 만들기', () => openGroupForm('make')),
     button('btn wide', '초대 코드로 들어가기', () => openGroupForm('join')));
 }
 

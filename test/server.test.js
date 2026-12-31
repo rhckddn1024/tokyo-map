@@ -340,3 +340,55 @@ test('지도는 로그인 없이 열리고 서버 파일은 공개되지 않는�
     assert.equal((await fetch(base + path)).status, 404, path);
   }
 });
+
+test('그룹 목록에서 신청하면 그룹 사람이 수락해야 들어온다', async () => {
+  const [a, b, c] = [await person('host'), await person('guest'), await person('else')];
+  const { id } = (await call('POST', 'groups', { name: '목록 시험' }, a.cookie)).body;
+  const seen = (await call('GET', 'groups', null, b.cookie)).body.groups.find(group => group.id === id);
+  assert.deepEqual([seen.name, seen.count, seen.asked, seen.code, seen.door], ['목록 시험', 1, false, undefined, 'ask']);
+  assert.equal((await call('GET', 'groups', null, a.cookie)).body.groups.some(group => group.id === id), false);
+
+  assert.equal((await call('POST', `groups/${id}/asks`, null, b.cookie)).body.joined, false);
+  assert.equal((await call('GET', 'me', null, b.cookie)).body.groups.length, 0);
+  assert.equal((await call('GET', `groups/${id}/posts`, null, b.cookie)).status, 404);
+  assert.equal((await call('POST', `groups/${id}/members/${b.id}`, null, b.cookie)).status, 404);
+  assert.equal((await call('POST', `groups/${id}/members/${b.id}`, null, c.cookie)).status, 404);
+  assert.equal((await call('GET', 'me', null, a.cookie)).body.groups[0].asks[0].id, b.id);
+  assert.equal((await call('POST', `groups/${id}/members/${c.id}`, null, a.cookie)).status, 404);
+  assert.equal((await call('POST', `groups/${id}/members/${b.id}`, null, a.cookie)).status, 204);
+  assert.equal((await call('GET', 'me', null, b.cookie)).body.groups[0].asks.length, 0);
+
+  await call('POST', `groups/${id}/asks`, null, c.cookie);
+  assert.equal((await call('DELETE', `groups/${id}/asks/${c.id}`, null, a.cookie)).status, 204);
+  assert.equal((await call('GET', 'groups', null, c.cookie)).body.groups.find(group => group.id === id).asked, false);
+  assert.equal((await call('PATCH', `groups/${id}`, { door: 'open' }, b.cookie)).status, 403);
+  assert.equal((await call('PATCH', `groups/${id}`, { door: 'open' }, a.cookie)).status, 204);
+  assert.equal((await call('POST', `groups/${id}/asks`, null, c.cookie)).body.joined, true);
+  assert.equal((await call('GET', 'me', null, c.cookie)).body.groups.length, 1);
+});
+
+test('후기는 한 장소에 하나이고 같은 그룹 사람에게만 보인다', async () => {
+  const [a, b, c] = [await person('ga'), await person('na'), await person('da')];
+  const { id } = (await call('POST', 'groups', { name: '후기 시험' }, a.cookie)).body;
+  await call('PATCH', `groups/${id}`, { door: 'open' }, a.cookie);
+  await call('POST', `groups/${id}/asks`, null, b.cookie);
+  const visit = randomUUID();
+  await call('PUT', `visits/${visit}`, { start: '2026-12-31T03:00:00Z', end: '2026-12-31T04:00:00Z', lat: 35.68, lng: 139.7 }, a.cookie);
+  assert.equal((await call('GET', 'visits?near=35.6803,139.7003,p001', null, a.cookie)).body.visits[0].id, visit);
+  assert.equal((await call('GET', 'visits?near=35.69,139.7,p001', null, a.cookie)).body.visits.length, 0);
+
+  const mine = randomUUID();
+  assert.equal((await call('PUT', `reviews/${mine}`, { place: 'p001', stars: 4, body: '맛있다', visit }, a.cookie)).status, 204);
+  assert.equal((await call('PUT', `reviews/${randomUUID()}`, { place: 'p001', stars: 5, body: '또 왔다' }, a.cookie)).status, 204);
+  const { reviews } = (await call('GET', 'reviews', null, b.cookie)).body;
+  assert.deepEqual(reviews.map(row => [row.stars, row.body, row.been, row.by.name]), [[5, '또 왔다', '2026-12-31', 'ga']]);
+  assert.equal((await call('GET', 'reviews', null, c.cookie)).body.reviews.length, 0);
+  assert.equal((await call('PUT', `reviews/${randomUUID()}`, { place: 'p001', stars: 4, visit }, b.cookie)).status, 404);
+  for (const bad of [{ place: 'p001', stars: 0 }, { place: 'p001', stars: 4.5 }, { stars: 4 }, { place: 'x', stars: 4 }]) {
+    assert.equal((await call('PUT', `reviews/${randomUUID()}`, bad, a.cookie)).status, 400);
+  }
+  await call('DELETE', `reviews/${reviews[0].id}`, null, b.cookie);
+  assert.equal((await call('GET', 'reviews', null, a.cookie)).body.reviews.length, 1);
+  await call('DELETE', `reviews/${reviews[0].id}`, null, a.cookie);
+  assert.equal((await call('GET', 'reviews', null, a.cookie)).body.reviews.length, 0);
+});

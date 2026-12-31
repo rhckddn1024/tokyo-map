@@ -1,9 +1,10 @@
 import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan } from './events.js';
-import { addGroup, deleteMe, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, me, removeMember } from './groups.js';
+import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
 import { addComment, deleteComment, deleteNote, deletePost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
+import { deleteReview, listReviews, saveReview } from './reviews.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
 
 const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover };
@@ -15,10 +16,14 @@ const ROUTES = Object.entries({
   'PATCH /api/me': editMe,
   'DELETE /api/me': deleteMe,
   'PATCH /api/favs': editFavs,
+  'GET /api/groups': listGroups,
   'POST /api/groups': addGroup,
   'POST /api/join': joinGroup,
   'PATCH /api/groups/*': editGroup,
   'PATCH /api/groups/*/share': editShare,
+  'POST /api/groups/*/asks': askGroup,
+  'DELETE /api/groups/*/asks/*': dropAsk,
+  'POST /api/groups/*/members/*': acceptAsk,
   'DELETE /api/groups/*/members/*': removeMember,
   'GET /api/groups/*/plan': listPlan,
   'POST /api/groups/*/events': addEvent,
@@ -36,6 +41,9 @@ const ROUTES = Object.entries({
   'DELETE /api/notes/*': deleteNote,
   'PUT /api/photos/*': savePhoto,
   'GET /api/photos/*': getPhoto,
+  'GET /api/reviews': listReviews,
+  'PUT /api/reviews/*': saveReview,
+  'DELETE /api/reviews/*': deleteReview,
   'GET /api/visits': listVisits,
   'DELETE /api/visits': deleteVisits,
   'PUT /api/visits/*': saveVisit,

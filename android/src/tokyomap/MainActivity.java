@@ -1,0 +1,181 @@
+package tokyomap;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** 웹 주소를 그대로 띄운다. 화면은 모두 app/에 있고, 여기에는 웹에서 할 수 없는 일만 둔다. */
+public class MainActivity extends Activity {
+    private static final int ASK = 1, PICK = 2, SAVE = 3;
+    private WebView web;
+    private Consumer<Boolean> asked;
+    private ValueCallback<Uri[]> picked;
+    private String saving;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        setContentView(web);
+        paint();
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "StayNative");
+        web.setWebViewClient(new Pages());
+        web.setWebChromeClient(new Chrome());
+        if (state == null || web.restoreState(state) == null) web.loadUrl(address(getIntent()));
+        // 휴대폰을 껐다 켰거나 시스템이 멈춘 뒤에는 앱을 열 때 이어서 기록한다.
+        if (StayTracker.isOn(this) && StayTracker.allowed(this)) StayTracker.turnOn(this);
+    }
+
+    private static String address(Intent intent) {
+        String hash = intent.getStringExtra("hash");
+        return StayTracker.HOST + "/" + (hash == null ? "" : hash);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.hasExtra("hash")) web.loadUrl(address(intent));
+    }
+
+    private void paint() {
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int color = dark ? 0xFF17191B : Color.WHITE;
+        web.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) { super.onConfigurationChanged(config); paint(); }
+    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); web.saveState(state); }
+    @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+
+    static boolean ours(Uri uri) { return uri != null && uri.toString().startsWith(StayTracker.HOST + "/"); }
+
+    private void outside(Uri uri) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException none) { /* 열 수 있는 앱이 없으면 그대로 둔다. */ }
+    }
+
+    /* 권한 */
+    private void askLocation(Consumer<Boolean> then) {
+        if (StayTracker.allowed(this)) { then.accept(true); return; }
+        if (asked != null) asked.accept(false);
+        asked = then;
+        List<String> list = new ArrayList<>(List.of(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION));
+        if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS);
+        requestPermissions(list.toArray(new String[0]), ASK);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code != ASK || asked == null) return;
+        Consumer<Boolean> then = asked;
+        asked = null;
+        then.accept(StayTracker.allowed(this));
+    }
+
+    private void keepAwake() {
+        if (getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) return;
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException none) { /* 이 설정이 없는 기기 */ }
+    }
+
+    /** app/track.js, group.js, index.html이 부른다. */
+    private final class Bridge {
+        @JavascriptInterface public boolean isOn() { return StayTracker.isOn(MainActivity.this); }
+        @JavascriptInterface public void start(String origin) {
+            runOnUiThread(() -> askLocation(ok -> {
+                if (ok) { StayTracker.turnOn(MainActivity.this); keepAwake(); }
+                web.evaluateJavascript("window.stayAnswer && stayAnswer(" + ok + ")", null);
+            }));
+        }
+        @JavascriptInterface public void stop() { runOnUiThread(() -> StayTracker.turnOff(MainActivity.this)); }
+        @JavascriptInterface public void places(String json) { StayTracker.store(MainActivity.this).edit().putString("places", json).apply(); }
+        @JavascriptInterface public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));
+        }
+        @JavascriptInterface public void save(String name, String text) {
+            runOnUiThread(() -> {
+                saving = text;
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
+            });
+        }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == PICK && picked != null) {
+            picked.onReceiveValue(result == RESULT_OK ? files(data) : null);
+            picked = null;
+        } else if (code == SAVE && result == RESULT_OK && data != null && saving != null) {
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData())) { out.write(saving.getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException failed) { android.widget.Toast.makeText(this, "파일을 저장하지 못했어요", android.widget.Toast.LENGTH_LONG).show(); }
+            saving = null;
+        }
+    }
+
+    static Uri[] files(Intent data) {
+        if (data == null) return null;
+        if (data.getClipData() != null) {
+            Uri[] list = new Uri[data.getClipData().getItemCount()];
+            for (int i = 0; i < list.length; i++) list[i] = data.getClipData().getItemAt(i).getUri();
+            return list;
+        }
+        return data.getData() == null ? null : new Uri[] {data.getData()};
+    }
+
+    private final class Pages extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (ours(request.getUrl())) return false;
+            if (request.isForMainFrame()) outside(request.getUrl());
+            return true;
+        }
+        @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            if (!request.isForMainFrame()) return;
+            view.loadDataWithBaseURL(StayTracker.HOST + "/", "<meta charset=utf-8><meta name=viewport content='width=device-width'><style>:root{color-scheme:light dark}body{font:16px/1.6 sans-serif;margin:30vh 24px 0;text-align:center}a{display:inline-block;margin-top:16px;padding:12px 24px;border-radius:12px;background:#ffd512;color:#16181a;font-weight:700;text-decoration:none}</style><p>인터넷 연결이 끊겼어요.<br>연결을 확인하고 다시 시도해 주세요.</p><a href='/'>다시 시도</a>", "text/html", "utf-8", null);
+        }
+    }
+
+    private final class Chrome extends WebChromeClient {
+        @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            if (!ours(Uri.parse(origin + (origin.endsWith("/") ? "" : "/")))) { callback.invoke(origin, false, false); return; }
+            askLocation(ok -> callback.invoke(origin, ok, false));
+        }
+        @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (picked != null) picked.onReceiveValue(null);
+            picked = callback;
+            boolean images = params.getAcceptTypes().length > 0 && params.getAcceptTypes()[0].startsWith("image/");
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(images ? "image/*" : "*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try { startActivityForResult(pick, PICK); } catch (ActivityNotFoundException none) { picked = null; return false; }
+            return true;
+        }
+    }
+}

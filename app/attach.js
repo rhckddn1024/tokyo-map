@@ -53,7 +53,7 @@ function photo(id, count) {
   return node;
 }
 
-export function drawAttached({ photos, places }) {
+export function drawAttached({ photos, places = [] }) {
   return [
     photos.length > 0 && el('div', `shots n${Math.min(photos.length, 3)}`, ...photos.map(id => photo(id, photos.length))),
     places.length > 0 && el('ul', 'spots', ...places.map(item => {
@@ -66,7 +66,7 @@ export function drawAttached({ photos, places }) {
 }
 
 // 글쓰기 화면 아래에 붙는 부분. value()로 지금 붙어 있는 것을 읽습니다.
-export function attachBox(first) {
+export function attachBox(first, onlyPhotos = false) {
   const state = { photos: [...first.photos], places: [...first.places] };
   const before = JSON.stringify(state);
   const strip = el('div', 'strip');
@@ -115,7 +115,7 @@ export function attachBox(first) {
   draw();
   return {
     strip,
-    tools: el('div', 'tools', tool('photo', '사진', addPhotos), tool('map', '장소', addPlace)),
+    tools: el('div', 'tools', tool('photo', '사진', addPhotos), !onlyPhotos && tool('map', '장소', addPlace)),
     value: () => ({ photos: [...state.photos], places: [...state.places] }),
     changed: () => JSON.stringify(state) !== before,
     waiting: () => busy > 0,

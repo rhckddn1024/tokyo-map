@@ -81,7 +81,14 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 - 반경 120m 안에 20분 넘게 있으면 한 번 간 것으로 기록합니다. 기준은 `app/stay.js`에만 적습니다.
 - 자동 기록과 그룹 공개는 둘 다 꺼진 채로 시작하고, 본인만 켤 수 있습니다.
 - 웹에서는 앱을 켜 둔 동안만 위치를 받습니다. 아이폰은 이 방식만 됩니다.
-- 안드로이드 설치 앱은 화면이 꺼져도 기록하고 `window.StayNative`(`isOn()`, `start(origin)`, `stop()`)로 화면과 연결합니다. 결과는 `window.stayAnswer(ok)`로 받습니다.
+- 안드로이드 설치 앱(`android/`)은 웹 주소를 그대로 띄우고, 화면이 꺼져도 기록합니다. `window.StayNative`(`isOn()`, `start(origin)`, `stop()`, `places(json)`, `share(text)`, `save(name, text)`)로 화면과 연결하고 결과는 `window.stayAnswer(ok)`로 받습니다. 가게에서 나오면 별점 알림을 보내고, 누르면 `#group/review/:visit`이 열립니다.
+- 앱은 `bash android/build.sh`로 만들고 `app/tokyo-map.apk`에 넣어 배포합니다. 머문 곳 계산을 고치면 `app/stay.js`와 `android/src/tokyomap/Stay.java`를 같이 고칩니다.
+
+## 그룹 가입과 후기
+
+- 그룹 목록은 로그인한 사람 누구나 봅니다. 이름, 만든 사람, 인원만 줍니다. `groups.door`가 `ask`면 그룹 사람이 수락해야 들어오고 `open`이면 바로 들어옵니다.
+- 후기는 한 사람이 한 장소에 하나이고, 본인과 같은 그룹 사람만 봅니다. 방문 기록과 연결하면 다녀온 날짜(`been`)가 남습니다.
+- API: `GET /api/groups`, `POST /api/groups/:id/asks`, `DELETE /api/groups/:id/asks/:user`, `POST /api/groups/:id/members/:user`, `GET /api/reviews`, `PUT`·`DELETE /api/reviews/:id`, `GET /api/visits?near=위도,경도,장소`
 
 ## 화면
 
@@ -90,12 +97,12 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 | `#` 없음 | 지도 |
 | `#plan`, `#plan/2027-01-10` | 캘린더, 하루 일정 |
 | `#memo`, `#memo/note/:id`, `#memo/group`, `#memo/post/:id`, `#memo/write`, `#memo/edit/:id` | 내 메모, 그룹 글 |
-| `#group`, `#group/me` | 그룹, 내 설정 |
+| `#group`, `#group/me`, `#group/review/:visit` | 그룹, 내 설정, 방문 기록의 별점 남기기 |
 
 탭과 화면을 보이고 숨기는 일은 `index.html`만 하고, 안쪽은 각 파일이 그립니다. 지도는 다른 파일이 실패해도 동작해야 합니다. 둘은 아래로만 연결합니다.
 
 - `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`, `openSpot({lat, lng, name})`, `spotName(lat, lng)`, `showDay({title, stops, back})`, `showPhoto(src)`, `pick()`. `pick()`은 지도에서 장소를 고르게 하고 `{id}`나 `{name, lat, lng}`, 취소하면 `null`을 돌려줍니다. 준비되면 `app-ready`를 보냅니다.
-- `place-open` `{id, spot, slot}`: 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
+- `place-open` `{id, spot, slot, ours}`: `ours`에는 우리 후기를 그립니다. 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 
 사용자가 쓴 글은 `textContent`로만 넣습니다. 기기에 저장하는 값의 이름은 `stay-`로 시작합니다. `sw.js`는 `/api/`를 저장하지 않으며, 파일을 추가하면 `SHELL`에 넣고 `CACHE` 버전을 올립니다.

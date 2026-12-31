@@ -43,6 +43,10 @@ export const editMe = changes => call('PATCH', 'me', changes);
 export const deleteMe = () => call('DELETE', 'me');
 export const editFavs = changes => call('PATCH', 'favs', changes);
 
+export const getGroups = () => call('GET', 'groups');
+export const askGroup = group => call('POST', `groups/${group}/asks`);
+export const dropAsk = (group, user) => call('DELETE', `groups/${group}/asks/${user}`);
+export const acceptAsk = (group, user) => call('POST', `groups/${group}/members/${user}`);
 export const addGroup = name => call('POST', 'groups', { name });
 export const joinGroup = code => call('POST', 'join', { code });
 export const editGroup = (group, changes) => call('PATCH', `groups/${group}`, changes);
@@ -68,6 +72,11 @@ export const deleteComment = (group, post, id) => call('DELETE', `groups/${group
 export const photoUrl = id => `/api/photos/${id}`;
 export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
 
+export const getReviews = () => call('GET', 'reviews');
+export const saveReview = (id, review) => call('PUT', `reviews/${id}`, review);
+export const deleteReview = id => call('DELETE', `reviews/${id}`);
+
+export const lastVisit = (lat, lng, place) => call('GET', `visits?near=${lat},${lng},${place}`);
 export const myVisits = date => call('GET', `visits?date=${date}`);
 export const saveVisit = (id, visit) => call('PUT', `visits/${id}`, visit);
 export const editVisit = (id, changes) => call('PATCH', `visits/${id}`, changes);

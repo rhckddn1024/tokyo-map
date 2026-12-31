@@ -142,6 +142,7 @@ export function closeToast() {
 
 export function showToast(text, action) {
   closeToast();
+  action?.addEventListener('click', closeToast);
   const node = el('div', 'toast', el('p', '', text), action);
   node.setAttribute('role', 'status');
   document.body.append(node);

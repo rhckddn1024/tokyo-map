@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import { choosePhotos, shrink } from './attach.js';
-import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, pageHead, signedOut } from './me.js';
+import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
+import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
 import * as track from './track.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
 
@@ -67,7 +68,7 @@ function openStop(visit, mine) {
       visit.hide = on;
       draw();
     }),
-    alert, place && button('btn wide', '지도에서 보기', () => { dialog.close(); window.app.openPlace(place.id); }), where,
+    alert, mine && place && button('btn key wide', myReview(place.id) ? '내 후기 고치기' : '별점 남기기', () => openReview(place, { visit })), place && button('btn wide', '지도에서 보기', () => { dialog.close(); window.app.openPlace(place.id); }), where,
     mine && el('div', 'actions', button('btn danger', '삭제', async () => {
       if (!await run(dialog, alert, () => api.deleteVisit(visit.id))) return;
       dialog.close();
@@ -87,11 +88,11 @@ function drawLine(member) {
   block.style.setProperty('--line-color', `var(--line-${member.color})`);
   if (list.length) {
     block.append(el('ol', '', ...list.map(visit => {
-      const { text, home } = nameOf(visit);
+      const { text, home, place } = nameOf(visit);
       const stop = button('stop', '', () => openStop(visit, mine));
       stop.append(el('time', '', clock(visit.start)), el('i', home ? 'home' : ''), el('span', '', el('b', '', text), stayText(visit) && el('small', '', stayText(visit))));
       if (visit.hide) stop.append(icon('lock'));
-      return el('li', '', stop);
+      return el('li', '', stop, mine && place && rateLine(place, visit));
     })));
   } else block.append(el('p', 'sub', !mine && !member.share ? '갔던 곳을 공개하지 않았어요.' : '이날 기록이 없어요.'));
   return block;
@@ -109,8 +110,14 @@ function drawVisits() {
   const start = !track.isOn() && !only && el('div', 'hint-box',
     el('p', '', el('b', '', '갔던 곳을 자동으로 기록해 보세요'), '한곳에 20분 넘게 있으면 기록돼요. 처음에는 나만 볼 수 있어요.'),
     button('btn key', '기록 켜기', turnOn));
-  return [bar, start, visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), button('btn wide add', '갔던 곳 직접 추가', openAdd)];
+  return [bar, start, installHint(), visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), button('btn wide add', '갔던 곳 직접 추가', openAdd)];
 }
+
+// 안드로이드 브라우저에서 열었을 때만 설치 앱을 알려 줍니다. 설치 앱 안에서는 보이지 않습니다.
+const canInstall = () => /Android/.test(navigator.userAgent) && !track.canRunHidden();
+const installLink = className => Object.assign(link(className, 'tokyo-map.apk', '앱 받기'), { download: 'tokyo-map.apk' });
+const installHint = () => canInstall() && !only && el('div', 'hint-box',
+  el('p', '', el('b', '', '화면을 꺼도 기록하려면'), '안드로이드 앱을 설치하세요. 가게에서 나오면 별점 알림도 보내 줘요. 설치할 때 브라우저가 물어보면 이 출처의 앱 설치를 허용해 주세요.'), installLink('btn'));
 
 function setDay(date) {
   day = date;
@@ -195,6 +202,7 @@ function openInvite() {
   const dialog = openSheet();
   const text = `${item.name} 그룹 초대 코드: ${codeText(item.code)}\n${location.origin}${location.pathname}#group`;
   const share = button('btn key wide', '보내기', async () => {
+    if (window.StayNative?.share) return window.StayNative.share(text);
     if (navigator.share) return navigator.share({ text }).catch(() => {});
     await navigator.clipboard.writeText(text).then(() => { share.textContent = '복사했어요'; }, () => { share.textContent = '코드를 길게 눌러 복사하세요'; });
   });
@@ -216,8 +224,12 @@ function openGroupSettings() {
         await loadMe();
       }))))),
     alert,
+    owner && toggle('바로 가입 허용', '켜면 그룹 목록에서 누구나 바로 들어올 수 있어요. 가족이 모두 가입하면 꺼 두세요.', item.door === 'open', async on => {
+      await api.editGroup(item.id, { door: on ? 'open' : 'ask' });
+      await loadMe();
+    }),
     owner && button('btn wide', '초대 코드 바꾸기', () => act(() => api.editGroup(item.id, { newCode: true }))),
-    el('div', 'actions', button('btn', '새 그룹', () => openGroupForm('make')), button('btn', '코드로 들어가기', () => openGroupForm('join'))),
+    el('div', 'actions', button('btn', '새 그룹', () => openGroupForm('make')), button('btn', '다른 그룹 가입', openGroupList)),
     button('text danger center', '그룹 나가기', () => ask(`${item.name}에서 나갈까요?`, item.members.length > 1 ? '내가 올린 글과 일정은 그룹에 남아요.' : '마지막 사람이라 일정과 글이 모두 지워져요.', '나가기', async () => {
       await api.removeMember(item.id, me.user.id);
       await loadMe();
@@ -258,6 +270,7 @@ function drawProfile() {
     form,
     el('h2', 'part', '갔던 곳'),
     toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),
+    canInstall() && installLink('btn'),
     ...me.groups.map(item => toggle(`${item.name}에 공개`, '이 그룹 사람들이 내가 갔던 곳과 머문 시간을 볼 수 있어요.', item.members.find(member => member.id === me.user.id).share, async on => {
       await api.editShare(item.id, on);
       await loadMe();
@@ -274,7 +287,7 @@ function drawProfile() {
       location.hash = '#group';
       draw();
     })),
-  ];
+  ].filter(Boolean);
 }
 
 const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));
@@ -297,18 +310,29 @@ function draw() {
   members.lastChild.type = 'button';
   members.lastChild.addEventListener('click', openInvite);
   if (only) members.classList.add('some');
+  const asks = item.asks.map(person => {
+    const act = (label, className, task) => {
+      const node = button(className, label, async () => {
+        node.disabled = true;
+        try { await task(item.id, person.id); await loadMe(); } catch (error) { showToast(error.message); node.disabled = false; }
+      });
+      return node;
+    };
+    return el('div', 'ask', face(person), el('p', '', el('b', '', person.name), el('small', '', `${person.login}, 가입 신청`)), act('거절', 'btn', api.dropAsk), act('수락', 'btn key', api.acceptAsk));
+  });
   const top = root.scrollTop;
   root.replaceChildren(
-    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), members,
-    segment('볼 내용', [['visits', '갔던 곳'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
-    problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : drawFavs()).filter(Boolean));
+    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members,
+    segment('볼 내용', [['visits', '갔던 곳'], ['reviews', '후기'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
+    problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : tab === 'reviews' ? drawFeed(only) : drawFavs()).filter(Boolean));
   root.scrollTop = top;
 }
 
 async function load() {
   const { open, page } = route();
   const item = group();
-  if (!open || page === 'me' || !item || me.state !== 'in' || document.hidden) return;
+  if (!open || page === 'me' || me.state !== 'in' || document.hidden) return;
+  if (!item) return checkGroups().catch(handle);
   const want = `${item.id} ${day}`;
   try {
     await checkGroups();
@@ -316,7 +340,8 @@ async function load() {
       const next = (await api.groupVisits(item.id, day)).visits;
       if (want !== `${group()?.id} ${day}`) return;
       visits = next;
-    } else favs = (await api.groupFavs(item.id)).favs;
+    } else if (tab === 'reviews') await loadReviews();
+    else favs = (await api.groupFavs(item.id)).favs;
     loadedFor = item.id;
     problem = '';
     draw();
@@ -339,6 +364,7 @@ export function start() {
   });
   document.addEventListener('app-ready', draw);
   document.addEventListener('visits-change', load);
+  document.addEventListener('reviews-change', draw);
   document.addEventListener('visibilitychange', load);
   setInterval(load, POLL);
   draw();

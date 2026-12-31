@@ -26,7 +26,20 @@ const day = request => {
 };
 const toVisit = row => ({ ...row, hide: row.hide === 1 });
 
+// near=위도,경도,장소id를 보내면 거기에 마지막으로 갔던 기록 하나만 줍니다. 후기에 다녀온 날짜를 붙일 때 씁니다.
+async function lastNear(env, user, near) {
+  const [a, b, id] = near.split(',');
+  const [lat, lng] = [Number(a), Number(b)];
+  if (coordinate(lat, 90) === null || coordinate(lng, 180) === null) throw invalid('위치를 확인해 주세요');
+  const { results } = await env.DB.prepare(`
+    SELECT * FROM visits WHERE user = ?1 AND (place = ?4 OR (place IS NULL AND name = '' AND ABS(lat - ?2) < 0.0008 AND ABS(lng - ?3) < 0.001)) ORDER BY start DESC LIMIT 1
+  `).bind(user.id, lat, lng, placeId(id) ?? '').all();
+  return json({ visits: results.map(toVisit) });
+}
+
 export async function listVisits(request, env, user) {
+  const near = new URL(request.url).searchParams.get('near');
+  if (near) return lastNear(env, user, near);
   const { results } = await env.DB.prepare('SELECT * FROM visits WHERE user = ? AND date = ? ORDER BY start').bind(user.id, day(request)).all();
   return json({ visits: results.map(toVisit) });
 }

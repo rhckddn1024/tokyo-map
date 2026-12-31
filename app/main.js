@@ -3,11 +3,13 @@ import { start as startGroup } from './group.js';
 import { loadMe } from './me.js';
 import { start as startMemo } from './memo.js';
 import { start as startPlan } from './plan.js';
+import { start as startReview } from './review.js';
 
 function start() {
   startPlan();
   startMemo();
   startGroup();
+  startReview();
   loadMe();
 }
 

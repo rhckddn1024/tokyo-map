@@ -645,9 +645,10 @@ function open(p){
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
+  const ours=el('section','ours');
   row('거리',`도보 약 ${p.min}분`);row(/^(food|cafe|shop)$/.test(p.c)?'영업시간':'이용 시간',p.h);row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
-  d.append(dl);
+  d.append(dl,ours);
   if(p.c==='daily'&&foods){const l=foods.items.filter(f=>p.k.includes(f.s)||f.s==='마트'&&!p.tg.includes('편의점')&&!p.tg.includes('약국'));if(l.length)d.append(el('h3','',p.tg.includes('편의점')?'여기서 먹어 볼 음식':'여기서 살 만한 것'),foodList(l))}
   if(p.r.length){d.append(el('h3','','방문자 후기'));const ul=el('ul','rv'),gs=['ko','ja','en'].filter(g=>p.r.some(r=>r[0]===g));
     const hit=rfOn()?p.r.filter(r=>ok2([r[0],from(p,r)])):[],draw=g=>{ul.textContent='';for(const [l,w,r,s,u] of g==='hit'?hit:p.r){if(g&&g!=='hit'&&l!==g)continue;const li=el('li'),m=el('span','',[LANG[l],s,w.replace(/^(\d+)\.(\d+)$/,'$1년 $2월').replace(/^(\d+)$/,'$1년')].filter(Boolean).join(', '));li.append(m,r);if(u){const q=el('div');q.append(a('',s==='인스타그램'?'인스타그램에서 보기':'원문 보기',u,p.k+' '+(s||'')+' 원문 보기'));li.append(q)}ul.append(li)}};
@@ -667,7 +668,7 @@ function open(p){
   d.append(r)}
   if(p.i.length){const c=el('p','cred','사진 ');p.i.forEach((x,i)=>{if(i)c.append(', ');c.append(a('',`${x[3]} (${x[4]})`,x[5],x[3]+' 사진 원본'))});d.append(c)}
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');d.focus({preventScroll:true});focus(p.g,16);labels();
-  pickSync();document.dispatchEvent(new CustomEvent('place-open',{detail:{id:p.id,slot}}));
+  pickSync();document.dispatchEvent(new CustomEvent('place-open',{detail:{id:p.id,slot,ours}}));
 }
 /* 편의점 추천 음식 */
 let foods=null;
@@ -733,9 +734,11 @@ $('backup-close').onclick=()=>backup.close();
 $('backup-back').onclick=resetBackup;
 $('backup-save').onclick=()=>{
   const data={format:'tokyo-map-v1',favs:[...favs],home};
+  const name='tokyo-map-'+new Date().toISOString().slice(0,10)+'.json';
+  if(window.StayNative?.save){StayNative.save(name,JSON.stringify(data));return}
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const a=el('a');
-  a.href=url;a.download='tokyo-map-'+new Date().toISOString().slice(0,10)+'.json';
+  a.href=url;a.download=name;
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
   note.textContent='파일을 저장한 뒤 새 앱에서 ‘가져오기’를 선택해 주세요.';

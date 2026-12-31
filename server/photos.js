@@ -11,12 +11,13 @@ const typeOf = bytes => {
   throw invalid('사진 파일이 아니에요');
 };
 
-// 프로필, 메모, 글 어디에도 쓰지 않는 사진을 지웁니다. 지금 쓰는 중인 글의 사진일 수 있어서 한 시간은 남겨 둡니다.
+// 프로필, 메모, 글, 후기 어디에도 쓰지 않는 사진을 지웁니다. 지금 쓰는 중인 글의 사진일 수 있어서 한 시간은 남겨 둡니다.
 export const sweep = (env, user) => env.DB.prepare(`
   DELETE FROM photos WHERE user = ?1 AND at < ?2
     AND id NOT IN (SELECT photo FROM users WHERE id = ?1 AND photo IS NOT NULL)
     AND id NOT IN (SELECT value FROM notes, json_each(notes.photos) WHERE notes.user = ?1)
     AND id NOT IN (SELECT value FROM posts, json_each(posts.photos) WHERE posts.user = ?1)
+    AND id NOT IN (SELECT value FROM reviews, json_each(reviews.photos) WHERE reviews.user = ?1)
 `).bind(user, new Date(Date.now() - KEEP).toISOString());
 
 export async function savePhoto(request, env, user, id) {
@@ -36,12 +37,13 @@ export async function savePhoto(request, env, user, id) {
   return empty();
 }
 
-// 내 사진, 같은 그룹 사람의 프로필 사진, 내가 있는 그룹 글의 사진만 볼 수 있습니다.
+// 내 사진, 같은 그룹 사람의 프로필과 후기 사진, 내가 있는 그룹 글의 사진만 볼 수 있습니다.
 export async function getPhoto(request, env, user, id) {
   const photo = await env.DB.prepare(`
     SELECT type, data FROM photos WHERE id = ?1 AND (user = ?2
       OR EXISTS (SELECT 1 FROM users JOIN members a ON a.user = users.id JOIN members b ON b.grp = a.grp WHERE users.photo = ?1 AND users.id = photos.user AND b.user = ?2)
-      OR EXISTS (SELECT 1 FROM members JOIN posts ON posts.grp = members.grp, json_each(posts.photos) WHERE members.user = ?2 AND json_each.value = ?1))
+      OR EXISTS (SELECT 1 FROM members JOIN posts ON posts.grp = members.grp, json_each(posts.photos) WHERE members.user = ?2 AND json_each.value = ?1)
+      OR EXISTS (SELECT 1 FROM members a JOIN members b ON b.grp = a.grp JOIN reviews ON reviews.user = b.user, json_each(reviews.photos) WHERE a.user = ?2 AND b.user = photos.user AND json_each.value = ?1))
   `).bind(id, user.id).first();
   if (!photo) throw new Fail(404, 'missing', '사진을 찾지 못했어요');
   return new Response(new Uint8Array(photo.data), {

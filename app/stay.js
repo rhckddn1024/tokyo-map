@@ -1,4 +1,4 @@
-// 한곳에 20분 넘게 있으면 갔던 곳으로 봅니다. 안드로이드 앱의 StayTracker.java도 같은 기준을 씁니다.
+// 한곳에 20분 넘게 있으면 갔던 곳으로 봅니다. 안드로이드 앱의 android/src/tokyomap/Stay.java도 같은 기준을 씁니다.
 export const STAY = { near: 120, minutes: 20, gap: 180, every: 10, rough: 150 };
 export const meters = (a, b) => {
   const rad = Math.PI / 180;

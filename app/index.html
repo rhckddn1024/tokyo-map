@@ -110,7 +110,7 @@ body.aiming #osm{top:calc(12px + env(safe-area-inset-top));bottom:auto!important
 #grip:active{transform:none}
 .bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 8px;touch-action:none}
 .bar h1{font-size:18px;line-height:1.3;margin:0;font-weight:700}
-.bar select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px}
+.bar select{min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:20px}
 #list ul{list-style:none;margin:0;padding:0}
 #list li{display:flex;align-items:stretch;border-top:1px solid var(--line)}
@@ -187,7 +187,8 @@ h3+.vid{border-top:0;padding-top:2px}
 .rate.big .st,.rate.big .st svg,.rate.big .st i{height:20px}.rate.big .st,.rate.big .st svg{width:100px}
 .rank{margin:2px 0 0;font-size:15px}
 .rank b{color:var(--key)}
-#backup-open{margin-left:auto;padding:0 12px}
+#cnt,#backup-open{white-space:nowrap}
+#backup-open{margin-left:auto;padding:0 12px;flex:none}
 #backup p{margin:8px 0;line-height:1.55}
 #backup #backup-note{font-size:16px;color:var(--ink)}
 #backup .row{margin-top:16px}
@@ -356,7 +357,8 @@ const svg=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
 /* 바탕 지도 */
 const B=[[35.6655,139.678],[35.703,139.7299]];
-const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:14,maxZoom:19,maxBounds:[[35.658,139.672],[35.7105,139.736]],maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
+const ZONE=L.latLngBounds([[35.658,139.672],[35.7105,139.736]]),DRAWN=L.latLngBounds([[35.6615,139.676],[35.7035,139.7305]]);
+const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:14,maxZoom:19,maxBounds:ZONE,maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
 const mx=lo=>(lo+180)/360,my=la=>{const s=Math.sin(la*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 const G=65536,grid={base:new Map(),bld:new Map()};
 let stamp=0;
@@ -487,7 +489,22 @@ map.on('moveend zoomend resize',labels);
 const H=()=>$("map-view").clientHeight,tops=()=>({full:Math.max(116,H()*.14),half:H()*.5,peek:H()-150});
 const place=()=>{if(wide.matches){$('sheet').style.top='';$('ctl').style.bottom=$('osm').style.bottom='';return}
   const t=tops()[pos];$('sheet').style.top=t+'px';const b=H()-Math.max(t,tops().half);$('ctl').style.bottom=b+14+'px';$('osm').style.bottom=b+8+'px'};
-const snap=p=>{pos=p;place()};
+/* 멀리서 볼 때 그려진 지도 밖이 보이지 않게 하고, 화면 크기가 바뀌어도 보던 곳을 유지한다. */
+const free=()=>wide.matches||!$('aim').hidden,low=()=>free()?0:H()-tops()[pos==='full'?'half':pos];
+const mid=()=>free()?H()/2:(112+H()-low())/2;
+const area=z=>z>=16?ZONE:L.latLngBounds(DRAWN.getNorthWest(),map.unproject(map.project(DRAWN.getSouthEast(),z).add([0,low()]),z));
+const limit=L.Map.prototype._limitCenter;
+map._limitCenter=(c,z)=>limit.call(map,c,z,area(z));
+const lim=()=>{const s=map.getSize();if(!s.x||!s.y)return;
+  const d=map.project(DRAWN.getSouthEast(),14).subtract(map.project(DRAWN.getNorthWest(),14));
+  const m=Math.min(16,Math.max(14,14+Math.log2(Math.max(s.x/d.x,(s.y-low())/d.y))));
+  if(Math.abs(m-map.getMinZoom())>.001)map.setMinZoom(m);map.options.maxBounds=area(map.getZoom())};
+const put=(g,z,animate)=>map.setView(map.unproject(map.project(g,z).add([0,map.getSize().y/2-mid()]),z),z,{animate});
+let spot=L.latLng(home),sizing=false;
+const mark=()=>{if(!sizing)spot=map.containerPointToLatLng([map.getSize().x/2,mid()])};
+map.on('zoomend',lim).on('moveend',mark);
+const refit=()=>{sizing=true;place();map.invalidateSize({pan:false});lim();put(spot,map.getZoom(),false);sizing=false};
+const snap=p=>{pos=p;place();lim();mark()};
 const drag=(node,tap)=>{let y0,t0,top,mv=false,id=null;
   node.addEventListener('pointerdown',e=>{if(wide.matches||e.target.closest('select,button'))return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
   node.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const dy=e.clientY-y0;if(!mv&&Math.abs(dy)>5){mv=true;node.setPointerCapture(id);$('sheet').classList.add('drag')}if(mv)$('sheet').style.top=Math.min(tops().peek+20,Math.max(tops().full-10,top+dy))+'px'});
@@ -499,12 +516,10 @@ const drag=(node,tap)=>{let y0,t0,top,mv=false,id=null;
   if(tap)node.addEventListener('click',e=>{if(mv){mv=false;return}snap(pos==='peek'?'half':pos==='half'?'full':'peek')});
 };
 drag($('grip'),true);drag($('bar'));
-addEventListener('resize',()=>{place();map.invalidateSize()});wide.addEventListener('change',()=>{place();map.invalidateSize()});
+addEventListener('resize',refit);wide.addEventListener('change',refit);
 
 /* 한 곳 자세히 */
-const focus=(g,z)=>{const zz=Math.max(map.getZoom(),z||16),s=map.getSize();let y=s.y/2;
-  if(!wide.matches){const a=112,b=tops()[pos==='full'?'half':pos];y=(a+b)/2}
-  const c=map.unproject(map.project(g,zz).add([0,s.y/2-y]),zz);map.setView(c,zz,{animate:!calm.matches})};
+const focus=(g,z)=>{put(g,Math.max(map.getZoom(),z||16),!calm.matches)};
 const a=(cls,t,u,label)=>{const e=el('a',cls,t);e.href=u;e.target='_blank';e.rel='noopener';if(label)e.setAttribute('aria-label',label);return e};
 let last=null;
 const LANG={ja:'일본어 후기',en:'영어 후기',ko:'한국어 후기'};
@@ -585,7 +600,7 @@ picker.onchange=async()=>{
     const data=JSON.parse(await file.text());
     const {favs:ids,home:g}=data;
     if(data.format!=='tokyo-map-v1'||!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&/^p\d{3,6}$/.test(id))
-      ||!Array.isArray(g)||g.length!==2||!g.every(Number.isFinite)||!map.options.maxBounds.contains(g))throw Error();
+      ||!Array.isArray(g)||g.length!==2||!g.every(Number.isFinite)||!ZONE.contains(g))throw Error();
     const known=new Set(P.map(p=>p.id)),unique=[...new Set(ids)];
     const valid=unique.filter(id=>known.has(id)),missing=unique.length-valid.length;
     const added=valid.filter(id=>!favs.has(id)).length;

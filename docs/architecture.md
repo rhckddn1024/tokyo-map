@@ -84,6 +84,10 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 - 안드로이드 설치 앱(`android/`)은 웹 주소를 그대로 띄우고, 화면이 꺼져도 기록합니다. `window.StayNative`(`isOn()`, `start(origin)`, `stop()`, `places(json)`, `share(text)`, `save(name, text)`)로 화면과 연결하고 결과는 `window.stayAnswer(ok)`로 받습니다. 가게에서 나오면 별점 알림을 보내고, 누르면 `#group/review/:visit`이 열립니다.
 - 앱은 `bash android/build.sh`로 만들고 `app/tokyo-map.apk`에 넣어 배포합니다. 머문 곳 계산을 고치면 `app/stay.js`와 `android/src/tokyomap/Stay.java`를 같이 고칩니다.
 
+## 주의 구역
+
+`data/caution.py`가 `app/caution.json`을 만듭니다. 경시청, 구청, 언론 자료에 이름이 나온 곳만 넣고 출처를 붙입니다. 소문이나 특정 국적 사람이 많다는 이유로 넣지 않습니다.
+
 ## 그룹 가입과 후기
 
 - 그룹 목록은 로그인한 사람 누구나 봅니다. 이름, 만든 사람, 인원만 줍니다. `groups.door`가 `ask`면 그룹 사람이 수락해야 들어오고 `open`이면 바로 들어옵니다.

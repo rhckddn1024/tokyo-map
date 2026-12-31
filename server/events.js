@@ -1,3 +1,4 @@
+import { requireMember } from './groups.js';
 import { Fail, empty, invalid, json, readBody } from './http.js';
 
 const FIRST_DAY = '2027-01-07';
@@ -44,21 +45,19 @@ const checks = {
   },
 };
 
-const toEvent = row => ({ ...row, gone: row.gone === 1 });
-const bump = db => db.prepare('UPDATE meta SET rev = rev + 1 WHERE id = 1');
-const find = (db, id) => db.prepare('SELECT * FROM events WHERE id = ?').bind(id).first();
+const toEvent = ({ grp, ...row }) => ({ ...row, gone: row.gone === 1 });
+const bump = (db, grp) => db.prepare('UPDATE groups SET rev = rev + 1 WHERE id = ?').bind(grp);
+const find = (db, grp, id) => db.prepare('SELECT * FROM events WHERE id = ? AND grp = ?').bind(id, grp).first();
 
-export async function listPlan(request, env, who) {
-  const [meta, events] = await env.DB.batch([
-    env.DB.prepare('SELECT rev FROM meta WHERE id = 1'),
-    env.DB.prepare('SELECT * FROM events ORDER BY date, start IS NULL, start, id'),
-  ]);
-  const { rev } = meta.results[0];
+export async function listPlan(request, env, user, grp) {
+  const { rev } = await requireMember(env, user, grp);
   if (new URL(request.url).searchParams.get('rev') === String(rev)) return empty();
-  return json({ who, rev, events: events.results.map(toEvent) });
+  const { results } = await env.DB.prepare('SELECT * FROM events WHERE grp = ? ORDER BY date, start IS NULL, start, id').bind(grp).all();
+  return json({ rev, events: results.map(toEvent) });
 }
 
-export async function addEvent(request, env, who) {
+export async function addEvent(request, env, user, grp) {
+  await requireMember(env, user, grp);
   const body = await readBody(request);
   if (typeof body.id !== 'string' || !UUID.test(body.id)) throw invalid('일정을 다시 추가해 주세요');
   const event = {
@@ -70,17 +69,20 @@ export async function addEvent(request, env, who) {
     memo: checks.memo(body.memo ?? ''),
   };
   await env.DB.batch([
-    bump(env.DB),
+    bump(env.DB, grp),
     env.DB.prepare(`
-      INSERT INTO events (id, date, start, min, title, place, memo, gone, rev, by, at)
-      SELECT ?, ?, ?, ?, ?, ?, ?, 0, rev, ?, ? FROM meta WHERE id = 1
+      INSERT INTO events (id, grp, date, start, min, title, place, memo, gone, rev, by, at)
+      SELECT ?, id, ?, ?, ?, ?, ?, ?, 0, rev, ?, ? FROM groups WHERE id = ?
       ON CONFLICT (id) DO NOTHING
-    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.memo, who, new Date().toISOString()),
+    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.memo, user.id, new Date().toISOString(), grp),
   ]);
-  return json({ event: toEvent(await find(env.DB, body.id)) }, 201);
+  const saved = await find(env.DB, grp, body.id);
+  if (!saved) throw invalid('일정을 다시 추가해 주세요');
+  return json({ event: toEvent(saved) }, 201);
 }
 
-export async function editEvent(request, env, who, id) {
+export async function editEvent(request, env, user, grp, id) {
+  await requireMember(env, user, grp);
   const body = await readBody(request);
   if (!Number.isInteger(body.rev)) throw invalid('일정을 새로 불러와 주세요');
   const fields = Object.keys(checks).filter(name => body[name] !== undefined);
@@ -88,17 +90,17 @@ export async function editEvent(request, env, who, id) {
   const values = fields.map(name => checks[name](body[name]));
 
   const [, updated] = await env.DB.batch([
-    bump(env.DB),
+    bump(env.DB, grp),
     env.DB.prepare(`
       UPDATE events
-      SET ${fields.map(name => `${name} = ?`).join(', ')}, by = ?, at = ?, rev = (SELECT rev FROM meta WHERE id = 1)
-      WHERE id = ? AND rev = ?
+      SET ${fields.map(name => `${name} = ?`).join(', ')}, by = ?, at = ?, rev = (SELECT rev FROM groups WHERE id = events.grp)
+      WHERE id = ? AND grp = ? AND rev = ?
       RETURNING *
-    `).bind(...values, who, new Date().toISOString(), id, body.rev),
+    `).bind(...values, user.id, new Date().toISOString(), id, grp, body.rev),
   ]);
   if (updated.results.length) return json({ event: toEvent(updated.results[0]) });
 
-  const latest = await find(env.DB, id);
+  const latest = await find(env.DB, grp, id);
   if (!latest) throw new Fail(404, 'missing', '일정을 찾지 못했어요');
   throw new Fail(409, 'conflict', '다른 사람이 먼저 고쳤어요', { event: toEvent(latest) });
 }

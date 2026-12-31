@@ -23,21 +23,21 @@
   --line-0:#f39700;--line-1:#e60012;--line-2:#00a7db;--line-3:#00a650;--line-4:#8f76d6;--line-5:#e85298;--line-6:#00ada9;--line-7:#9b7c3a;
   --land:#eff1f1;--out:#dde1e2;--bld:#dfe3e5;--road:#ffffff;--edge:#ccd2d5;--hwy:#f7e2ae;--hwyedge:#dcc07c;--path:#d2d8da;--rail:#8d979c;--green:#cbe4c8;--wood:#bbdab8;--water:#b0d6ea;
   --panel:#ffffff;--ink:#16181a;--sub:#5a6267;--line:#e4e7e8;--soft:#f2f4f4;--key:#ffd400;--onkey:#16181a;--halo:#ffffff;
-  --food:#cf3f28;--cafe:#8a5a1f;--bath:#1c6fa8;--see:#2c7d45;--play:#7a479f;--shop:#b0326f;--daily:#0b7a83;--pinink:#ffffff;--warn:#b3260f;--warnsoft:#fdeeea;--star:#e8a100;--staroff:#cbd1d3;--on:#1f9d55;
+  --food:#cf3f28;--cafe:#8a5a1f;--bath:#1c6fa8;--see:#2c7d45;--play:#7a479f;--shop:#b0326f;--conv:#0b7a83;--mart:#5b7a12;--drug:#b3405a;--pinink:#ffffff;--warn:#b3260f;--warnsoft:#fdeeea;--star:#e8a100;--staroff:#cbd1d3;--on:#1f9d55;
   --shadow:0 2px 10px rgba(20,24,26,.16);--caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a6267' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;
   --land:#1c1f21;--out:#121415;--bld:#292d30;--road:#3a3f43;--edge:#141617;--hwy:#5c5230;--hwyedge:#292414;--path:#33383b;--rail:#6a7175;--green:#22382a;--wood:#1e3326;--water:#1c3a4c;
   --panel:#17191b;--ink:#f2f3f3;--sub:#a4abaf;--line:#2c3033;--soft:#23272a;--key:#ffd400;--onkey:#16181a;--halo:#1c1f21;
-  --food:#ff8a75;--cafe:#ddb077;--bath:#7cc3f2;--see:#83cf98;--play:#c9a0ea;--shop:#f38fc0;--daily:#6fcfd6;--pinink:#16181a;--warn:#ff9d80;--warnsoft:#3a231d;--star:#ffc21f;--staroff:#4b5256;--on:#2fae66;
+  --food:#ff8a75;--cafe:#ddb077;--bath:#7cc3f2;--see:#83cf98;--play:#c9a0ea;--shop:#f38fc0;--conv:#6fcfd6;--mart:#b5cf6a;--drug:#f59bab;--pinink:#16181a;--warn:#ff9d80;--warnsoft:#3a231d;--star:#ffc21f;--staroff:#4b5256;--on:#2fae66;
   --shadow:0 2px 12px rgba(0,0,0,.55);--caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4abaf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }}
 :root[data-theme=dark]{
   color-scheme:dark;
   --land:#1c1f21;--out:#121415;--bld:#292d30;--road:#3a3f43;--edge:#141617;--hwy:#5c5230;--hwyedge:#292414;--path:#33383b;--rail:#6a7175;--green:#22382a;--wood:#1e3326;--water:#1c3a4c;
   --panel:#17191b;--ink:#f2f3f3;--sub:#a4abaf;--line:#2c3033;--soft:#23272a;--key:#ffd400;--onkey:#16181a;--halo:#1c1f21;
-  --food:#ff8a75;--cafe:#ddb077;--bath:#7cc3f2;--see:#83cf98;--play:#c9a0ea;--shop:#f38fc0;--daily:#6fcfd6;--pinink:#16181a;--warn:#ff9d80;--warnsoft:#3a231d;--star:#ffc21f;--staroff:#4b5256;--on:#2fae66;
+  --food:#ff8a75;--cafe:#ddb077;--bath:#7cc3f2;--see:#83cf98;--play:#c9a0ea;--shop:#f38fc0;--conv:#6fcfd6;--mart:#b5cf6a;--drug:#f59bab;--pinink:#16181a;--warn:#ff9d80;--warnsoft:#3a231d;--star:#ffc21f;--staroff:#4b5256;--on:#2fae66;
   --shadow:0 2px 12px rgba(0,0,0,.55);--caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4abaf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box}
@@ -50,7 +50,14 @@ button:active{transform:scale(.97)}
 ::selection{background:var(--key);color:var(--onkey)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 [hidden]{display:none!important}
-.food{--c:var(--food)}.cafe{--c:var(--cafe)}.bath{--c:var(--bath)}.see{--c:var(--see)}.play{--c:var(--play)}.shop{--c:var(--shop)}.daily{--c:var(--daily)}
+.food{--c:var(--food)}.cafe{--c:var(--cafe)}.bath{--c:var(--bath)}.see{--c:var(--see)}.play{--c:var(--play)}.shop{--c:var(--shop)}.conv{--c:var(--conv)}.mart{--c:var(--mart)}.drug{--c:var(--drug)}
+.pin i.br,.br{background:var(--b);color:#fff;font:800 15px/1 "Pretendard Variable",Pretendard,sans-serif}
+.pin i.sm{font-size:11px}.badge.br.sm{font-size:16px}.pin.on i.br.sm,.lo .pin.on i.br.sm{font-size:15px}
+.know{margin:0;padding:0 0 0 18px}.know li{margin:0 0 6px;line-height:1.55}.know li::marker{color:var(--sub)}.whose{margin:-4px 0 8px;font-size:14px;color:var(--sub)}
+.lo .pin:not(.on) i.br{font-size:0}.pin.on i.br,.lo .pin.on i.br{font-size:20px}
+.badge{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--c);color:var(--pinink);align-self:center}.badge.br{background:var(--b);color:#fff}.badge.br:not(.sm){font-size:20px}.br,.dot-br{font-style:normal}
+.badge .ic{width:24px;height:24px}
+.dot-br{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:var(--b);color:#fff;font-size:11px;font-weight:800;vertical-align:-4px}
 
 /* 지도 */
 #map{position:absolute;inset:0;background:var(--out);z-index:0;font:inherit}
@@ -311,7 +318,9 @@ h3+.vid{border-top:0;padding-top:2px}
 <symbol id="i-memo" viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v10l-5 5H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM19 15h-5v5M9 9h6M9 12.500h3"/></symbol>
 <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.500a6 6 0 0 1 12 0M15.5 5.200a3.5 3.5 0 0 1 0 6.600M17.5 14.300a6 6 0 0 1 3.5 5.200"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.200v.1"/></symbol>
-<symbol id="i-daily" viewBox="0 0 24 24"><path d="M4 10l1.5-5h13L20 10M4 10v9h16v-9M4 10h16M10 19v-5h4v5"/></symbol>
+<symbol id="i-conv" viewBox="0 0 24 24"><path d="M4 10l1.5-5h13L20 10M4 10v9h16v-9M4 10h16M10 19v-5h4v5"/></symbol>
+<symbol id="i-mart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10l2-8H6.3M9 19.5h.01M16.5 19.5h.01"/></symbol>
+<symbol id="i-drug" viewBox="0 0 24 24"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.500H4v-5h5.500z"/></symbol>
 <symbol id="i-photo" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17l4.5-4 3 2.5 4-4 3.5 3.5"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -425,7 +434,14 @@ const $=i=>document.getElementById(i),HOME0=[35.6848,139.6976];
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let home=store.get('stay-home',HOME0),favs=new Set(store.get('stay-favs',[]));
 if(!Array.isArray(home)||home.length!==2||!home.every(Number.isFinite))home=HOME0;
-const CAT={food:'맛집',cafe:'카페·빵집',daily:'편의점·마트·약국',shop:'쇼핑',play:'놀거리',see:'볼거리',bath:'온천·사우나'};
+/* 편의점, 마트, 약국은 places.json이 아니라 daily.json에서 읽는다. */
+const STORE={편의점:'conv',슈퍼마켓:'mart',할인점:'mart',드럭스토어:'drug',약국:'drug'},isStore=c=>c==='conv'||c==='mart'||c==='drug';
+/* 체인을 알아보는 색과 글자. 상표 그림은 쓰지 않는다. */
+const BR={세븐일레븐:['#c8501c','7'],로손:['#1f62ad','L'],패밀리마트:['#0a7d4f','F'],미니스톱:['#8a6a00','M'],'내추럴 로손':['#8c2f45','N'],'로손 스토어 100':['#2f7d9a','100'],'데일리 야마자키':['#b8325a','D'],뉴데이즈:['#4a7a1e','ND'],'야마자키 숍':['#b8325a','Y'],
+  마이바스켓:['#a8322a','마이'],마루에쓰:['#2c6a3f','마루'],세이조이시이:['#6b2f2a','성'],'도큐 스토어':['#b33a1e','도'],서밋:['#1d6a4c','서'],라이프:['#3c7a1c','라'],오제키:['#9a5a00','오'],'니쿠노 하나마사':['#a3262f','하'],교무슈퍼:['#1c6d33','교'],오케이:['#1d4f9c','OK'],세이유:['#b02a2a','세'],돈키호테:['#7a5a00','돈'],이온:['#8d2a7a','이'],
+  마쓰모토키요시:['#8a6500','마'],코코카라파인:['#b0436f','코'],토모즈:['#1b6f8f','토'],스기약국:['#2d7a3a','스'],'다이코쿠 드러그':['#b03a20','다'],선드러그:['#a8480f','선'],웰시아:['#23608f','웰'],파파스:['#6a4a9a','파']};
+const brandMark=(p,cls)=>{const b=BR[p.k],e=el('i',cls);if(b){e.classList.add('br');e.style.setProperty('--b',b[0]);e.textContent=b[1];if(b[1].length>1)e.classList.add('sm')}else e.append(ic(p.c));return e};
+const CAT={food:'맛집',cafe:'카페·빵집',conv:'편의점',mart:'마트',drug:'약국·드럭스토어',shop:'쇼핑',play:'놀거리',see:'볼거리',bath:'온천·사우나'};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ic=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);s.append(u);return s};
 const wide=matchMedia('(min-width:860px)'),calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -487,7 +503,7 @@ for(const [n,la,lo,z] of [['신주쿠역',35.69026,139.70051,14],['요요기역'
 /* 자료와 상태 */
 let P=[],D=[],near=[],cat='',tag='',onlyFav=false,onlyKid=false,onlyHot=false,sel=null,shown=[],pos='half';
 const mk=new Map();
-const pinOf=p=>{if(!mk.has(p)){const h=el('b','',p.k);mk.set(p,L.marker(p.g,{icon:L.divIcon({className:'pin '+p.c,html:`<i>${svg(p.c)}</i>${h.outerHTML}`,iconSize:[34,34]}),alt:p.k,title:p.k,keyboard:false}).on('click',()=>open(p)))}return mk.get(p)};
+const pinOf=p=>{if(!mk.has(p)){const h=el('b','',p.k);mk.set(p,L.marker(p.g,{icon:L.divIcon({className:'pin '+p.c,html:brandMark(p,'').outerHTML+h.outerHTML,iconSize:[34,34]}),alt:p.k,title:p.k,keyboard:false}).on('click',()=>open(p)))}return mk.get(p)};
 const hv=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371000};
 const dist=()=>{for(const p of [...P,...D]){p.d=hv(home,p.g)*1.3;p.min=Math.max(1,Math.round(p.d/75))}};
 const num=n=>n.toLocaleString('ko-KR');
@@ -536,7 +552,7 @@ function openZone(z){
   d.append(h,el('p','lead',z.w),dl,el('h3','','왜 조심해야 하나요?'),list(z.why),el('h3','','이렇게 하세요'),list(z.do),el('p','tip','위급하면 110번으로 신고하세요. 급하지 않은 상담은 #9110번이에요.'),el('h3','','출처'),src);
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');z.shape?.getElement()?.classList.add('on');focus(z.c,15);
 }
-const has=k=>k==='daily'?D.length:P.some(p=>p.c===k);
+const has=k=>(isStore(k)?D:P).some(p=>p.c===k);
 const chips=()=>{
   const mkb=(label,icon,on,fn,cls)=>{const b=el('button',cls);b.type='button';b.setAttribute('aria-pressed',on);if(icon)b.append(ic(icon));b.append(label);b.onclick=fn;return b};
   $('chips').replaceChildren(
@@ -548,9 +564,9 @@ const chips=()=>{
 };
 /* 고른 분류에 있는 해시태그를 많은 순서로 보여 준다 */
 const pickTag=t=>{closeDetail();tag=tag===t?'':t;apply();see()};
-const drawTags=()=>{const n=new Map();if(cat)for(const p of cat==='daily'?D:P)if(p.c===cat)for(const t of p.tg||[])n.set(t,(n.get(t)||0)+1);
-  const list=[...n].filter(e=>e[1]>1||e[0]===tag).sort((a,b)=>b[1]-a[1]);if(tag&&!n.has(tag)&&cat!=='daily')list.unshift([tag,P.filter(p=>p.tg?.includes(tag)).length]);
-  $('tags').hidden=!list.length||!!day;$('tags').replaceChildren(...list.map(([t,c])=>{const b=el('button','','#'+t+' ');b.type='button';b.append(el('span','',c));b.setAttribute('aria-pressed',tag===t);b.onclick=()=>pickTag(t);return b}))};
+const drawTags=()=>{const n=new Map();if(cat)for(const p of isStore(cat)?D:P)if(p.c===cat)for(const t of p.tg||[])n.set(t,(n.get(t)||0)+1);
+  const list=[...n].filter(e=>e[1]>1||e[0]===tag).sort((a,b)=>b[1]-a[1]);if(tag&&!n.has(tag)&&!isStore(cat))list.unshift([tag,P.filter(p=>p.tg?.includes(tag)).length]);
+  $('tags').hidden=!list.length||!!day;$('tags').replaceChildren(...list.map(([t,c])=>{const b=el('button');b.type='button';if(BR[t]&&isStore(cat)){const i=el('i','dot-br',BR[t][1].slice(0,1));i.style.setProperty('--b',BR[t][0]);i.setAttribute('aria-hidden','true');b.append(i,t+' ')}else b.append((isStore(cat)?'':'#')+t+' ');b.append(el('span','',c));b.setAttribute('aria-pressed',tag===t);b.onclick=()=>pickTag(t);return b}))};
 const setPressed=()=>{const on=[...Object.keys(CAT).filter(has).map(k=>cat===k),onlyHot,onlyFav,onlyKid,zonesOn];[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
   rfOn()?$('rf-open').dataset.n=rfOn():delete $('rf-open').dataset.n;$('rf-open').setAttribute('aria-label',rfOn()?`후기 필터 ${rfOn()}개 선택`:'후기 필터');
   const at=$('tags').scrollLeft;drawTags();$('tags').scrollLeft=at};
@@ -566,27 +582,32 @@ const apply=keep=>{
   setPressed();
   const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);$('qx').hidden=!$('q').value;
   shown=P.filter(p=>(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!onlyKid||p.kid===1)&&(!rfOn()||p.e.some(ok2))&&(!onlyHot||p.hot)&&q.every(w=>p.t.includes(w)));
-  if(cat==='daily')shown=inView(p=>(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w)));
+  let far=false;
+  if(isStore(cat)){const ok=p=>p.c===cat&&(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w));shown=inView(ok);
+    /* 보이는 지도에 없으면 지도 가운데에서 가까운 곳을 알려 준다 */
+    if(!shown.length){const c=map.getCenter(),g=[c.lat,c.lng];shown=D.filter(ok).sort((x,y)=>hv(g,x.g)-hv(g,y.g)).slice(0,10);far=!!shown.length}}
   else if(!cat&&!tag&&!onlyKid&&!onlyHot&&!rfOn()&&(q.length||onlyFav))shown=shown.concat(D.filter(p=>(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,40));
-  $('sort').hidden=cat==='daily';const so=$('sort').value;if(cat!=='daily')shown.sort(so==='s'?(a,b)=>b.wr-a.wr||a.d-b.d:so==='n'?(a,b)=>((b.gn||0)+(b.n||0))-((a.gn||0)+(a.n||0)):(a,b)=>a.d-b.d);
-  $('cnt').textContent=cat==='daily'?`이 지도에 ${shown.length}곳`:`${shown.length}곳`;$('empty').hidden=!!shown.length;
+  $('sort').hidden=isStore(cat);const so=$('sort').value;if(!isStore(cat))shown.sort(so==='s'?(a,b)=>b.wr-a.wr||a.d-b.d:so==='n'?(a,b)=>((b.gn||0)+(b.n||0))-((a.gn||0)+(a.n||0)):(a,b)=>a.d-b.d);
+  $('cnt').textContent=isStore(cat)?far?`가장 가까운 ${shown.length}곳`:`이 지도에 ${shown.length}곳`:`${shown.length}곳`;$('empty').hidden=!!shown.length;
   const f=document.createDocumentFragment();
-  if(cat==='daily'&&foods){const li=el('li','daily'),b=el('button','it food-link'),x=el('span','tx');b.type='button';x.append(el('strong','','편의점에서 꼭 먹어 볼 음식'),el('span','w',`세븐일레븐, 로손, 패밀리마트 추천 ${foods.items.length}가지`));b.append(x,ic('next'));b.onclick=()=>openFoods();li.append(b);f.append(li)}
+  const tip=isStore(cat)&&foods&&(cat==='conv'?[tag&&foods.items.some(f=>f.s===tag)?tag:'','편의점에서 꼭 먹어 볼 음식']:cat==='mart'?['마트','마트에서 살 만한 것']:null);
+  if(tip){const n=foods.items.filter(f=>tip[0]?f.s===tip[0]:f.s!=='마트').length,li=el('li',cat),b=el('button','it food-link'),x=el('span','tx');b.type='button';x.append(el('strong','',cat==='conv'&&tip[0]?tip[0]+'에서 꼭 먹어 볼 음식':tip[1]),el('span','w',`추천 ${n}가지와 가격`));b.append(x,ic('next'));b.onclick=()=>openFoods(tip[0]);li.append(b);f.append(li)}
   for(const p of shown){const li=el('li',p.c),b=el('button','it'),x=el('span','tx'),k=el('span','k'),m=el('span','m');b.type='button';
-    k.append(ic(p.c),p.tg?.[0]||CAT[p.c]);x.append(k,el('strong','',p.k),el('span','w',p.w));
+    k.append(ic(p.c),isStore(p.c)?p.kind:p.tg?.[0]||CAT[p.c]);x.append(k,el('strong','',p.k),el('span','w',p.w));
     const bits=[];
     if(p.gs){const g=el('span');g.append(ic('star'),el('b','',p.gs.toFixed(1)),` (${num(p.gn)})`);bits.push(g)}
     else{const s=score(p);if(s)bits.push(s[0]+' '+s[1]);else if(cnt(p))bits.push(cnt(p))}
+    if(p.h)isStore(p.c)&&bits.push(p.h==='24시간 영업'?'24시간':p.h.replace(/^매일 /,''));
     bits.push(p.min<90?`도보 ${p.min}분`:`${(p.d/1000).toFixed(1)}km`);
     if(rfOn())bits.push(`선택한 후기 ${p.e.filter(ok2).length}개`);
     bits.forEach((q,i)=>m.append(i?', ':'',q));
     if(p.gs&&p.pc[0]<=10)m.append(' ',el('span','top',`상위 ${p.pc[0]}%`));
     x.append(m);if(p.kid<0)x.append(el('span','m no','18세 이하 입장 불가'));
-    b.append(x);if(p.i.length){const im=el('img');im.src=p.i[0][0];im.alt='';im.loading='lazy';im.width=im.height=84;b.append(im)}
+    b.append(x);if(isStore(p.c))b.append(brandMark(p,'badge'));else if(p.i.length){const im=el('img');im.src=p.i[0][0];im.alt='';im.loading='lazy';im.width=im.height=84;b.append(im)}
     b.onclick=()=>open(p);li.append(b,favBtn(p));f.append(li)}
   $('ul').replaceChildren(f);if(!keep)$('list').scrollTop=0;
   const on=new Set(shown);for(const p of P){const m=mk.get(p);on.has(p)||p===sel?m.addTo(map):m.remove()}
-  for(const p of near)if(!on.has(p)&&p!==sel)mk.get(p).remove();near=shown.filter(p=>p.c==='daily');for(const p of near)pinOf(p).addTo(map);
+  for(const p of near)if(!on.has(p)&&p!==sel)mk.get(p).remove();near=shown.filter(p=>isStore(p.c));for(const p of near)pinOf(p).addTo(map);
   labels();
 };
 
@@ -603,7 +624,7 @@ const labels=()=>{
   for(const p of [...P,...near]){const e=mk.get(p).getElement();if(e)e.classList.toggle('lb',ok.has(p))}
 };
 map.on('moveend zoomend resize',labels);
-map.on('moveend',()=>{if(cat==='daily'&&!sel&&!dot&&!zone){const t=$('list').scrollTop;apply(true);$('list').scrollTop=t}});
+map.on('moveend',()=>{if(isStore(cat)&&!sel&&!dot&&!zone){const t=$('list').scrollTop;apply(true);$('list').scrollTop=t}});
 
 /* 아래 판 크기 */
 const H=()=>$("map-view").clientHeight,tops=()=>({full:Math.max(116,H()*.14),half:H()*.5,peek:H()-150,min:H()-44});
@@ -664,36 +685,44 @@ function open(p){
   if(sel)mk.get(sel).getElement()?.classList.remove('on');
   last=document.activeElement;sel=p;const m=pinOf(p);m.addTo(map).setZIndexOffset(1000);m.getElement().classList.add('on');
   const d=$('detail');d.className='scroll '+p.c;d.textContent='';
-  const h=el('div','dh'),t=el('div','t');t.append(el('h2','',p.k));const jp=el('small','',p.j);jp.lang='ja';t.append(jp);
+  const h=el('div','dh'),t=el('div','t');t.append(el('h2','',p.k));if(p.j!==p.k){const jp=el('small','',p.j);jp.lang='ja';t.append(jp)}
   const x=el('button','sq');x.type='button';x.setAttribute('aria-label','목록으로 돌아가기');x.append(ic('x'));x.onclick=closeDetail;h.append(t,favBtn(p),x);
   d.append(h);
   if(p.i.length){const g=el('div','pics');for(const [src,w,hh,,,,o] of p.i){const b=el('button');b.type='button';b.setAttribute('aria-label',p.k+' 사진 크게 보기');const im=el('img');im.src=src;im.width=w;im.height=hh;im.alt=p.k+(o?' 다른 지점 사진':' 사진');b.append(im);if(o)b.append(el('span','','다른 지점'));b.onclick=()=>{$('bigimg').src=src;$('bigimg').alt=im.alt;$('bigtag').hidden=!o;$('big').showModal()};g.append(b)}d.append(g)}
-  d.append(el('p','lead',p.w));
+  d.append(el('p','lead',isStore(p.c)?p.b.w:p.w));
   const zn=zoneAt(p.g);if(zn){const b=el('button','warn-line');b.type='button';b.append(ic('warn'),el('span','',`${zn.k} 안에 있어요. ${zn.when} 조심하세요.`));b.onclick=()=>openZone(zn);d.append(b)}
-  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','','#'+k);b.type='button';b.onclick=()=>{cat='';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
+  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','',(isStore(p.c)?'':'#')+k);b.type='button';b.onclick=()=>{cat=isStore(p.c)?p.c:'';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
   const e=encodeURIComponent,name=p.a?p.j+' '+p.a:p.g.join(','),go=el('div','row act');
-  go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1&origin=${home[0]},${home[1]}&destination=${e(name)}&travelmode=walking`,p.k+' 구글 지도 길찾기'),a('btn',p.c==='daily'?'구글 지도':p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',p.c==='daily'?'https://www.google.com/maps/search/'+e(p.j)+'/@'+p.g.join(',')+',18z':p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(p.c==='daily'?' 구글 지도에서 보기':(p.f?' 타베로그':' 구글 지도')+' 사진 보기')));
+  go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1&origin=${home[0]},${home[1]}&destination=${e(name)}&travelmode=walking`,p.k+' 구글 지도 길찾기'),a('btn',isStore(p.c)?'구글 지도':p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',isStore(p.c)?'https://www.google.com/maps/search/'+e(p.j)+'/@'+p.g.join(',')+',18z':p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(isStore(p.c)?' 구글 지도에서 보기':(p.f?' 타베로그':' 구글 지도')+' 사진 보기')));
   const slot=el('span','place-slot');
   go.append(slot);d.append(go);
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
   const ours=el('section','ours');
-  row('거리',`도보 약 ${p.min}분`);row(/^(food|cafe|shop)$/.test(p.c)?'영업시간':'이용 시간',p.h);row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
+  row('거리',`도보 약 ${p.min}분`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
   d.append(dl,ours);
-  if(p.c==='daily'&&foods){const l=foods.items.filter(f=>p.k.includes(f.s)||f.s==='마트'&&!p.tg.includes('편의점')&&!p.tg.includes('약국'));if(l.length)d.append(el('h3','',p.tg.includes('편의점')?'여기서 먹어 볼 음식':'여기서 살 만한 것'),foodList(l))}
-  if(p.r.length){d.append(el('h3','','방문자 후기'));const ul=el('ul','rv'),gs=['ko','ja','en'].filter(g=>p.r.some(r=>r[0]===g));
+  if(isStore(p.c)){
+    if(p.b.d.length){const u=el('ul','know');u.append(...p.b.d.map(t=>el('li','',t)));d.append(el('h3','','알아 두면 좋은 점'),u)}
+    const l=[...(p.b.buy||[]).map(([k,j,pr,w,a,u])=>({k,j,p:pr,w,a,u})),...(foods?foods.items.filter(f=>f.s===(p.c==='mart'?'마트':p.k)):[])];
+    if(l.length)d.append(el('h3','',p.c==='conv'?'여기서 먹어 볼 음식':'여기서 살 만한 것'),foodList(l.slice(0,4)));
+    if(l.length>4){const b=el('button','btn wide',`추천 ${l.length}가지 모두 보기`);b.type='button';b.onclick=()=>{b.previousSibling.replaceWith(foodList(l));b.remove()};d.append(b)}}
+  if(p.r.length){d.append(el('h3','',isStore(p.c)?p.k+' 후기':'방문자 후기'));if(isStore(p.c))d.append(el('p','whose','다른 지점이나 체인 전체를 이야기한 글도 있어요.'));const ul=el('ul','rv'),gs=['ko','ja','en'].filter(g=>p.r.some(r=>r[0]===g));
     const hit=rfOn()?p.r.filter(r=>ok2([r[0],from(p,r)])):[],draw=g=>{ul.textContent='';for(const [l,w,r,s,u] of g==='hit'?hit:p.r){if(g&&g!=='hit'&&l!==g)continue;const li=el('li'),m=el('span','',[LANG[l],s,w.replace(/^(\d+)\.(\d+)$/,'$1년 $2월').replace(/^(\d+)$/,'$1년')].filter(Boolean).join(', '));li.append(m,r);if(u){const q=el('div');q.append(a('',s==='인스타그램'?'인스타그램에서 보기':'원문 보기',u,p.k+' '+(s||'')+' 원문 보기'));li.append(q)}ul.append(li)}};
     if(gs.length>1||hit.length){const bx=el('div','langs');bx.setAttribute('role','group');bx.setAttribute('aria-label','후기 언어');const st0=hit.length?'hit':'';for(const g of [...(hit.length?['hit']:[]),'',...gs]){const b=el('button','',(g==='hit'?'선택한 후기 '+hit.length:(g?LANG[g].slice(0,-3):'전체')+' '+(g?p.r.filter(r=>r[0]===g).length:p.r.length)));b.type='button';b.setAttribute('aria-pressed',g===st0);b.onclick=()=>{for(const c of bx.children)c.setAttribute('aria-pressed',c===b);draw(g)};bx.append(b)}d.append(bx)}
     draw(hit.length?'hit':'');d.append(ul)}
-  if(p.v.length){d.append(el('h3','','유튜브 영상 후기'));for(const [u,g,t,s] of p.v){const b=el('div','vid'),q=el('p','',t);q.append(el('em','',g+' 영상'));const w=el('div','row');w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',s),w);d.append(b)}}
-  if(p.l.length)d.append(el('h3','','후기 사이트'));
+  if(p.v.length){d.append(el('h3','',isStore(p.c)?'유튜브 영상':'유튜브 영상 후기'));for(const [u,g,t,s] of p.v){const b=el('div','vid'),q=el('p','',t);q.append(el('em','',g+' 영상'));const w=el('div','row');w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',s),w);d.append(b)}}
+  if(p.l.length)d.append(el('h3','',isStore(p.c)?'더 읽어 볼 글':'후기 사이트'));
   for(const [k,name,ko,org] of p.l){const b=el('div','src'),q=el('p','',name);b.append(q);const r=el('div','row');
     if(k==='ja'){q.append(el('em','','자동 번역을 지원하지 않는 사이트예요. 브라우저의 번역 기능을 이용하세요.'));r.append(a('btn','일본어 원문',org,name+' 일본어 원문'))}
-    else{r.append(a('btn','한국어로 보기',ko,name+' 한국어로 보기'));if(org)r.append(a('btn','원문',org,name+' 원문'))}
+    else{r.append(a('btn',isStore(p.c)?'글 열기':'한국어로 보기',ko,name+(isStore(p.c)?' 글 열기':' 한국어로 보기')));if(org)r.append(a('btn','원문',org,name+' 원문'))}
     b.append(r);d.append(b)}
-  if(p.c!=='daily'){d.append(el('h3','','더 검색하기'));const r=el('div','row');
+  if(isStore(p.c)){const n=p.k,own=p.k!==p.j,jp=p.j.split(/[ 　]/)[0];
+    if(p.b.s?.length){const r=el('div','row');r.append(...p.b.s.map(([t,u])=>a('btn',t,u,p.k+' '+t)));d.append(el('h3','','공식 사이트'),r)}
+    d.append(el('h3','','더 검색하기'));const r=el('div','row');
+    r.append(a('btn','네이버 블로그',`https://search.naver.com/search.naver?ssc=tab.blog.all&query=${e(own?'일본 '+n+' 추천':n)}`),a('btn','유튜브',`https://www.youtube.com/results?search_query=${e(own?'일본 '+n+' 추천':n)}`),a('btn','인스타그램',`https://www.instagram.com/explore/search/keyword/?q=${e(own?jp:n)}`),a('btn','틱톡',`https://www.tiktok.com/search?q=${e(own?jp:n)}`));d.append(r)}
+  else{d.append(el('h3','','더 검색하기'));const r=el('div','row');
   r.append(
     a('btn','구글 지도',`https://www.google.com/maps/search/?api=1&query=${e(name)}`),
     a('btn','네이버 블로그',`https://search.naver.com/search.naver?ssc=tab.blog.all&query=${e('도쿄 '+p.k+' 후기')}`),
@@ -848,7 +877,7 @@ $('clear').onclick=()=>{cat=tag='';onlyFav=onlyKid=onlyHot=false;fl.clear();fs.c
 const fit=()=>map.fitBounds(L.latLngBounds([home,...shown.map(p=>p.g)]),{paddingTopLeft:[30,120],paddingBottomRight:[30,wide.matches?30:H()-tops()[pos==='full'?'half':pos]+30],maxZoom:17,animate:!calm.matches});
 
 /* 고른 종류가 화면에 거의 없으면 다 보이게 */
-const see=()=>{if(cat==='daily'){if(map.getZoom()<16)put(spot,16,!calm.matches);return}if(!shown.length||shown.length===P.length)return;const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'half':pos];
+const see=()=>{if(isStore(cat)){if(map.getZoom()<16)put(spot,16,!calm.matches);return}if(!shown.length||shown.length===P.length)return;const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'half':pos];
   const n=shown.filter(p=>{const q=map.latLngToContainerPoint(p.g);return q.x>10&&q.x<s.x-10&&q.y>130&&q.y<b-20}).length;if(n<3)fit()};
 /* 캘린더, 메모, 그룹의 내용은 각 파일이 그리고, 지도는 탭만 바꾼다. */
 const PAGES=['plan','memo','group'];
@@ -869,9 +898,11 @@ addEventListener('hashchange',()=>{pickEnd(null);syncTabs()});
 wide.addEventListener('change',syncTabs);
 chips();place();syncTabs();
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
-Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[])]).then(([d,shops,list,care])=>{
+Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({}))]).then(([d,shops,list,care,brand])=>{
   zones=care;
-  foods=list;D=shops.map(([id,k,kind,j,la,lo,h])=>({id,c:'daily',k,j,w:h||j,h,o:'',a:'',g:[la,lo],tg:[kind,...(k!==kind&&(kind==='편의점'||kind==='드럭스토어')?[k]:[]),...(h==='24시간 영업'?['24시간']:[])],s:0,n:0,src:'',p:'',kid:0,r:[],v:[],l:[],i:[],e:[],gs:0,gn:0,t:[k,j,kind].join(' ').toLowerCase()}));
+  foods=list;const none={w:'',d:[],r:[],v:[],l:[],s:[],i:[]};
+  D=shops.map(([id,k,kind,j,la,lo,h])=>{const c=STORE[kind],b=brand[k]||brand[c==='mart'?'마트':kind]||none,own=k!==kind;
+    return {id,c,kind:c==='mart'?'마트':kind,k:own?k:j,j,w:own?j:kind,h,b,o:'',a:'',g:[la,lo],tg:[...(c==='drug'?[kind]:[]),...(own?[k]:c==='mart'?['동네 마트']:[]),...(h==='24시간 영업'?['24시간']:[])],s:0,n:0,src:'',p:'',kid:0,r:b.r,v:b.v,l:b.l.map(([n,u])=>['ko',n,u]),i:b.i,e:[],gs:0,gn:0,t:[k,j,kind,CAT[c]].join(' ').toLowerCase()}});
   P=d;rank();for(const p of P){p.e=[...p.r.map(r=>[r[0],from(p,r)]),...p.v.map(v=>[Object.keys(FL).find(k=>FL[k]===v[1]),'yt'])];p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...(p.tg||[]).map(t=>'#'+t),...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘';
     pinOf(p)}
   chips();dist();apply();drawZones();$('backup-open').disabled=false;focus(home,16);document.fonts?.ready.then(labels);

@@ -23,6 +23,7 @@ python3 -m http.server 8000 -d app
 | app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
 | app/base.json, app/bld | 지도 바탕(도로, 건물). 신주쿠부터 나카메구로까지 들어 있습니다. `tools/basemap.py`로 만듭니다 |
 | app/daily.json | 편의점, 마트, 드럭스토어, 약국. `data/daily.py`로 만듭니다 |
+| app/brands.json | 편의점, 마트, 드럭스토어 체인별 소개, 후기, 영상, 사진. `data/brands.py`로 만듭니다 |
 | app/foods.json | 편의점 추천 음식 |
 | app/img | 장소 사진 |
 | data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |

@@ -12,9 +12,9 @@ async function call(method, path, body) {
   try {
     response = await fetch(`/api/${path}`, {
       method,
-      headers: body && { 'content-type': 'application/json' },
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(15_000),
+      headers: body && { 'content-type': body instanceof Blob ? body.type : 'application/json' },
+      body: body instanceof Blob ? body : body && JSON.stringify(body),
+      signal: AbortSignal.timeout(body instanceof Blob ? 60_000 : 15_000),
     });
   } catch {
     throw new ApiError(0, { message: '인터넷 연결을 확인해 주세요' });
@@ -56,14 +56,17 @@ export const addEvent = (group, event) => call('POST', `groups/${group}/events`,
 export const editEvent = (group, id, changes) => call('PATCH', `groups/${group}/events/${id}`, changes);
 
 export const getNotes = () => call('GET', 'notes');
-export const saveNote = (id, body) => call('PUT', `notes/${id}`, { body });
+export const saveNote = (id, note) => call('PUT', `notes/${id}`, note);
 export const deleteNote = id => call('DELETE', `notes/${id}`);
 export const getPosts = group => call('GET', `groups/${group}/posts`);
-export const savePost = (group, id, body) => call('PUT', `groups/${group}/posts/${id}`, { body });
+export const savePost = (group, id, post) => call('PUT', `groups/${group}/posts/${id}`, post);
 export const deletePost = (group, id) => call('DELETE', `groups/${group}/posts/${id}`);
 export const likePost = (group, id, on) => call('PUT', `groups/${group}/posts/${id}/like`, { on });
 export const addComment = (group, post, id, body) => call('POST', `groups/${group}/posts/${post}/comments`, { id, body });
 export const deleteComment = (group, post, id) => call('DELETE', `groups/${group}/posts/${post}/comments/${id}`);
+
+export const photoUrl = id => `/api/photos/${id}`;
+export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
 
 export const myVisits = date => call('GET', `visits?date=${date}`);
 export const saveVisit = (id, visit) => call('PUT', `visits/${id}`, visit);

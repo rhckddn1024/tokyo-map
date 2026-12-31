@@ -1,4 +1,6 @@
 // 캘린더, 메모, 그룹 화면이 같이 쓰는 부품입니다.
+import { photoUrl } from './api.js';
+
 export const NS = 'http://www.w3.org/2000/svg';
 
 export function el(tag, className, ...children) {
@@ -57,6 +59,11 @@ export function face(person, size = '') {
   const node = el('span', `face ${size}`, [...person.name][0]?.toUpperCase() ?? '');
   node.style.setProperty('--line-color', `var(--line-${person.color})`);
   node.setAttribute('aria-hidden', 'true');
+  if (person.photo) {
+    const image = Object.assign(el('img'), { src: photoUrl(person.photo), alt: '' });
+    image.addEventListener('error', () => image.remove());
+    node.append(image);
+  }
   return node;
 }
 

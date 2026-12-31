@@ -1,5 +1,6 @@
 import { checkColor, checkName, cleanCode, limit, newCode, newId } from './auth.js';
 import { Fail, empty, invalid, json, readBody } from './http.js';
+import { checkPhotos, sweep } from './photos.js';
 
 const MAX_GROUPS = 10;
 const MAX_MEMBERS = 30;
@@ -33,7 +34,7 @@ export async function me(request, env, user) {
       WHERE members.user = ? ORDER BY members.joined
     `).bind(user.id),
     env.DB.prepare(`
-      SELECT members.grp, users.id, users.name, users.color, members.share FROM members JOIN users ON users.id = members.user
+      SELECT members.grp, users.id, users.name, users.color, users.photo, members.share FROM members JOIN users ON users.id = members.user
       WHERE members.grp IN (SELECT grp FROM members WHERE user = ?) ORDER BY members.joined
     `).bind(user.id),
     env.DB.prepare('SELECT place FROM favs WHERE user = ? ORDER BY at').bind(user.id),
@@ -44,15 +45,19 @@ export async function me(request, env, user) {
     groups: groups.results.map(group => ({
       ...group,
       members: members.results.filter(row => row.grp === group.id)
-        .map(({ id, name, color, share }) => ({ id, name, color, share: share === 1 })),
+        .map(({ id, name, color, photo, share }) => ({ id, name, color, photo, share: share === 1 })),
     })),
   });
 }
 
 export async function editMe(request, env, user) {
   const body = await readBody(request);
-  await env.DB.prepare('UPDATE users SET name = ?, color = ? WHERE id = ?')
-    .bind(checkName(body.name ?? user.name), checkColor(body.color ?? user.color), user.id).run();
+  const photo = body.photo === undefined ? user.photo : body.photo && JSON.parse(await checkPhotos(env, user, [body.photo], 1))[0];
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET name = ?, color = ?, photo = ? WHERE id = ?')
+      .bind(checkName(body.name ?? user.name), checkColor(body.color ?? user.color), photo || null, user.id),
+    sweep(env, user.id),
+  ]);
   return empty();
 }
 

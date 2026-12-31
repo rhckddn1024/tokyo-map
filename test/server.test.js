@@ -285,6 +285,53 @@ test('잘못된 값은 400으로 막는다', async () => {
   assert.equal((await call('GET', 'nothing', null, ann.cookie)).status, 404);
 });
 
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, ...Array(500).keys()].map(n => n & 255));
+const upload = async (who, data = JPEG) => {
+  const id = randomUUID();
+  const response = await fetch(`${base}/api/photos/${id}`, { method: 'PUT', headers: { cookie: who.cookie }, body: data });
+  return { id, status: response.status };
+};
+const see = async (who, id) => (await fetch(`${base}/api/photos/${id}`, { headers: who ? { cookie: who.cookie } : {} })).status;
+
+test('내 메모 사진은 나만, 프로필과 글 사진은 같은 그룹만 본다', async () => {
+  const [mine, face, shared] = [await upload(ann), await upload(ann), await upload(ann)];
+  assert.equal(mine.status, 204);
+  const place = { name: '육교 위', lat: 35.681234567, lng: 139.7 };
+  const note = randomUUID();
+  assert.equal((await call('PUT', `notes/${note}`, { body: '', photos: [mine.id], places: [place, { id: 'p001' }] }, ann.cookie)).status, 204);
+  const saved = (await call('GET', 'notes', null, ann.cookie)).body.notes.find(item => item.id === note);
+  assert.deepEqual([saved.photos, saved.places], [[mine.id], [{ ...place, lat: 35.68123 }, { id: 'p001' }]]);
+  assert.equal((await call('PATCH', 'me', { photo: face.id }, ann.cookie)).status, 204);
+  assert.equal((await call('PUT', `groups/${grp}/posts/${randomUUID()}`, { body: '사진', photos: [shared.id] }, ann.cookie)).status, 204);
+
+  const response = await fetch(`${base}/api/photos/${mine.id}`, { headers: { cookie: ann.cookie } });
+  assert.equal(response.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), JPEG);
+  assert.deepEqual([await see(bob, mine.id), await see(bob, face.id), await see(bob, shared.id)], [404, 200, 200]);
+  assert.deepEqual([await see(eve, mine.id), await see(eve, face.id), await see(eve, shared.id), await see(null, face.id)], [404, 404, 404, 401]);
+  const { groups } = (await call('GET', 'me', null, bob.cookie)).body;
+  assert.equal(groups[0].members.find(member => member.id === ann.id).photo, face.id);
+});
+
+test('사진이 아닌 파일과 남의 사진은 붙일 수 없다', async () => {
+  assert.equal((await upload(ann, new TextEncoder().encode('<svg onload=alert(1)>'))).status, 400);
+  assert.equal((await upload(ann, new Uint8Array(900_001).fill(0xff))).status, 400);
+  const { id } = await upload(ann);
+  for (const path of [`notes/${randomUUID()}`, `groups/${grp}/posts/${randomUUID()}`]) {
+    assert.equal((await call('PUT', path, { body: 'x', photos: [id] }, bob.cookie)).status, 400, path);
+    assert.equal((await call('PUT', path, { body: ' ', photos: [], places: [] }, bob.cookie)).status, 400, path);
+    assert.equal((await call('PUT', path, { body: 'x', places: [{ name: 'x', lat: 999, lng: 1 }] }, bob.cookie)).status, 400, path);
+  }
+  assert.equal((await call('PATCH', 'me', { photo: id }, bob.cookie)).status, 400);
+});
+
+test('일정을 추가한 사람은 다른 사람이 고쳐도 그대로다', async () => {
+  const event = await add({ place: null, lat: 35.68, lng: 139.7 });
+  assert.deepEqual([event.owner, event.lat, event.lng], [ann.id, 35.68, 139.7]);
+  const { event: edited } = (await call('PATCH', `groups/${grp}/events/${event.id}`, { rev: event.rev, place: 'p001', lat: null, lng: null }, bob.cookie)).body;
+  assert.deepEqual([edited.owner, edited.by, edited.place, edited.lat], [ann.id, bob.id, 'p001', null]);
+});
+
 test('지도는 로그인 없이 열리고 서버 파일은 공개되지 않는다', async () => {
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);

@@ -24,11 +24,12 @@ app/
   me.js               로그인, 내 그룹, 찜 맞추기
   plan.js             캘린더와 하루 일정
   memo.js             내 메모, 그룹 글과 댓글
+  attach.js           사진 줄이기, 메모와 글에 붙이는 사진과 장소
   group.js            구성원, 갔던 곳, 서로의 찜, 그룹 설정, 내 설정
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산
   app.css  plan.css   공통 모양, 캘린더 모양
   sw.js               오프라인 저장
-server/               index(주소), auth(계정), groups, events, notes, visits, http(응답 형식)
+server/               index(주소), auth(계정), groups, events, notes, photos, visits, http(응답 형식)
 migrations/           DB 표를 바꾸는 SQL. 번호 순서로 실행됩니다
 test/                 서버와 머문 곳 계산 테스트 (npm test)
 ```
@@ -37,11 +38,13 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 
 ## DB
 
-표는 `migrations/`에 있는 SQL이 기준입니다. `users`, `sessions`, `groups`, `members`, `events`, `favs`, `notes`, `posts`, `comments`, `likes`, `visits`를 씁니다. `events_v1`은 가족 5명을 고정했을 때의 표이고 더 쓰지 않습니다.
+표는 `migrations/`에 있는 SQL이 기준입니다. `users`, `sessions`, `groups`, `members`, `events`, `favs`, `notes`, `posts`, `comments`, `likes`, `visits`, `photos`를 씁니다. `events_v1`은 가족 5명을 고정했을 때의 표이고 더 쓰지 않습니다.
 
 - 일정을 바꿀 때는 `DB.batch()`로 묶고 첫 문장에서 `groups.rev`를 올립니다. 수정은 `WHERE id = ? AND rev = ?`로 하고, 바뀐 행이 없으면 409를 돌려줍니다.
 - 그룹 자료를 읽거나 쓰기 전에 항상 `requireMember`로 구성원인지 확인합니다.
 - 다른 사람의 갔던 곳은 `members.share = 1`이고 `visits.hide = 0`인 것만 내보냅니다. 화면에서 거르지 않고 SQL에서 거릅니다.
+- 일정의 `owner`는 처음 추가한 사람이고 바뀌지 않습니다. `by`는 마지막으로 고친 사람입니다. 장소는 지도에 있으면 `place`, 지도에서 고른 위치면 `lat`, `lng`에 넣습니다.
+- 사진은 앱에서 긴 쪽 1400px JPEG(프로필은 320px 정사각형)로 줄여 `photos`에 넣습니다. 쓰는 곳이 없는 사진은 한 시간 뒤부터 다음 저장 때 지웁니다. 한 사람이 300장까지 올릴 수 있습니다.
 - 값은 항상 `bind()`로 넣습니다. main에 들어간 migration은 고치지 않고 새 번호로 추가합니다.
 - 장소 `id`는 `data/places-source.json`의 `pid`에서 나옵니다. 지운 번호는 다시 쓰지 않습니다.
 
@@ -60,7 +63,8 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 | `GET groups/:id/favs`, `GET groups/:id/visits?date=` | 구성원의 찜, 그날 갔던 곳 |
 | `GET groups/:id/plan?rev=`, `POST·PATCH groups/:id/events` | 일정. 삭제와 되돌리기는 `gone`을 보냅니다 |
 | `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다 |
-| `GET·PUT·DELETE notes` | 내 메모 |
+| `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10곳까지)를 붙입니다 |
+| `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |
 
 실패하면 `{error, message}`로 답하고, `message`는 화면에 그대로 보여 주는 해요체 문장입니다.
@@ -90,8 +94,8 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 
 탭과 화면을 보이고 숨기는 일은 `index.html`만 하고, 안쪽은 각 파일이 그립니다. 지도는 다른 파일이 실패해도 동작해야 합니다. 둘은 아래로만 연결합니다.
 
-- `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`. 준비되면 `app-ready`를 보냅니다.
-- `place-open` `{id, slot}`: 장소 상세를 그린 뒤 보냅니다. `slot`에 "일정에 추가" 단추를 넣습니다.
+- `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`, `openSpot({lat, lng, name})`, `spotName(lat, lng)`, `showDay({title, stops, back})`, `showPhoto(src)`, `pick()`. `pick()`은 지도에서 장소를 고르게 하고 `{id}`나 `{name, lat, lng}`, 취소하면 `null`을 돌려줍니다. 준비되면 `app-ready`를 보냅니다.
+- `place-open` `{id, spot, slot}`: 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 
 사용자가 쓴 글은 `textContent`로만 넣습니다. 기기에 저장하는 값의 이름은 `stay-`로 시작합니다. `sw.js`는 `/api/`를 저장하지 않으며, 파일을 추가하면 `SHELL`에 넣고 `CACHE` 버전을 올립니다.

@@ -54,3 +54,11 @@
 .plan-note p{margin:0}
 .plan-note .plan-note-memo{margin-top:2px;white-space:pre-line;overflow-wrap:anywhere}
 @media (hover:hover){.plan-grid a:hover{background:var(--soft)}}
+
+.page .plan-who{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 20px 14px;font-size:14px;font-weight:600}
+.plan-who li,.plan-by{display:flex;align-items:center;gap:6px}
+.plan-body .plan-by{display:flex;margin-top:4px;font-size:13px;color:var(--sub)}
+.plan-add{display:flex;gap:8px}
+.plan-spot{display:flex;align-items:center;gap:8px;min-height:52px;padding-left:14px;border-radius:10px;background:var(--soft)}
+.plan-spot b{flex:1;min-width:0;overflow:hidden;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.plan-spot .sq{width:44px}.plan-spot>.ic{width:19px;height:19px}

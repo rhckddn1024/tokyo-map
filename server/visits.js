@@ -1,6 +1,5 @@
 import { requireMember } from './groups.js';
-import { Fail, empty, invalid, json, readBody } from './http.js';
-import { uuid } from './notes.js';
+import { Fail, coordinate, empty, invalid, json, placeId, readBody, uuid } from './http.js';
 
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -12,11 +11,6 @@ const time = value => {
   if (Number.isNaN(at) || at > Date.now() + 10 * 6e4 || at < Date.UTC(2026, 0)) throw invalid('시각을 확인해 주세요');
   return at;
 };
-const coordinate = (value, max) => {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== 'number' || !(Math.abs(value) <= max)) throw invalid('위치를 확인해 주세요');
-  return Math.round(value * 1e5) / 1e5;
-};
 const flag = value => {
   if (typeof value !== 'boolean') throw invalid('공개 여부를 다시 골라 주세요');
   return value ? 1 : 0;
@@ -25,12 +19,6 @@ const visitName = value => {
   if (typeof value !== 'string' || value.trim().length > 40) throw invalid('장소 이름은 40자까지 적을 수 있어요');
   return value.trim();
 };
-const placeId = value => {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== 'string' || !/^p\d{3,6}$/.test(value)) throw invalid('장소를 다시 골라 주세요');
-  return value;
-};
-
 const day = request => {
   const date = new URL(request.url).searchParams.get('date') ?? '';
   if (!DAY.test(date)) throw invalid('날짜를 골라 주세요');

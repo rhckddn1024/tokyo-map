@@ -1,20 +1,56 @@
-import { login, logout, requireUser } from './auth.js';
+import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan } from './events.js';
+import { addGroup, deleteMe, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
+import { addComment, deleteComment, deleteNote, deletePost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
+import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
+
+const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover };
+
+// *는 id 한 칸이고, 순서대로 함수의 마지막 값으로 들어갑니다.
+const ROUTES = Object.entries({
+  'POST /api/logout': logout,
+  'GET /api/me': me,
+  'PATCH /api/me': editMe,
+  'DELETE /api/me': deleteMe,
+  'PATCH /api/favs': editFavs,
+  'POST /api/groups': addGroup,
+  'POST /api/join': joinGroup,
+  'PATCH /api/groups/*': editGroup,
+  'PATCH /api/groups/*/share': editShare,
+  'DELETE /api/groups/*/members/*': removeMember,
+  'GET /api/groups/*/plan': listPlan,
+  'POST /api/groups/*/events': addEvent,
+  'PATCH /api/groups/*/events/*': editEvent,
+  'GET /api/groups/*/favs': groupFavs,
+  'GET /api/groups/*/visits': groupVisits,
+  'GET /api/groups/*/posts': listPosts,
+  'PUT /api/groups/*/posts/*': savePost,
+  'DELETE /api/groups/*/posts/*': deletePost,
+  'PUT /api/groups/*/posts/*/like': likePost,
+  'POST /api/groups/*/posts/*/comments': addComment,
+  'DELETE /api/groups/*/posts/*/comments/*': deleteComment,
+  'GET /api/notes': listNotes,
+  'PUT /api/notes/*': saveNote,
+  'DELETE /api/notes/*': deleteNote,
+  'GET /api/visits': listVisits,
+  'DELETE /api/visits': deleteVisits,
+  'PUT /api/visits/*': saveVisit,
+  'PATCH /api/visits/*': editVisit,
+  'DELETE /api/visits/*': deleteVisit,
+}).map(([path, run]) => [new RegExp(`^${path.replaceAll('*', '([\\w-]+)')}$`), run]);
 
 async function route(request, env) {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith('/api/')) throw new Fail(404, 'missing', '없는 주소예요');
-
   const at = `${request.method} ${pathname}`;
-  if (at === 'POST /api/login') return login(request, env);
+  if (OPEN[at]) return OPEN[at](request, env);
 
-  const who = await requireUser(request, env);
-  if (at === 'POST /api/logout') return logout();
-  if (at === 'GET /api/plan') return listPlan(request, env, who);
-  if (at === 'POST /api/events') return addEvent(request, env, who);
-  const edit = /^PATCH \/api\/events\/([^/]+)$/.exec(at);
-  if (edit) return editEvent(request, env, who, edit[1]);
+  const user = await requireUser(request, env);
+  for (const [pattern, run] of ROUTES) {
+    const match = pattern.exec(at);
+    if (match) return run(request, env, user, ...match.slice(1));
+  }
   throw new Fail(404, 'missing', '없는 주소예요');
 }
 

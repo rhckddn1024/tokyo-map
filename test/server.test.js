@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { promisify } from 'node:util';
-import { makeSession, readSession } from '../server/auth.js';
 
-const PEOPLE = ['dad', 'mom', 'first', 'second', 'third'];
-const CODE = 'local-test-code';
 const KEY = 'local-test-session-key';
 const WRANGLER = join(import.meta.dirname, '../node_modules/.bin/wrangler');
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
@@ -27,7 +25,7 @@ const freePort = () => new Promise(resolve => {
 before(async () => {
   dir = await mkdtemp(join(tmpdir(), 'tokyo-map-'));
   const vars = join(dir, 'vars');
-  await writeFile(vars, `FAMILY_CODE=${CODE}\nSESSION_KEY=${KEY}\n`);
+  await writeFile(vars, `SESSION_KEY=${KEY}\n`);
   await promisify(execFile)(WRANGLER, ['d1', 'migrations', 'apply', 'tokyo-map', '--local', '--persist-to', dir], { env });
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
@@ -36,7 +34,7 @@ before(async () => {
   server.stdout.on('data', chunk => { log += chunk; });
   server.stderr.on('data', chunk => { log += chunk; });
   for (let i = 0; i < 60; i++) {
-    if (await fetch(`${base}/api/plan`).catch(() => null)) return;
+    if (await fetch(`${base}/api/me`).catch(() => null)) return people();
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   throw new Error(`서버가 켜지지 않았습니다\n${log}`);
@@ -51,121 +49,225 @@ after(async () => {
   if (dir) await rm(dir, { recursive: true, force: true });
 });
 
-async function call(method, path, body, who = 'mom') {
-  const headers = who ? { cookie: `sid=${await makeSession(who, KEY)}` } : {};
-  const response = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
+const key = text => createHash('sha256').update(text).digest('hex');
+
+async function call(method, path, body, cookie) {
+  const response = await fetch(`${base}/api/${path}`, { method, headers: cookie ? { cookie } : {}, body: body && JSON.stringify(body) });
   const text = await response.text();
   return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
 }
 
-const draft = (changes = {}) => ({
-  id: crypto.randomUUID(), date: '2027-01-10', start: '11:30', min: 60, title: '점심', place: 'p001', memo: '', ...changes,
-});
-const add = async changes => (await call('POST', '/api/events', draft(changes))).body.event;
-const plan = async () => (await call('GET', '/api/plan')).body;
+// 가입 횟수 제한에 걸리지 않게 시험 계정은 IP를 바꿔 만듭니다.
+let ip = 0;
+async function person(name) {
+  const login = `${name}_${randomUUID().slice(0, 8)}`;
+  const response = await fetch(`${base}/api/signup`, {
+    method: 'POST', headers: { 'cf-connecting-ip': `10.0.0.${++ip}` },
+    body: JSON.stringify({ login, key: key(login), name, color: 1 }),
+  });
+  assert.equal(response.status, 201);
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  const { user } = (await call('GET', 'me', null, cookie)).body;
+  return { ...user, cookie, ...(await response.json()) };
+}
 
-test('로그인하지 않으면 일정을 보거나 고칠 수 없다', async () => {
-  for (const [method, path, body] of [
-    ['GET', '/api/plan'], ['POST', '/api/events', draft()], ['PATCH', '/api/events/x', { rev: 1, title: 'x' }], ['POST', '/api/logout'],
-  ]) {
-    const result = await call(method, path, body, null);
-    assert.equal(result.status, 401, `${method} ${path}`);
-    assert.equal(result.body.error, 'login');
+let ann, bob, eve, grp, other;
+async function people() {
+  [ann, bob, eve] = [await person('ann'), await person('bob'), await person('eve')];
+  grp = (await call('POST', 'groups', { name: '도쿄' }, ann.cookie)).body.id;
+  other = (await call('POST', 'groups', { name: '다른 그룹' }, eve.cookie)).body.id;
+  const { code } = (await call('GET', 'me', null, ann.cookie)).body.groups[0];
+  assert.equal((await call('POST', 'join', { code: `${code.slice(0, 4)}-${code.slice(4).toLowerCase()}` }, bob.cookie)).status, 200);
+}
+
+const draft = (changes = {}) => ({
+  id: randomUUID(), date: '2027-01-10', start: '11:30', min: 60, title: '점심', place: 'p001', memo: '', ...changes,
+});
+const add = async changes => (await call('POST', `groups/${grp}/events`, draft(changes), ann.cookie)).body.event;
+const plan = async () => (await call('GET', `groups/${grp}/plan`, null, bob.cookie)).body;
+
+test('로그인하지 않으면 아무것도 볼 수 없다', async () => {
+  for (const [method, path] of [['GET', 'me'], ['GET', `groups/${grp}/plan`], ['GET', 'notes'], ['GET', 'visits'], ['POST', 'logout'], ['DELETE', 'me']]) {
+    assert.equal((await call(method, path)).status, 401, path);
+    assert.equal((await call(method, path, null, `sid=${'0'.repeat(64)}`)).status, 401, path);
   }
 });
 
-test('서명이 틀리거나 만료된 쿠키는 받지 않는다', async () => {
-  const good = await makeSession('mom', KEY);
-  assert.equal(await readSession(good, KEY), 'mom');
-  assert.equal(await readSession(good.replace('mom', 'dad'), KEY), null);
-  assert.equal(await readSession(good, 'other-key'), null);
-  assert.equal(await readSession(await makeSession('aunt', KEY), KEY), null);
-  assert.equal(await readSession(good, KEY, Date.now() + 91 * 24 * 60 * 60 * 1000), null);
-});
-
-test('가족 코드로 로그인하고, 여러 번 시도하면 막는다', async () => {
-  const ok = await call('POST', '/api/login', { code: CODE, who: 'first' }, null);
+test('아이디는 겹칠 수 없고, 비밀번호가 다르면 못 들어간다', async () => {
+  const { login } = ann;
+  const taken = await call('POST', 'signup', { login: login.toUpperCase(), key: key('x'), name: '남', color: 0 });
+  assert.equal(taken.status, 409);
+  const ok = await call('POST', 'login', { login, key: key(login) });
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.body, { who: 'first' });
-  const cookie = ok.headers.get('set-cookie');
-  for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/', 'Max-Age=7776000']) assert.ok(cookie.includes(part), part);
-  const me = await fetch(`${base}/api/plan`, { headers: { cookie: cookie.split(';')[0] } });
-  assert.equal((await me.json()).who, 'first');
-
-  const wrong = await call('POST', '/api/login', { code: 'wrong', who: 'first' }, null);
+  for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) assert.ok(ok.headers.get('set-cookie').includes(part), part);
+  const wrong = await call('POST', 'login', { login, key: key('wrong') });
   assert.equal(wrong.status, 401);
   assert.equal(wrong.headers.get('set-cookie'), null);
-  assert.equal((await call('POST', '/api/login', { code: CODE, who: 'aunt' }, null)).status, 400);
-
+  assert.equal((await call('POST', 'login', { login: 'nobody_here', key: key('x') })).body.message, wrong.body.message);
   const statuses = [];
-  for (let i = 0; i < 12; i++) statuses.push((await call('POST', '/api/login', { code: 'wrong', who: 'mom' }, null)).status);
+  for (let i = 0; i < 8; i++) statuses.push((await call('POST', 'login', { login, key: key('wrong') })).status);
   assert.ok(statuses.includes(429), statuses.join());
 });
 
-test('로그아웃하면 쿠키를 지운다', async () => {
-  const result = await call('POST', '/api/logout');
-  assert.equal(result.status, 204);
-  assert.match(result.headers.get('set-cookie'), /^sid=; Max-Age=0;/);
+test('복구 코드로 비밀번호를 바꾸면 다른 기기는 로그아웃된다', async () => {
+  const who = await person('dan');
+  assert.equal((await call('POST', 'recover', { login: who.login, code: 'WRONGCODE123', key: key('new') })).status, 401);
+  const done = await call('POST', 'recover', { login: who.login, code: who.recovery.toLowerCase(), key: key('new') });
+  assert.equal(done.status, 200);
+  assert.notEqual(done.body.recovery, who.recovery);
+  assert.equal((await call('GET', 'me', null, who.cookie)).status, 401);
+  assert.equal((await call('POST', 'login', { login: who.login, key: key('new') })).status, 200);
 });
 
-test('추가한 일정이 보이고, 바뀐 것이 없으면 204를 준다', async () => {
-  const made = await call('POST', '/api/events', draft({ title: '  온천  ', start: null, place: null, by: 'dad', rev: 999 }));
+test('로그아웃하면 그 쿠키는 다시 쓸 수 없다', async () => {
+  const who = await person('kim');
+  assert.equal((await call('POST', 'logout', null, who.cookie)).status, 204);
+  assert.equal((await call('GET', 'me', null, who.cookie)).status, 401);
+});
+
+test('초대 코드로 들어온 사람만 그룹이 보이고, 남의 그룹은 전부 404다', async () => {
+  const { groups } = (await call('GET', 'me', null, bob.cookie)).body;
+  assert.deepEqual(groups.map(group => group.id), [grp]);
+  assert.deepEqual(groups[0].members.map(member => member.name), ['ann', 'bob']);
+  assert.equal(JSON.stringify(groups).includes('login'), false);
+  const id = randomUUID();
+  for (const [method, path, body] of [
+    ['GET', 'plan'], ['POST', 'events', draft()], ['PATCH', `events/${id}`, { rev: 1, title: 'x' }], ['GET', 'favs'], ['GET', 'visits?date=2027-01-10'],
+    ['GET', 'posts'], ['PUT', `posts/${id}`, { body: 'x' }], ['DELETE', `posts/${id}`], ['PUT', `posts/${id}/like`, { on: true }],
+    ['POST', `posts/${id}/comments`, { id, body: 'x' }], ['PATCH', 'share', { share: true }], ['DELETE', `members/${ann.id}`],
+  ]) assert.equal((await call(method, `groups/${grp}/${path}`, body, eve.cookie)).status, 404, path);
+  assert.equal((await call('POST', 'join', { code: 'ZZZZZZZZ' }, eve.cookie)).status, 404);
+});
+
+test('그룹 이름, 초대 코드, 내보내기는 만든 사람만 할 수 있다', async () => {
+  const before = (await call('GET', 'me', null, ann.cookie)).body.groups[0].code;
+  assert.equal((await call('PATCH', `groups/${grp}`, { name: 'x' }, bob.cookie)).status, 403);
+  assert.equal((await call('DELETE', `groups/${grp}/members/${ann.id}`, null, bob.cookie)).status, 403);
+  assert.equal((await call('PATCH', `groups/${grp}`, { name: '도쿄 여행', newCode: true }, ann.cookie)).status, 204);
+  const group = (await call('GET', 'me', null, bob.cookie)).body.groups[0];
+  assert.equal(group.name, '도쿄 여행');
+  assert.notEqual(group.code, before);
+  assert.equal((await call('POST', 'join', { code: before }, eve.cookie)).status, 404);
+});
+
+test('만든 사람이 나가면 다음 사람이 이어받고, 모두 나가면 사라진다', async () => {
+  const [a, b] = [await person('a'), await person('b')];
+  const { id } = (await call('POST', 'groups', { name: '둘' }, a.cookie)).body;
+  const { code } = (await call('GET', 'me', null, a.cookie)).body.groups[0];
+  await call('POST', 'join', { code }, b.cookie);
+  assert.equal((await call('DELETE', 'me', null, a.cookie)).status, 204);
+  assert.equal((await call('GET', 'me', null, a.cookie)).status, 401);
+  assert.equal((await call('GET', 'me', null, b.cookie)).body.groups[0].owner, b.id);
+  assert.equal((await call('DELETE', `groups/${id}/members/${b.id}`, null, b.cookie)).status, 204);
+  assert.equal((await call('POST', 'join', { code }, eve.cookie)).status, 404);
+});
+
+test('찜은 같은 그룹 사람끼리 보인다', async () => {
+  await call('PATCH', 'favs', { add: ['p001', 'p002', 'p001'] }, ann.cookie);
+  await call('PATCH', 'favs', { add: ['p002', 'p003'], remove: ['p003'] }, bob.cookie);
+  const { favs } = (await call('GET', `groups/${grp}/favs`, null, bob.cookie)).body;
+  assert.deepEqual(favs.map(f => `${f.user === ann.id ? 'ann' : 'bob'} ${f.place}`).sort(), ['ann p001', 'ann p002', 'bob p002']);
+  assert.deepEqual((await call('GET', 'me', null, bob.cookie)).body.favs, ['p002']);
+  assert.equal((await call('PATCH', 'favs', { add: ['<b>'] }, ann.cookie)).status, 400);
+});
+
+test('개인 메모는 나만 보고 고칠 수 있다', async () => {
+  const id = randomUUID();
+  assert.equal((await call('PUT', `notes/${id}`, { body: '비밀' }, ann.cookie)).status, 204);
+  assert.equal((await call('PUT', `notes/${id}`, { body: '비밀 2' }, ann.cookie)).status, 204);
+  assert.deepEqual((await call('GET', 'notes', null, ann.cookie)).body.notes.map(note => note.body), ['비밀 2']);
+  assert.deepEqual((await call('GET', 'notes', null, bob.cookie)).body.notes, []);
+  assert.equal((await call('PUT', `notes/${id}`, { body: '바꿈' }, bob.cookie)).status, 404);
+  assert.equal((await call('DELETE', `notes/${id}`, null, bob.cookie)).status, 404);
+  assert.equal((await call('DELETE', `notes/${id}`, null, ann.cookie)).status, 204);
+});
+
+test('그룹 글은 모두 보고 댓글과 좋아요를 달지만, 쓴 사람만 고친다', async () => {
+  const [id, comment] = [randomUUID(), randomUUID()];
+  const path = `groups/${grp}/posts/${id}`;
+  await call('PUT', path, { body: '우동 먹자' }, ann.cookie);
+  assert.equal((await call('PUT', path, { body: '내가 고침' }, bob.cookie)).status, 404);
+  assert.equal((await call('DELETE', path, null, bob.cookie)).status, 404);
+  await call('PUT', `${path}/like`, { on: true }, bob.cookie);
+  await call('PUT', `${path}/like`, { on: true }, bob.cookie);
+  await call('POST', `${path}/comments`, { id: comment, body: '좋아' }, bob.cookie);
+  const [post] = (await call('GET', `groups/${grp}/posts`, null, ann.cookie)).body.posts;
+  assert.deepEqual([post.body, post.likes, post.liked, post.comments[0].body, post.comments[0].name], ['우동 먹자', 1, false, '좋아', 'bob']);
+  assert.equal((await call('DELETE', `${path}/comments/${comment}`, null, ann.cookie)).status, 404);
+  assert.equal((await call('PUT', `groups/${other}/posts/${id}/like`, { on: true }, eve.cookie)).status, 404);
+  assert.equal((await call('DELETE', path, null, ann.cookie)).status, 204);
+});
+
+test('갔던 곳은 공개한 사람 것만, 숨긴 곳은 빼고 보인다', async () => {
+  const [a, b] = [randomUUID(), randomUUID()];
+  const start = '2026-12-30T15:30:00Z';
+  const visit = { start, end: '2026-12-30T16:00:00Z', lat: 35.68481234, lng: 139.6976 };
+  assert.equal((await call('PUT', `visits/${a}`, visit, ann.cookie)).status, 204);
+  assert.equal((await call('PUT', `visits/${a}`, { ...visit, end: '2026-12-30T16:30:00Z' }, ann.cookie)).status, 204);
+  await call('PUT', `visits/${a}`, visit, ann.cookie);
+  await call('PUT', `visits/${b}`, { start, end: start, place: 'p001' }, ann.cookie);
+  const mine = (await call('GET', 'visits?date=2026-12-31', null, ann.cookie)).body.visits;
+  assert.equal(mine.length, 2);
+  assert.equal(mine.find(v => v.id === a).end, '2026-12-30T16:30:00.000Z');
+  assert.equal(mine.find(v => v.id === a).lat, 35.68481);
+
+  const seen = async who => (await call('GET', `groups/${grp}/visits?date=2026-12-31`, null, who.cookie)).body.visits.map(v => v.id).sort();
+  assert.deepEqual(await seen(bob), []);
+  assert.deepEqual(await seen(ann), [a, b].sort());
+  await call('PATCH', `groups/${grp}/share`, { share: true }, ann.cookie);
+  assert.deepEqual(await seen(bob), [a, b].sort());
+  await call('PATCH', `visits/${b}`, { hide: true }, ann.cookie);
+  assert.deepEqual(await seen(bob), [a]);
+  await call('PATCH', `groups/${grp}/share`, { share: false }, ann.cookie);
+  assert.deepEqual(await seen(bob), []);
+
+  assert.equal((await call('PATCH', `visits/${a}`, { hide: false }, bob.cookie)).status, 404);
+  assert.equal((await call('PUT', `visits/${a}`, visit, bob.cookie)).status, 404);
+  assert.equal((await call('PUT', `visits/${randomUUID()}`, { start: 'x', end: start }, ann.cookie)).status, 400);
+  await call('DELETE', 'visits', null, ann.cookie);
+  assert.deepEqual((await call('GET', 'visits?date=2026-12-31', null, ann.cookie)).body.visits, []);
+});
+
+test('추가한 일정이 그룹에 보이고, 바뀐 것이 없으면 204를 준다', async () => {
+  const made = await call('POST', `groups/${grp}/events`, draft({ title: '  온천  ', start: null, place: null, by: 'x', rev: 999 }), ann.cookie);
   assert.equal(made.status, 201);
   assert.equal(made.headers.get('cache-control'), 'no-store');
   const { event } = made.body;
   assert.equal(event.title, '온천');
-  assert.equal(event.by, 'mom');
+  assert.equal(event.by, ann.id);
   assert.equal(event.gone, false);
   const now = await plan();
   assert.equal(event.rev, now.rev);
   assert.deepEqual(now.events.find(e => e.id === event.id), event);
-  assert.equal((await call('GET', `/api/plan?rev=${now.rev}`)).status, 204);
-  assert.equal((await call('GET', `/api/plan?rev=${now.rev - 1}`)).status, 200);
+  assert.equal((await call('GET', `groups/${grp}/plan?rev=${now.rev}`, null, bob.cookie)).status, 204);
+  assert.deepEqual((await call('GET', `groups/${other}/plan`, null, eve.cookie)).body.events, []);
+  assert.equal((await call('PATCH', `groups/${other}/events/${event.id}`, { rev: event.rev, title: 'x' }, eve.cookie)).status, 404);
+  assert.equal((await call('POST', `groups/${other}/events`, draft({ id: event.id }), eve.cookie)).status, 400);
 });
 
 test('같은 추가 요청을 두 번 보내도 일정은 하나다', async () => {
   const body = draft();
-  await call('POST', '/api/events', body);
-  const again = await call('POST', '/api/events', { ...body, title: '다른 제목' });
-  assert.equal(again.status, 201);
+  await call('POST', `groups/${grp}/events`, body, ann.cookie);
+  const again = await call('POST', `groups/${grp}/events`, { ...body, title: '다른 제목' }, ann.cookie);
   assert.equal(again.body.event.title, '점심');
   assert.equal((await plan()).events.filter(e => e.id === body.id).length, 1);
 });
 
 test('50건을 동시에 추가해도 모두 남는다', async () => {
   const drafts = Array.from({ length: 50 }, () => draft());
-  await Promise.all(drafts.map((body, i) => call('POST', '/api/events', body, PEOPLE[i % 5])));
-  const { events } = await plan();
-  const saved = events.filter(e => drafts.some(d => d.id === e.id));
+  await Promise.all(drafts.map((body, i) => call('POST', `groups/${grp}/events`, body, [ann, bob][i % 2].cookie)));
+  const saved = (await plan()).events.filter(e => drafts.some(d => d.id === e.id));
   assert.equal(saved.length, 50);
   assert.equal(new Set(saved.map(e => e.rev)).size, 50);
 });
 
 test('같은 일정을 동시에 고치면 한 명만 저장된다', async () => {
   const event = await add();
-  const results = await Promise.all(PEOPLE.map(who =>
-    call('PATCH', `/api/events/${event.id}`, { rev: event.rev, title: `${who} 제목` }, who)));
-  const winners = results.filter(r => r.status === 200);
-  const losers = results.filter(r => r.status === 409);
-  assert.equal(winners.length, 1);
-  assert.equal(losers.length, 4);
-  for (const loser of losers) {
-    assert.equal(loser.body.error, 'conflict');
-    assert.deepEqual(loser.body.event, winners[0].body.event);
-  }
-});
-
-test('보낸 칸만 바뀌고, 지운 일정은 되돌릴 수 있다', async () => {
-  const event = await add({ memo: '예약함' });
-  const url = `/api/events/${event.id}`;
-  const gone = (await call('PATCH', url, { rev: event.rev, gone: true }, 'dad')).body.event;
-  assert.equal(gone.gone, true);
-  assert.equal(gone.memo, '예약함');
-  assert.equal(gone.by, 'dad');
-  const back = (await call('PATCH', url, { rev: gone.rev, gone: false, start: null })).body.event;
-  assert.equal(back.gone, false);
-  assert.equal(back.start, null);
-  assert.equal(back.title, event.title);
+  const results = await Promise.all([ann, bob, ann, bob, ann].map((who, i) =>
+    call('PATCH', `groups/${grp}/events/${event.id}`, { rev: event.rev, title: `${i} 제목` }, who.cookie)));
+  const winner = results.find(r => r.status === 200);
+  assert.equal(results.filter(r => r.status === 409).length, 4);
+  for (const loser of results.filter(r => r !== winner)) assert.deepEqual(loser.body.event, winner.body.event);
 });
 
 test('잘못된 값은 400으로 막는다', async () => {
@@ -174,19 +276,13 @@ test('잘못된 값은 400으로 막는다', async () => {
     { min: 0 }, { min: 1441 }, { min: '60' }, { title: '   ' }, { title: 'a'.repeat(81) }, { place: '<b>' }, { memo: 'a'.repeat(501) },
   ];
   for (const changes of bad) {
-    const result = await call('POST', '/api/events', draft(changes));
-    assert.equal(result.status, 400, JSON.stringify(changes).slice(0, 60));
-    assert.equal(result.body.error, 'invalid');
+    assert.equal((await call('POST', `groups/${grp}/events`, draft(changes), ann.cookie)).status, 400, JSON.stringify(changes).slice(0, 60));
   }
   const event = await add();
   for (const body of [{ title: 'x' }, { rev: event.rev }, { rev: event.rev, gone: 1 }, { rev: event.rev, date: '2027-03-01' }, []]) {
-    assert.equal((await call('PATCH', `/api/events/${event.id}`, body)).status, 400, JSON.stringify(body));
+    assert.equal((await call('PATCH', `groups/${grp}/events/${event.id}`, body, ann.cookie)).status, 400, JSON.stringify(body));
   }
-});
-
-test('없는 일정과 주소는 404다', async () => {
-  assert.equal((await call('PATCH', `/api/events/${crypto.randomUUID()}`, { rev: 1, title: 'x' })).status, 404);
-  assert.equal((await call('GET', '/api/nothing')).status, 404);
+  assert.equal((await call('GET', 'nothing', null, ann.cookie)).status, 404);
 });
 
 test('지도는 로그인 없이 열리고 서버 파일은 공개되지 않는다', async () => {

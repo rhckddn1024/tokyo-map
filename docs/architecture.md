@@ -148,7 +148,7 @@ CREATE INDEX events_date ON events (date, start);
 - `wrangler.jsonc`의 기본값이 실제용이고 `env.test`가 시험용입니다. D1 바인딩 이름은 둘 다 `DB`입니다.
 - 정적 파일은 `assets.directory: "./app"`으로 제공하고, `run_worker_first: ["/api/*"]`로 API만 서버 코드를 거칩니다.
 - 실제 배포는 PR을 main에 합친 뒤 계정 주인이 합니다. 순서는 `wrangler d1 migrations apply tokyo-map --remote`, `wrangler deploy`입니다.
-- **AI는 실제 배포, 실제 DB 조회와 수정, 비밀 값 입력을 하지 않습니다.** 로컬에서 시험하고 PR까지만 올립니다.
+- **AI는 실제 배포, 실제 DB 조회와 수정, 비밀 값 입력을 하지 않습니다.** 로컬에서 시험하고 main에 합치는 것까지만 합니다.
 - 일정이 망가지면 계정 주인이 `wrangler d1 time-travel`로 최근 7일 안의 시점으로 되돌립니다.
 - 지금의 Netlify 배포는 실제 Worker가 확인될 때까지 그대로 둡니다. 옮긴 뒤 `netlify.toml`을 지웁니다. 주소가 바뀌므로 가족은 홈 화면에 앱을 다시 추가해야 하고, 기기에 저장된 찜은 옮겨지지 않습니다.
 

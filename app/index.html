@@ -117,6 +117,7 @@ body.aiming #osm{top:calc(12px + env(safe-area-inset-top));bottom:auto!important
 /* 목록 판 */
 #sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;top:60%;background:var(--panel);border-radius:20px 20px 0 0;box-shadow:0 -2px 16px rgba(20,24,26,.16);display:flex;flex-direction:column;transition:top .28s var(--drawer)}
 #sheet.drag{transition:none}
+#sheet.min #grip{height:44px}
 #grip{flex:none;height:24px;width:100%;display:grid;place-items:center;touch-action:none}
 #grip::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--staroff)}
 #grip:active{transform:none}
@@ -573,9 +574,9 @@ map.on('moveend zoomend resize',labels);
 map.on('moveend',()=>{if(cat==='daily'&&!sel&&!dot){const t=$('list').scrollTop;apply(true);$('list').scrollTop=t}});
 
 /* 아래 판 크기 */
-const H=()=>$("map-view").clientHeight,tops=()=>({full:Math.max(116,H()*.14),half:H()*.5,peek:H()-150});
+const H=()=>$("map-view").clientHeight,tops=()=>({full:Math.max(116,H()*.14),half:H()*.5,peek:H()-150,min:H()-44});
 const place=()=>{if(wide.matches){$('sheet').style.top='';$('ctl').style.bottom=$('osm').style.bottom='';return}
-  const t=tops()[pos];$('sheet').style.top=t+'px';const b=H()-Math.max(t,tops().half);$('ctl').style.bottom=b+14+'px';$('osm').style.bottom=b+8+'px'};
+  const t=tops()[pos];$('sheet').style.top=t+'px';$('sheet').classList.toggle('min',pos==='min');const b=H()-Math.max(t,tops().half);$('ctl').style.bottom=b+14+'px';$('osm').style.bottom=b+8+'px'};
 /* 멀리서 볼 때 그려진 지도 밖이 보이지 않게 하고, 화면 크기가 바뀌어도 보던 곳을 유지한다. */
 const free=()=>wide.matches||!$('aim').hidden,low=()=>free()?0:H()-tops()[pos==='full'?'half':pos];
 const mid=()=>free()?H()/2:(112+H()-low())/2;
@@ -592,16 +593,31 @@ const mark=()=>{if(!sizing)spot=map.containerPointToLatLng([map.getSize().x/2,mi
 map.on('zoomend',lim).on('moveend',mark);
 const refit=()=>{sizing=true;place();map.invalidateSize({pan:false});lim();put(spot,map.getZoom(),false);sizing=false};
 const snap=p=>{pos=p;place();lim();mark()};
-const drag=(node,tap)=>{let y0,t0,top,mv=false,id=null;
-  node.addEventListener('pointerdown',e=>{const b=e.target.closest('select,button');if(wide.matches||b&&b!==node)return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
-  node.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const dy=e.clientY-y0;if(!mv&&Math.abs(dy)>5){mv=true;node.setPointerCapture(id);$('sheet').classList.add('drag')}if(mv)$('sheet').style.top=Math.min(tops().peek+20,Math.max(tops().full-10,top+dy))+'px'});
-  const end=e=>{if(e.pointerId!==id)return;id=null;$('sheet').classList.remove('drag');if(!mv)return;
-    const dy=e.clientY-y0,v=dy/Math.max(1,e.timeStamp-t0),o=['full','half','peek'],i=o.indexOf(pos);
-    if(Math.abs(v)>.5)snap(o[Math.min(2,Math.max(0,i+(v>0?1:-1)))]);
-    else{const c=top+dy,T=tops();snap(o.reduce((a,b)=>Math.abs(T[b]-c)<Math.abs(T[a]-c)?b:a))}};
+const pull={
+  start(y,t){this.y=y;this.t=t;this.top=$('sheet').getBoundingClientRect().top-$('map-view').getBoundingClientRect().top;$('sheet').classList.add('drag')},
+  move(y){const T=tops();$('sheet').style.top=Math.min(T.min,Math.max(T.full-10,this.top+y-this.y))+'px'},
+  end(y,t){$('sheet').classList.remove('drag');const dy=y-this.y,v=dy/Math.max(1,t-this.t),o=['full','half','peek','min'],T=tops();
+    if(Math.abs(v)>.5&&Math.abs(dy)<H()*.3)snap(o[Math.min(3,Math.max(0,o.indexOf(pos)+(v>0?1:-1)))]);
+    else snap(o.reduce((a,b)=>Math.abs(T[b]-this.top-dy)<Math.abs(T[a]-this.top-dy)?b:a))}};
+const drag=(node,tap)=>{let y0,t0,mv=false,id=null;
+  node.addEventListener('pointerdown',e=>{const b=e.target.closest('select,button');if(wide.matches||b&&b!==node)return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;mv=false});
+  node.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!mv&&Math.abs(e.clientY-y0)>5){mv=true;node.setPointerCapture(id);pull.start(y0,t0)}if(mv)pull.move(e.clientY)});
+  const end=e=>{if(e.pointerId!==id)return;id=null;if(mv)pull.end(e.clientY,e.timeStamp)};
   node.addEventListener('pointerup',end);node.addEventListener('pointercancel',end);
-  if(tap)node.addEventListener('click',e=>{if(mv){mv=false;return}snap(pos==='peek'?'half':pos==='half'?'full':'peek')});
+  if(tap)node.addEventListener('click',()=>{if(mv){mv=false;return}snap(pos==='half'?'full':pos==='full'?'peek':'half')});
 };
+/* 내용이 맨 위일 때 아래로 밀면 판이 내려가고, 판이 내려가 있을 때 위로 밀면 올라온다. */
+const dragBody=node=>{let y0,x0,t0,st=0;
+  node.addEventListener('touchstart',e=>{const t=e.touches[0];st=!wide.matches&&e.touches.length===1&&!t.target.closest('select')?1:0;y0=t.clientY;x0=t.clientX;t0=e.timeStamp},{passive:true});
+  node.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dy=t.clientY-y0;
+    if(st===1){if(Math.abs(dy)<6&&Math.abs(t.clientX-x0)<6)return;
+      if(Math.abs(dy)<=Math.abs(t.clientX-x0)||!(dy>0&&node.scrollTop<=0||dy<0&&(pos==='peek'||pos==='min'))||!e.cancelable){st=0;return}
+      st=2;pull.start(y0,t0)}
+    e.preventDefault();pull.move(t.clientY)},{passive:false});
+  const end=e=>{if(st===2)pull.end(e.changedTouches[0].clientY,e.timeStamp);st=0};
+  node.addEventListener('touchend',end);node.addEventListener('touchcancel',end);
+};
+dragBody($('list'));dragBody($('detail'));
 drag($('grip'),true);drag($('bar'));
 addEventListener('resize',refit);wide.addEventListener('change',refit);
 
@@ -621,7 +637,7 @@ function open(p){
   d.append(h);
   if(p.i.length){const g=el('div','pics');for(const [src,w,hh,,,,o] of p.i){const b=el('button');b.type='button';b.setAttribute('aria-label',p.k+' 사진 크게 보기');const im=el('img');im.src=src;im.width=w;im.height=hh;im.alt=p.k+(o?' 다른 지점 사진':' 사진');b.append(im);if(o)b.append(el('span','','다른 지점'));b.onclick=()=>{$('bigimg').src=src;$('bigimg').alt=im.alt;$('bigtag').hidden=!o;$('big').showModal()};g.append(b)}d.append(g)}
   d.append(el('p','lead',p.w));
-  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','','#'+k);b.type='button';b.onclick=()=>{cat='';pos==='peek'&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
+  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','','#'+k);b.type='button';b.onclick=()=>{cat='';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
   const e=encodeURIComponent,name=p.a?p.j+' '+p.a:p.g.join(','),go=el('div','row act');
   go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1&origin=${home[0]},${home[1]}&destination=${e(name)}&travelmode=walking`,p.k+' 구글 지도 길찾기'),a('btn',p.c==='daily'?'구글 지도':p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',p.c==='daily'?'https://www.google.com/maps/search/'+e(p.j)+'/@'+p.g.join(',')+',18z':p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(p.c==='daily'?' 구글 지도에서 보기':(p.f?' 타베로그':' 구글 지도')+' 사진 보기')));
   const slot=el('span','place-slot');

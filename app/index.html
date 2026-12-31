@@ -506,7 +506,7 @@ map.on('zoomend',lim).on('moveend',mark);
 const refit=()=>{sizing=true;place();map.invalidateSize({pan:false});lim();put(spot,map.getZoom(),false);sizing=false};
 const snap=p=>{pos=p;place();lim();mark()};
 const drag=(node,tap)=>{let y0,t0,top,mv=false,id=null;
-  node.addEventListener('pointerdown',e=>{if(wide.matches||e.target.closest('select,button'))return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
+  node.addEventListener('pointerdown',e=>{const b=e.target.closest('select,button');if(wide.matches||b&&b!==node)return;id=e.pointerId;y0=e.clientY;t0=e.timeStamp;top=$('sheet').getBoundingClientRect().top;mv=false});
   node.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const dy=e.clientY-y0;if(!mv&&Math.abs(dy)>5){mv=true;node.setPointerCapture(id);$('sheet').classList.add('drag')}if(mv)$('sheet').style.top=Math.min(tops().peek+20,Math.max(tops().full-10,top+dy))+'px'});
   const end=e=>{if(e.pointerId!==id)return;id=null;$('sheet').classList.remove('drag');if(!mv)return;
     const dy=e.clientY-y0,v=dy/Math.max(1,e.timeStamp-t0),o=['full','half','peek'],i=o.indexOf(pos);

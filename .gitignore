@@ -5,3 +5,4 @@ __pycache__/
 tools/shots/
 .wrangler/
 .dev.vars
+tools/preview/out/

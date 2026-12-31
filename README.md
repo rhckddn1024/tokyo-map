@@ -22,11 +22,14 @@ python3 -m http.server 8000 -d app
 | app/sw.js, app/manifest.webmanifest | PWA 설정 |
 | app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
 | app/base.json, app/bld | 지도 바탕(도로, 건물). 신주쿠부터 나카메구로까지 들어 있습니다. `tools/basemap.py`로 만듭니다 |
+| app/daily.json | 편의점, 마트, 드럭스토어, 약국. `data/daily.py`로 만듭니다 |
+| app/foods.json | 편의점 추천 음식 |
 | app/img | 장소 사진 |
 | data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |
 | data/photos.json | 장소별 사진 목록 |
 | docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
+| data/tags.py | 이름과 소개에서 해시태그를 뽑는 규칙. 틀리면 원본에 `tg`를 직접 적습니다 |
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.
 

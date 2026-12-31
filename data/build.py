@@ -1,4 +1,5 @@
 import json,math,urllib.parse as U,re
+from tags import tags
 P=json.load(open('data/places-source.json'));PH=json.load(open('data/photos.json'))
 groups={}
 def ko(u):
@@ -24,6 +25,6 @@ for i,p in enumerate(P):
         elif g=='ko':L.append(['ko',t,u,''])
         elif 'sauna-ikitai' in u or 'lemon8' in u:L.append(['ja',t,'',u])
         else:L.append(['ko',t,ko(u),u])
-    out.append(dict(id='p%03d'%(p.get('pid') or i+1),c=p['c'],k=p['k'],j=p['j'],w=p['w'],s=p['s'],n=p['n'],src=p['src'],p=p['p'],h=p['h'],kid=p['kid'],r=[list(x)+['']*(5-len(x)) if len(x)>3 else list(x) for x in p['r']],gs=p.get('gs',0),gn=p.get('gn',0),hot=p.get('hot',0),o=p['note'],a=p['a'],g=[round(la,5),round(lo,5)],l=L,v=[[u+tm(t),{'ko':'한국어','ja':'일본어','en':'영어'}[g],t,d] for u,g,t,d in p.get('v',[])],i=PH.get(p['k'],[]),f=photo(p)))
+    out.append(dict(id='p%03d'%(p.get('pid') or i+1),c=p['c'],k=p['k'],j=p['j'],w=p['w'],tg=tags(p),s=p['s'],n=p['n'],src=p['src'],p=p['p'],h=p['h'],kid=p['kid'],r=[list(x)+['']*(5-len(x)) if len(x)>3 else list(x) for x in p['r']],gs=p.get('gs',0),gn=p.get('gn',0),hot=p.get('hot',0),o=p['note'],a=p['a'],g=[round(la,5),round(lo,5)],l=L,v=[[u+tm(t),{'ko':'한국어','ja':'일본어','en':'영어'}[g],t,d] for u,g,t,d in p.get('v',[])],i=PH.get(p['k'],[]),f=photo(p)))
 open('app/places.json','w').write('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out)+'\n]\n')
 print(len(out),sum(len(x['r']) for x in out),sum(len(x['l']) for x in out))

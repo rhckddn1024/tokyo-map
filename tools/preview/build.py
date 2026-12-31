@@ -22,6 +22,9 @@ for old, new in [
     s = s.replace(old, new)
 def narrow(t):  # 넓은 화면용 배치를 끈다
     return t.replace('(min-width:860px)', '(min-width:99999px)').replace('(max-width:859.98px)', '(max-width:99998px)')
+api = (out / 'api.js').read_text(encoding='utf8'); old = 'export const photoUrl = id => `/api/photos/${id}`;'
+assert api.count(old) == 1
+(out / 'api.js').write_text(api.replace(old, 'export const photoUrl = id => window.previewPhoto(id);'), encoding='utf8')
 (out / 'index.html').write_text(narrow(s), encoding='utf8')
 for css in out.glob('*.css'):
     css.write_text(narrow(css.read_text(encoding='utf8')), encoding='utf8')

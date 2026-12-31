@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { attachBox, drawAttached, placeName } from './attach.js';
 import { drawNoGroup, gate, group, groupSwitch, loadMe, me, onMe, pageHead, signedOut } from './me.js';
 import { ago, alertLine, ask, button, el, face, icon, iconButton, link, run, segment, showToast } from './ui.js';
 
@@ -24,45 +25,49 @@ function handle(error) {
   } else problem = error.message;
 }
 
-const titleOf = body => body.split('\n', 1)[0];
+const titleOf = ({ body, photos, places }) => body.split('\n', 1)[0] || (places.length ? placeName(places[0]) : `사진 ${photos.length}장`);
+const blank = () => ({ id: crypto.randomUUID(), body: '', photos: [], places: [] });
 const restOf = body => body.split('\n').slice(1).join(' ').trim();
 
 /* 글쓰기: 개인 메모와 그룹 글이 같은 화면을 씁니다. */
-function drawWriter({ title, body, max, placeholder, hint, action, back, onSave, onDelete, extra }) {
-  const text = Object.assign(el('textarea', 'writer'), { value: body, maxLength: max, placeholder });
+function drawWriter({ title, item, max, placeholder, hint, action, back, onSave, onDelete, extra }) {
+  const text = Object.assign(el('textarea', 'writer'), { value: item.body, maxLength: max, placeholder });
+  const extras = attachBox(item);
+  const same = () => text.value.trim() === item.body && !extras.changed();
   const alert = alertLine();
   const save = button('btn key', action, async () => {
-    if (text.value.trim() === body) return go(back);
-    await run(page, alert, () => onSave(text.value));
+    if (same()) return go(back);
+    if (extras.waiting()) { alert.textContent = '사진을 올리는 중이에요. 잠시만 기다려 주세요'; return; }
+    await run(page, alert, () => onSave({ body: text.value, ...extras.value() }));
   });
   const page = el('div', 'write',
     el('header', 'head sub-head', iconButton('back', '돌아가기', () => {
-      if (text.value.trim() === body.trim()) go(back);
+      if (same()) go(back);
       else ask('쓰던 내용을 버릴까요?', '저장하지 않은 내용은 사라져요.', '버리기', async () => go(back));
     }), el('h1', '', title), save),
-    text, alert,
+    text, extras.strip, alert, extras.tools,
     el('footer', 'write-foot', el('span', 'sub', icon(hint.icon), hint.text), extra, onDelete && button('text danger', '삭제', onDelete)));
-  if (!body) setTimeout(() => text.focus(), 50);
+  if (!item.body && !extras.value().photos.length) setTimeout(() => text.focus(), 50);
   return page;
 }
 
 function drawNote(id) {
-  const note = id === 'new' ? { id: crypto.randomUUID(), body: '' } : notes.find(item => item.id === id);
+  const note = id === 'new' ? blank() : notes.find(item => item.id === id);
   if (!note) return drawMissing('메모를 찾지 못했어요', '#memo');
   return drawWriter({
-    title: id === 'new' ? '새 메모' : '메모', body: note.body, max: 5000, placeholder: '첫 줄이 제목이 돼요',
+    title: id === 'new' ? '새 메모' : '메모', item: note, max: 5000, placeholder: '첫 줄이 제목이 돼요',
     hint: { icon: 'lock', text: '나만 볼 수 있어요' }, action: '저장', back: '#memo',
-    onSave: async body => {
-      await api.saveNote(note.id, body);
+    onSave: async value => {
+      await api.saveNote(note.id, value);
       await loadNotes();
       go('#memo');
     },
-    extra: note.body && group() && button('text', '그룹에 올리기', () => ask(`${group().name}에 올릴까요?`, '그룹 사람들이 볼 수 있는 글로 하나 더 만들어요. 이 메모는 그대로 남아요.', '올리기', async () => {
-      await api.savePost(group().id, crypto.randomUUID(), note.body.slice(0, 2000));
+    extra: id !== 'new' && group() && button('text', '그룹에 올리기', () => ask(`${group().name}에 올릴까요?`, '그룹 사람들이 볼 수 있는 글로 하나 더 만들어요. 이 메모는 그대로 남아요.', '올리기', async () => {
+      await api.savePost(group().id, crypto.randomUUID(), { body: note.body.slice(0, 2000), photos: note.photos, places: note.places });
       posts = null;
       go('#memo/group');
     })),
-    onDelete: note.body && (() => ask('메모를 지울까요?', '지운 메모는 되돌릴 수 없어요.', '삭제', async () => {
+    onDelete: id !== 'new' && (() => ask('메모를 지울까요?', '지운 메모는 되돌릴 수 없어요.', '삭제', async () => {
       await api.deleteNote(note.id);
       notes = notes.filter(item => item !== note);
       go('#memo');
@@ -71,14 +76,14 @@ function drawNote(id) {
 }
 
 function drawPostForm(id) {
-  const post = id === 'new' ? { id: crypto.randomUUID(), body: '' } : posts.find(item => item.id === id && item.user === me.user.id);
+  const post = id === 'new' ? blank() : posts.find(item => item.id === id && item.user === me.user.id);
   if (!post) return drawMissing('글을 찾지 못했어요', '#memo/group');
   const back = id === 'new' ? '#memo/group' : `#memo/post/${id}`;
   return drawWriter({
-    title: id === 'new' ? '새 글' : '글 수정', body: post.body, max: 2000, placeholder: '그룹 사람들과 나눌 이야기를 적어 보세요',
+    title: id === 'new' ? '새 글' : '글 수정', item: post, max: 2000, placeholder: '그룹 사람들과 나눌 이야기를 적어 보세요',
     hint: { icon: 'group', text: `${group().name} ${group().members.length}명이 볼 수 있어요` }, action: id === 'new' ? '올리기' : '저장', back,
-    onSave: async body => {
-      await api.savePost(group().id, post.id, body);
+    onSave: async value => {
+      await api.savePost(group().id, post.id, value);
       await loadPosts();
       go(back);
     },
@@ -91,7 +96,10 @@ function drawNotes() {
   if (!notes) return loading();
   if (!notes.length) return el('div', 'blank', el('h2', '', '적어 둔 메모가 없어요'), el('p', 'sub', '예약 번호나 사고 싶은 물건을 적어 두세요. 다른 사람에게는 보이지 않아요.'));
   return el('ul', 'notes', ...notes.map(note => el('li', '', link('', `#memo/note/${note.id}`,
-    el('b', '', titleOf(note.body)), restOf(note.body) && el('p', '', restOf(note.body)), el('small', '', ago(note.at))))));
+    el('span', '', el('b', '', titleOf(note)), restOf(note.body) && el('p', '', restOf(note.body)),
+      note.places.length > 0 && note.body && el('small', 'at', icon('map'), `${placeName(note.places[0])}${note.places.length > 1 ? ` 외 ${note.places.length - 1}곳` : ''}`),
+      el('small', '', ago(note.at))),
+    note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' })))));
 }
 
 function likeButton(post) {
@@ -122,7 +130,7 @@ function likeButton(post) {
 function drawPostBody(post, full) {
   const head = el('div', 'by', face(post), el('b', '', post.name), el('small', '', ago(post.made), post.at !== post.made && ' · 수정됨'));
   const body = full ? el('p', 'post-text', post.body) : link('post-text', `#memo/post/${post.id}`, post.body);
-  return [head, body];
+  return [head, post.body && body, ...drawAttached(post)];
 }
 
 function drawFeed() {
@@ -175,9 +183,13 @@ function drawPost(id) {
 
 const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));
 
+let writing = '';
 function draw() {
   const { open, tab, id } = route();
   if (!open) return;
+  // 쓰던 글이 있는 화면은 다시 그리지 않습니다.
+  if (writing === location.hash && me.state === 'in' && root.querySelector('.writer')) return;
+  writing = location.hash;
   const blocked = gate('메모를 쓰려면 로그인해 주세요.');
   if (blocked) return root.replaceChildren(...blocked);
   if (tab === 'note' && (notes || id === 'new')) return root.replaceChildren(drawNote(id));

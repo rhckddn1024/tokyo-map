@@ -1,9 +1,8 @@
 import { requireMember } from './groups.js';
-import { Fail, empty, invalid, json, readBody } from './http.js';
+import { Fail, UUID, coordinate, empty, invalid, json, placeId, readBody } from './http.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const realDate = text => {
   const date = new Date(`${text}T00:00:00Z`);
@@ -30,11 +29,9 @@ const checks = {
     if (!title || title.length > 80) throw invalid('제목은 1~80자로 적어 주세요');
     return title;
   },
-  place(value) {
-    if (value === null) return null;
-    if (typeof value !== 'string' || !/^p\d{3,6}$/.test(value)) throw invalid('장소를 다시 골라 주세요');
-    return value;
-  },
+  place: placeId,
+  lat: value => coordinate(value, 90),
+  lng: value => coordinate(value, 180),
   memo(value) {
     if (typeof value !== 'string' || value.length > 500) throw invalid('메모는 500자까지 적을 수 있어요');
     return value;
@@ -65,16 +62,18 @@ export async function addEvent(request, env, user, grp) {
     start: checks.start(body.start ?? null),
     min: checks.min(body.min),
     title: checks.title(body.title),
-    place: checks.place(body.place ?? null),
+    place: checks.place(body.place),
+    lat: checks.lat(body.lat),
+    lng: checks.lng(body.lng),
     memo: checks.memo(body.memo ?? ''),
   };
   await env.DB.batch([
     bump(env.DB, grp),
     env.DB.prepare(`
-      INSERT INTO events (id, grp, date, start, min, title, place, memo, gone, rev, by, at)
-      SELECT ?, id, ?, ?, ?, ?, ?, ?, 0, rev, ?, ? FROM groups WHERE id = ?
+      INSERT INTO events (id, grp, date, start, min, title, place, lat, lng, memo, gone, rev, owner, by, at)
+      SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ?, 0, rev, ?, ?, ? FROM groups WHERE id = ?
       ON CONFLICT (id) DO NOTHING
-    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.memo, user.id, new Date().toISOString(), grp),
+    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.lat, event.lng, event.memo, user.id, user.id, new Date().toISOString(), grp),
   ]);
   const saved = await find(env.DB, grp, body.id);
   if (!saved) throw invalid('일정을 다시 추가해 주세요');

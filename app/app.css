@@ -212,3 +212,46 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 
 @media (hover:hover) and (pointer:fine){.notes a:hover b,.pick:not([aria-pressed=true]):hover,.favs button:hover b{text-decoration:underline;text-underline-offset:3px}}
 @media (prefers-reduced-motion:reduce){.panel[open],.toast,.toggle i::after,.colors span{transition:none}.loading i{animation:none}}
+
+/* 사진 */
+.face{position:relative;overflow:hidden}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face.tiny{width:20px;height:20px;border-width:2px;font-size:10px}
+.photo-acts{display:flex;align-items:center;gap:4px;margin-top:12px}
+.shots{display:grid;gap:4px;margin-top:12px;overflow:hidden;border-radius:14px}
+.shots button{aspect-ratio:1;background:var(--soft)}
+.shots button:active{transform:none}
+.shots img{display:block;width:100%;height:100%;object-fit:cover}
+.shots .lost img{visibility:hidden}
+.shots.n1 button{aspect-ratio:4/3}
+.shots.n2{grid-template-columns:1fr 1fr}
+.shots.n3{grid-template-columns:repeat(3,1fr)}
+.spots{margin-top:8px!important}
+.spot{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;text-align:left}
+.spot:active{transform:none}
+.spot i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--c,var(--ink));color:var(--pinink)}
+.spot i:not([class]){color:var(--panel)}
+.spot i .ic{width:19px;height:19px}
+.spot span{flex:1;min-width:0}
+.spot b{display:block;font-size:16px;font-weight:600;line-height:1.35}
+.spot small{display:block;overflow:hidden;font-size:14px;color:var(--sub);white-space:nowrap;text-overflow:ellipsis}
+.spot>.ic{width:16px;height:16px;color:var(--sub)}
+.strip{display:flex;gap:10px;padding:10px 20px 6px;overflow-x:auto}
+.strip[hidden]{display:none}
+.shot{position:relative;flex:none;width:72px;height:72px;border-radius:10px;background:var(--soft)}
+.shot img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.shot.wait{animation:wait 1s ease-in-out infinite alternate}
+.shot .drop{position:absolute;right:-8px;top:-8px;width:44px;height:44px;margin:-8px;background:none}
+.shot .drop .ic{padding:3px;border-radius:50%;background:var(--ink);color:var(--panel);width:22px;height:22px;stroke-width:3}
+.drop{display:grid;place-items:center}
+.chosen{display:flex;align-items:center;gap:6px;flex:none;align-self:center;height:44px;padding-left:14px;border-radius:22px;background:var(--soft);font-size:15px;font-weight:600}
+.chosen span{max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chosen>.ic{width:17px;height:17px}
+.chosen .drop{width:44px;height:44px}.chosen .drop .ic{width:15px;height:15px}
+.tools{display:flex;gap:4px;padding:0 10px}
+.tool{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 10px;font-size:15px;font-weight:600}
+.notes a{display:flex;gap:14px}
+.notes a>span{flex:1;min-width:0}
+.notes img{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--soft)}
+.notes small.at{display:flex;align-items:center;gap:4px;font-weight:600}
+.notes .at .ic{width:14px;height:14px}

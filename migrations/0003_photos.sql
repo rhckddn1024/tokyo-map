@@ -1,0 +1,21 @@
+-- 사진, 지도에서 고른 위치, 일정을 추가한 사람을 넣습니다.
+ALTER TABLE users ADD COLUMN photo TEXT;
+
+ALTER TABLE events ADD COLUMN lat REAL;
+ALTER TABLE events ADD COLUMN lng REAL;
+ALTER TABLE events ADD COLUMN owner TEXT NOT NULL DEFAULT '';
+UPDATE events SET owner = by;
+
+ALTER TABLE notes ADD COLUMN photos TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE notes ADD COLUMN places TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE posts ADD COLUMN photos TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE posts ADD COLUMN places TEXT NOT NULL DEFAULT '[]';
+
+CREATE TABLE photos (
+  id   TEXT PRIMARY KEY,
+  user TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  data BLOB NOT NULL,
+  at   TEXT NOT NULL
+);
+CREATE INDEX photos_user ON photos (user, at);

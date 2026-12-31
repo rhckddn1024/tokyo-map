@@ -68,7 +68,7 @@ const tokenOf = request => /(?:^|;\s*)sid=([0-9a-f]{64})(?:;|$)/.exec(request.he
 export async function requireUser(request, env) {
   const token = tokenOf(request);
   const user = token && await env.DB.prepare(`
-    SELECT users.id, users.login, users.name, users.color FROM sessions JOIN users ON users.id = sessions.user
+    SELECT users.id, users.login, users.name, users.color, users.photo FROM sessions JOIN users ON users.id = sessions.user
     WHERE sessions.id = ? AND sessions.until > ?
   `).bind(await seal(env, 'session', token), new Date().toISOString()).first();
   if (!user) throw new Fail(401, 'login', '로그인해 주세요');

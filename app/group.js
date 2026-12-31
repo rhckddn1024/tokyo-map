@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, pageHead, signedOut } from './me.js';
 import * as track from './track.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
@@ -230,6 +231,19 @@ function drawProfile() {
   const save = el('button', 'btn key', '저장');
   save.type = 'submit';
   const form = el('form', 'stack', field('이름', name), colorPicker(me.user.color), alert, save);
+  const setPhoto = async photo => {
+    await api.editMe({ photo });
+    await loadMe();
+  };
+  const choose = button('btn', me.user.photo ? '사진 바꾸기' : '사진 등록', async () => {
+    const [file] = await choosePhotos(false);
+    if (!file) return;
+    await run(form, alert, async () => {
+      const id = crypto.randomUUID();
+      await api.savePhoto(id, await shrink(file, 320, true));
+      await setPhoto(id);
+    });
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (await run(form, alert, () => api.editMe({ name: name.value, color: Number(new FormData(form).get('color')) }))) {
@@ -240,6 +254,7 @@ function drawProfile() {
   return [
     el('header', 'head sub-head', iconButton('back', '그룹으로', () => { location.hash = '#group'; }), el('h1', '', '내 설정')),
     el('div', 'profile', face(me.user, 'big'), el('div', '', el('b', '', me.user.name), el('small', '', me.user.login))),
+    el('div', 'photo-acts', choose, me.user.photo && button('text', '사진 지우기', () => run(form, alert, () => setPhoto(null)))),
     form,
     el('h2', 'part', '갔던 곳'),
     toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),

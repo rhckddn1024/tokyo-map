@@ -1,16 +1,12 @@
 import { requireMember } from './groups.js';
-import { Fail, empty, invalid, json, readBody } from './http.js';
+import { Fail, empty, invalid, json, readBody, uuid } from './http.js';
+import { checkPhotos, checkPlaces, sweep } from './photos.js';
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const now = () => new Date().toISOString();
 
-export const uuid = value => {
-  if (typeof value !== 'string' || !UUID.test(value)) throw invalid('화면을 새로고침한 뒤 다시 해 주세요');
-  return value;
-};
-const text = (value, max) => {
+const text = (value, max, blank = false) => {
   const body = typeof value === 'string' ? value.trim() : '';
-  if (!body) throw invalid('내용을 적어 주세요');
+  if (!body && !blank) throw invalid('내용을 적어 주세요');
   if (body.length > max) throw invalid(`${max.toLocaleString('ko-KR')}자까지 적을 수 있어요`);
   return body;
 };
@@ -18,60 +14,70 @@ const changed = (result, message) => {
   if (!result.meta.changes) throw new Fail(404, 'missing', message);
   return empty();
 };
+// 사진이나 장소를 붙이면 글은 비워 둘 수 있습니다.
+async function content(request, env, user, max) {
+  const body = await readBody(request);
+  const [photos, places] = [await checkPhotos(env, user, body.photos, 6), checkPlaces(body.places)];
+  return [text(body.body, max, photos !== '[]' || places !== '[]'), photos, places];
+}
+const open = row => ({ ...row, photos: JSON.parse(row.photos), places: JSON.parse(row.places) });
 
 export async function listNotes(request, env, user) {
-  const { results } = await env.DB.prepare('SELECT id, body, at FROM notes WHERE user = ? ORDER BY at DESC').bind(user.id).all();
-  return json({ notes: results });
+  const { results } = await env.DB.prepare('SELECT id, body, photos, places, at FROM notes WHERE user = ? ORDER BY at DESC').bind(user.id).all();
+  return json({ notes: results.map(open) });
 }
 
 export async function saveNote(request, env, user, id) {
-  const body = text((await readBody(request)).body, 5000);
-  const result = await env.DB.prepare(`
-    INSERT INTO notes (id, user, body, at) VALUES (?, ?, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET body = excluded.body, at = excluded.at WHERE notes.user = excluded.user
-  `).bind(uuid(id), user.id, body, now()).run();
+  const values = await content(request, env, user, 5000);
+  const [result] = await env.DB.batch([env.DB.prepare(`
+    INSERT INTO notes (id, user, body, photos, places, at) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET body = excluded.body, photos = excluded.photos, places = excluded.places, at = excluded.at WHERE notes.user = excluded.user
+  `).bind(uuid(id), user.id, ...values, now()), sweep(env, user.id)]);
   return changed(result, '메모를 찾지 못했어요');
 }
 
-export const deleteNote = async (request, env, user, id) =>
-  changed(await env.DB.prepare('DELETE FROM notes WHERE id = ? AND user = ?').bind(id, user.id).run(), '이미 지운 메모예요');
+export async function deleteNote(request, env, user, id) {
+  const [result] = await env.DB.batch([env.DB.prepare('DELETE FROM notes WHERE id = ? AND user = ?').bind(id, user.id), sweep(env, user.id)]);
+  return changed(result, '이미 지운 메모예요');
+}
 
 export async function listPosts(request, env, user, grp) {
   await requireMember(env, user, grp);
   const [posts, comments] = await env.DB.batch([
     env.DB.prepare(`
-      SELECT posts.id, posts.user, posts.body, posts.made, posts.at, users.name, users.color,
+      SELECT posts.id, posts.user, posts.body, posts.photos, posts.places, posts.made, posts.at, users.name, users.color, users.photo,
         (SELECT COUNT(*) FROM likes WHERE post = posts.id) AS likes,
         EXISTS (SELECT 1 FROM likes WHERE post = posts.id AND user = ?1) AS liked
       FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 ORDER BY posts.made DESC LIMIT 200
     `).bind(user.id, grp),
     env.DB.prepare(`
-      SELECT comments.id, comments.post, comments.user, comments.body, comments.made, users.name, users.color
+      SELECT comments.id, comments.post, comments.user, comments.body, comments.made, users.name, users.color, users.photo
       FROM comments JOIN users ON users.id = comments.user JOIN posts ON posts.id = comments.post
       WHERE posts.grp = ? ORDER BY comments.made
     `).bind(grp),
   ]);
   return json({
     posts: posts.results.map(post => ({
-      ...post, liked: post.liked === 1, comments: comments.results.filter(comment => comment.post === post.id),
+      ...open(post), liked: post.liked === 1, comments: comments.results.filter(comment => comment.post === post.id),
     })),
   });
 }
 
 export async function savePost(request, env, user, grp, id) {
   await requireMember(env, user, grp);
-  const body = text((await readBody(request)).body, 2000);
+  const values = await content(request, env, user, 2000);
   const at = now();
-  const result = await env.DB.prepare(`
-    INSERT INTO posts (id, grp, user, body, made, at) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET body = excluded.body, at = excluded.at WHERE posts.user = excluded.user AND posts.grp = excluded.grp
-  `).bind(uuid(id), grp, user.id, body, at, at).run();
+  const [result] = await env.DB.batch([env.DB.prepare(`
+    INSERT INTO posts (id, grp, user, body, photos, places, made, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET body = excluded.body, photos = excluded.photos, places = excluded.places, at = excluded.at WHERE posts.user = excluded.user AND posts.grp = excluded.grp
+  `).bind(uuid(id), grp, user.id, ...values, at, at), sweep(env, user.id)]);
   return changed(result, '내가 쓴 글만 고칠 수 있어요');
 }
 
 export async function deletePost(request, env, user, grp, id) {
   await requireMember(env, user, grp);
-  return changed(await env.DB.prepare('DELETE FROM posts WHERE id = ? AND grp = ? AND user = ?').bind(id, grp, user.id).run(), '내가 쓴 글만 지울 수 있어요');
+  const [result] = await env.DB.batch([env.DB.prepare('DELETE FROM posts WHERE id = ? AND grp = ? AND user = ?').bind(id, grp, user.id), sweep(env, user.id)]);
+  return changed(result, '내가 쓴 글만 지울 수 있어요');
 }
 
 const requirePost = async (env, user, grp, id) => {

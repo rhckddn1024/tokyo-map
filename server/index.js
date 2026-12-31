@@ -3,6 +3,7 @@ import { addEvent, editEvent, listPlan } from './events.js';
 import { addGroup, deleteMe, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
 import { addComment, deleteComment, deleteNote, deletePost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
+import { getPhoto, savePhoto } from './photos.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
 
 const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover };
@@ -33,6 +34,8 @@ const ROUTES = Object.entries({
   'GET /api/notes': listNotes,
   'PUT /api/notes/*': saveNote,
   'DELETE /api/notes/*': deleteNote,
+  'PUT /api/photos/*': savePhoto,
+  'GET /api/photos/*': getPhoto,
   'GET /api/visits': listVisits,
   'DELETE /api/visits': deleteVisits,
   'PUT /api/visits/*': saveVisit,

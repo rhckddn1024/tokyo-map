@@ -1,0 +1,72 @@
+import { Fail, UUID, coordinate, empty, invalid, placeId, uuid } from './http.js';
+
+const MAX_BYTES = 900_000;
+const MAX_PHOTOS = 300;
+const KEEP = 36e5;
+
+const typeOf = bytes => {
+  const starts = (...head) => head.every((byte, i) => bytes[i] === byte);
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+  throw invalid('사진 파일이 아니에요');
+};
+
+// 프로필, 메모, 글 어디에도 쓰지 않는 사진을 지웁니다. 지금 쓰는 중인 글의 사진일 수 있어서 한 시간은 남겨 둡니다.
+export const sweep = (env, user) => env.DB.prepare(`
+  DELETE FROM photos WHERE user = ?1 AND at < ?2
+    AND id NOT IN (SELECT photo FROM users WHERE id = ?1 AND photo IS NOT NULL)
+    AND id NOT IN (SELECT value FROM notes, json_each(notes.photos) WHERE notes.user = ?1)
+    AND id NOT IN (SELECT value FROM posts, json_each(posts.photos) WHERE posts.user = ?1)
+`).bind(user, new Date(Date.now() - KEEP).toISOString());
+
+export async function savePhoto(request, env, user, id) {
+  uuid(id);
+  if (Number(request.headers.get('content-length')) > MAX_BYTES) throw invalid('사진이 너무 커요');
+  const data = await request.arrayBuffer();
+  if (data.byteLength > MAX_BYTES) throw invalid('사진이 너무 커요');
+  const type = typeOf(new Uint8Array(data));
+  await sweep(env, user.id).run();
+  const { meta } = await env.DB.prepare(`
+    INSERT INTO photos (id, user, type, data, at) SELECT ?1, ?2, ?3, ?4, ?5
+    WHERE (SELECT COUNT(*) FROM photos WHERE user = ?2) < ${MAX_PHOTOS} ON CONFLICT (id) DO NOTHING
+  `).bind(id, user.id, type, data, new Date().toISOString()).run();
+  if (!meta.changes && !(await env.DB.prepare('SELECT 1 FROM photos WHERE id = ? AND user = ?').bind(id, user.id).first())) {
+    throw invalid(`사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요. 필요 없는 사진을 지워 주세요`);
+  }
+  return empty();
+}
+
+// 내 사진, 같은 그룹 사람의 프로필 사진, 내가 있는 그룹 글의 사진만 볼 수 있습니다.
+export async function getPhoto(request, env, user, id) {
+  const photo = await env.DB.prepare(`
+    SELECT type, data FROM photos WHERE id = ?1 AND (user = ?2
+      OR EXISTS (SELECT 1 FROM users JOIN members a ON a.user = users.id JOIN members b ON b.grp = a.grp WHERE users.photo = ?1 AND users.id = photos.user AND b.user = ?2)
+      OR EXISTS (SELECT 1 FROM members JOIN posts ON posts.grp = members.grp, json_each(posts.photos) WHERE members.user = ?2 AND json_each.value = ?1))
+  `).bind(id, user.id).first();
+  if (!photo) throw new Fail(404, 'missing', '사진을 찾지 못했어요');
+  return new Response(new Uint8Array(photo.data), {
+    headers: { 'content-type': photo.type, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' },
+  });
+}
+
+export async function checkPhotos(env, user, value, max) {
+  const ids = value ?? [];
+  if (!Array.isArray(ids) || ids.length > max || !ids.every(id => typeof id === 'string' && UUID.test(id))) throw invalid(`사진은 ${max}장까지 붙일 수 있어요`);
+  if (!ids.length) return '[]';
+  const list = JSON.stringify([...new Set(ids)]);
+  const { count } = await env.DB.prepare('SELECT COUNT(*) AS count FROM photos WHERE user = ? AND id IN (SELECT value FROM json_each(?))').bind(user.id, list).first();
+  if (count !== new Set(ids).size) throw invalid('사진을 다시 골라 주세요');
+  return list;
+}
+
+export function checkPlaces(value) {
+  const places = value ?? [];
+  if (!Array.isArray(places) || places.length > 10) throw invalid('장소는 10곳까지 붙일 수 있어요');
+  return JSON.stringify(places.map(place => {
+    if (place?.id !== undefined) return { id: placeId(place.id) };
+    const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';
+    const [lat, lng] = [coordinate(place?.lat, 90), coordinate(place?.lng, 180)];
+    if (!name || lat === null || lng === null) throw invalid('장소를 다시 골라 주세요');
+    return { name, lat, lng };
+  }));
+}

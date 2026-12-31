@@ -21,7 +21,7 @@ python3 -m http.server 8000 -d app
 | server, migrations | 서버와 DB |
 | app/sw.js, app/manifest.webmanifest | PWA 설정 |
 | app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
-| app/base.json, app/buildings.json | 지도 바탕(도로, 건물). 숙소 주변만 들어 있습니다 |
+| app/base.json, app/bld | 지도 바탕(도로, 건물). 신주쿠부터 나카메구로까지 들어 있습니다. `tools/basemap.py`로 만듭니다 |
 | app/img | 장소 사진 |
 | data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |
 | data/photos.json | 장소별 사진 목록 |

@@ -25,8 +25,48 @@ async function call(method, path, body) {
   return data;
 }
 
-export const login = (code, who) => call('POST', 'login', { code, who });
+// 비밀번호는 기기 밖으로 보내지 않고, 60만 번 돌린 값만 보냅니다.
+async function keyOf(login, password) {
+  const text = value => new TextEncoder().encode(value);
+  const base = await crypto.subtle.importKey('raw', text(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = text(`tokyo-map:${login.trim().toLowerCase()}`);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600_000 }, base, 256);
+  return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export const signup = async ({ login, password, name, color }) => call('POST', 'signup', { login, name, color, key: await keyOf(login, password) });
+export const login = async (id, password) => call('POST', 'login', { login: id, key: await keyOf(id, password) });
+export const recover = async (id, code, password) => call('POST', 'recover', { login: id, code, key: await keyOf(id, password) });
 export const logout = () => call('POST', 'logout');
-export const getPlan = rev => call('GET', rev === undefined ? 'plan' : `plan?rev=${rev}`);
-export const addEvent = event => call('POST', 'events', event);
-export const editEvent = (id, changes) => call('PATCH', `events/${id}`, changes);
+export const getMe = () => call('GET', 'me');
+export const editMe = changes => call('PATCH', 'me', changes);
+export const deleteMe = () => call('DELETE', 'me');
+export const editFavs = changes => call('PATCH', 'favs', changes);
+
+export const addGroup = name => call('POST', 'groups', { name });
+export const joinGroup = code => call('POST', 'join', { code });
+export const editGroup = (group, changes) => call('PATCH', `groups/${group}`, changes);
+export const editShare = (group, share) => call('PATCH', `groups/${group}/share`, { share });
+export const removeMember = (group, user) => call('DELETE', `groups/${group}/members/${user}`);
+export const groupFavs = group => call('GET', `groups/${group}/favs`);
+export const groupVisits = (group, date) => call('GET', `groups/${group}/visits?date=${date}`);
+
+export const getPlan = (group, rev) => call('GET', `groups/${group}/plan${rev === undefined ? '' : `?rev=${rev}`}`);
+export const addEvent = (group, event) => call('POST', `groups/${group}/events`, event);
+export const editEvent = (group, id, changes) => call('PATCH', `groups/${group}/events/${id}`, changes);
+
+export const getNotes = () => call('GET', 'notes');
+export const saveNote = (id, body) => call('PUT', `notes/${id}`, { body });
+export const deleteNote = id => call('DELETE', `notes/${id}`);
+export const getPosts = group => call('GET', `groups/${group}/posts`);
+export const savePost = (group, id, body) => call('PUT', `groups/${group}/posts/${id}`, { body });
+export const deletePost = (group, id) => call('DELETE', `groups/${group}/posts/${id}`);
+export const likePost = (group, id, on) => call('PUT', `groups/${group}/posts/${id}/like`, { on });
+export const addComment = (group, post, id, body) => call('POST', `groups/${group}/posts/${post}/comments`, { id, body });
+export const deleteComment = (group, post, id) => call('DELETE', `groups/${group}/posts/${post}/comments/${id}`);
+
+export const myVisits = date => call('GET', `visits?date=${date}`);
+export const saveVisit = (id, visit) => call('PUT', `visits/${id}`, visit);
+export const editVisit = (id, changes) => call('PATCH', `visits/${id}`, changes);
+export const deleteVisit = id => call('DELETE', `visits/${id}`);
+export const deleteVisits = () => call('DELETE', 'visits');

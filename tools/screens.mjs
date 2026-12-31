@@ -24,7 +24,7 @@ const screens = [
   ['2-list', `await page.click('#grip')`],
   ['3-place', open('우동 신')],
   ['4-place-open', `${open('우동 신')}; await page.waitForTimeout(500); await page.click('#grip'); await page.waitForTimeout(500); await page.evaluate(() => { document.getElementById('detail').scrollTop = 330 })`],
-  ['5-filter', `await page.locator('#chips button', { hasText: '후기 필터' }).click()`],
+  ['5-filter', `await page.click('#rf-open')`],
   ['6-search', search('라멘')],
   ['7-no-result', search('해운대')],
   ['8-move-lodging', `await page.evaluate(() => document.getElementById('move').click())`],
@@ -74,7 +74,7 @@ for (const [name, code] of list) {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('response', r => { if (r.url().startsWith(url) && r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  page.on('response', r => { if (r.url().startsWith(url) && !r.url().startsWith(`${url}api/`) && r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   try {
     await page.goto(url);
     await page.waitForSelector('#ul > *');

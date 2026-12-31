@@ -7,7 +7,7 @@
   "observability": { "enabled": true },
   "assets": { "directory": "./app", "run_worker_first": ["/api/*"] },
   "d1_databases": [
-    { "binding": "DB", "database_name": "tokyo-map", "database_id": "6523f924-376a-4fda-87d2-cc52c6a8bafe", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "tokyo-map", "database_id": "540c089c-5631-40ee-a0b4-40ca54b469a9", "migrations_dir": "migrations" }
   ],
   "ratelimits": [
     { "name": "LOGIN_LIMIT", "namespace_id": "2701", "simple": { "limit": 5, "period": 60 } }

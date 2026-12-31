@@ -1,6 +1,6 @@
 # 숙소 주변 지도
 
-도쿄 숙소 주변의 맛집과 놀거리를 모은 지도 앱입니다. 빌드 도구 없이 HTML 파일 하나로 돌아가고, 아이폰 홈 화면에 추가할 수 있습니다.
+도쿄 숙소 주변의 맛집과 놀거리를 모은 지도 앱입니다. 그룹을 만들어 찜, 일정, 메모, 갔던 곳을 같이 볼 수 있습니다. 빌드 도구 없이 돌아가고, 아이폰 홈 화면에 추가할 수 있습니다.
 
 인스타그램 사진과 후기 요약이 들어 있으니 저장소와 배포 주소를 외부에 공개하지 마세요.
 
@@ -16,14 +16,16 @@ python3 -m http.server 8000 -d app
 
 | 위치 | 내용 |
 | --- | --- |
-| app/index.html | 화면과 기능 전부 |
+| app/index.html | 지도 화면 |
+| app/*.js, app/*.css | 캘린더, 메모, 그룹 화면 |
+| server, migrations | 서버와 DB |
 | app/sw.js, app/manifest.webmanifest | PWA 설정 |
 | app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
 | app/base.json, app/buildings.json | 지도 바탕(도로, 건물). 숙소 주변만 들어 있습니다 |
 | app/img | 장소 사진 |
 | data/places-source.json | 장소 원본. 장소를 고칠 때는 이 파일을 고칩니다 |
 | data/photos.json | 장소별 사진 목록 |
-| docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 (확정) |
+| docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.
@@ -32,13 +34,13 @@ python3 -m http.server 8000 -d app
 
 피그마 원본: [숙소 주변 지도 앱 (복사)](https://www.figma.com/design/xRH4NoRugmJlcn9BEtzzSq)
 
-- "현재 화면"은 지금 앱 화면이고, "캘린더 시안"은 새로 만들 화면입니다. 시안은 사람이 확정한 뒤에 코드로 옮깁니다.
+- 2026년 12월의 화면입니다. 지금 화면은 코드가 기준이고, 디자인 규칙은 docs/architecture.md에 있습니다.
 - 이전 파일(fXySfcf2WLyQcJ1Jab03UL)은 더 쓰지 않습니다.
 - 무료 팀에 있는 파일이라 AI가 피그마를 읽는 횟수에 제한이 있습니다. 필요한 화면의 링크만 주고, 횟수를 다 쓰면 화면 캡처를 줍니다.
 
 ## 미리보기
 
-`python3 tools/preview/build.py`를 실행하면 `tools/preview/out`에 클로드 지도 링크용 파일이 만들어집니다. 원본은 항상 `app/`이고, 미리보기 파일은 직접 고치지 않습니다. 미리보기의 캘린더는 서버 대신 브라우저에 저장하므로 가족과 공유되지 않습니다. PC에서는 창 크기와 상관없이 폰 크기(390×844)로 나오고, 창이 더 작으면 비율 그대로 줄어듭니다.
+`python3 tools/preview/build.py`를 실행하면 `tools/preview/out`에 클로드 지도 링크용 파일이 만들어집니다. 원본은 항상 `app/`이고, 미리보기 파일은 직접 고치지 않습니다. 미리보기의 그룹, 메모, 캘린더는 예시 자료이고 서버 대신 브라우저에 저장하므로 다른 사람과 공유되지 않습니다. PC에서는 창 크기와 상관없이 폰 크기(390×844)로 나오고, 창이 더 작으면 비율 그대로 줄어듭니다.
 
 ## 작업하는 순서
 

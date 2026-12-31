@@ -1,0 +1,330 @@
+import * as api from './api.js';
+import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, pageHead, signedOut } from './me.js';
+import * as track from './track.js';
+import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
+
+const root = document.getElementById('group');
+const POLL = 60_000;
+const HOME = 120;
+let tab = 'visits';
+let only = null;
+let day = today();
+let visits = null;
+let favs = null;
+let loadedFor = '';
+let problem = '';
+
+const route = () => ({ open: /^#group(\/|$)/.test(location.hash), page: location.hash.split('/')[1] ?? '' });
+const places = () => window.app?.all() ?? [];
+
+function handle(error) {
+  if (error.status === 401) signedOut();
+  problem = error.status === 401 ? '' : error.message;
+  draw();
+}
+
+// 좌표만 있는 기록은 지도에 있는 가장 가까운 장소 이름을 붙입니다. 이름은 화면에서만 붙이고 저장하지 않습니다.
+function nearest(spot, limit = 60) {
+  let best = null;
+  let far = limit;
+  for (const place of places()) {
+    const away = track.meters(spot, { lat: place.g[0], lng: place.g[1] });
+    if (away < far) [best, far] = [place, away];
+  }
+  return best;
+}
+
+function nameOf(visit) {
+  const place = visit.place && window.app?.place(visit.place);
+  if (place) return { text: visit.name || place.k, place };
+  if (visit.name) return { text: visit.name };
+  const home = window.app?.home();
+  if (home && track.meters(visit, { lat: home[0], lng: home[1] }) < HOME) return { text: '숙소 부근', home: true };
+  const near = nearest(visit);
+  if (near) return { text: `${near.k} 근처`, place: near };
+  return { text: '지도에 없는 곳' };
+}
+
+const stayText = visit => {
+  const min = Math.round((new Date(visit.end) - new Date(visit.start)) / 6e4);
+  return min >= 5 ? minutesText(min) : '';
+};
+
+/* 갔던 곳 */
+function openStop(visit, mine) {
+  const { text, place } = nameOf(visit);
+  const dialog = openSheet();
+  const alert = alertLine();
+  const where = place ? null : visit.lat !== null && link('btn wide', `https://www.google.com/maps/search/?api=1&query=${visit.lat},${visit.lng}`, '구글 지도에서 보기');
+  if (where) Object.assign(where, { target: '_blank', rel: 'noopener' });
+  const name = mine && input({ value: visit.name, maxLength: 40, placeholder: text });
+  fill(dialog, text, () => dialog.close(),
+    el('p', 'sub', `${dateText(visit.date)} ${clock(visit.start)}${stayText(visit) ? `부터 ${stayText(visit)}` : ''}`),
+    mine && field('이름 바꾸기', name),
+    mine && toggle('나만 보기', '그룹에 공개해도 이 장소는 보이지 않아요.', visit.hide, async on => {
+      await api.editVisit(visit.id, { hide: on });
+      visit.hide = on;
+      draw();
+    }),
+    alert, place && button('btn wide', '지도에서 보기', () => { dialog.close(); window.app.openPlace(place.id); }), where,
+    mine && el('div', 'actions', button('btn danger', '삭제', async () => {
+      if (!await run(dialog, alert, () => api.deleteVisit(visit.id))) return;
+      dialog.close();
+      load();
+    }), button('btn key', '저장', async () => {
+      if (name.value.trim() !== visit.name && !await run(dialog, alert, () => api.editVisit(visit.id, { name: name.value }))) return;
+      dialog.close();
+      load();
+    })));
+}
+
+function drawLine(member) {
+  const mine = member.id === me.user.id;
+  const list = (visits ?? []).filter(visit => visit.user === member.id);
+  const state = mine ? (member.share ? '공개 중' : '나만 보는 중') : member.share ? '' : '비공개';
+  const block = el('section', 'line', el('h2', '', face(member), el('span', '', member.name), state && el('small', '', state)));
+  block.style.setProperty('--line-color', `var(--line-${member.color})`);
+  if (list.length) {
+    block.append(el('ol', '', ...list.map(visit => {
+      const { text, home } = nameOf(visit);
+      const stop = button('stop', '', () => openStop(visit, mine));
+      stop.append(el('time', '', clock(visit.start)), el('i', home ? 'home' : ''), el('span', '', el('b', '', text), stayText(visit) && el('small', '', stayText(visit))));
+      if (visit.hide) stop.append(icon('lock'));
+      return el('li', '', stop);
+    })));
+  } else block.append(el('p', 'sub', !mine && !member.share ? '갔던 곳을 공개하지 않았어요.' : '이날 기록이 없어요.'));
+  return block;
+}
+
+function drawVisits() {
+  const members = [...group().members].sort((a, b) => (b.id === me.user.id) - (a.id === me.user.id)).filter(member => !only || member.id === only);
+  const next = iconButton('next', '다음 날', () => setDay(shift(day, 1)));
+  next.disabled = day >= today();
+  const date = Object.assign(el('input'), { type: 'date', value: day, max: today() });
+  date.setAttribute('aria-label', '날짜 고르기');
+  date.addEventListener('change', () => date.value && setDay(date.value));
+  const bar = el('div', 'daybar', iconButton('back', '전날', () => setDay(shift(day, -1))),
+    el('label', '', el('b', '', day === today() ? `오늘, ${dateText(day)}` : dateText(day)), date), next);
+  const start = !track.isOn() && !only && el('div', 'hint-box',
+    el('p', '', el('b', '', '갔던 곳을 자동으로 기록해 보세요'), '한곳에 20분 넘게 있으면 기록돼요. 처음에는 나만 볼 수 있어요.'),
+    button('btn key', '기록 켜기', turnOn));
+  return [bar, start, visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), button('btn wide add', '갔던 곳 직접 추가', openAdd)];
+}
+
+function setDay(date) {
+  day = date;
+  visits = null;
+  draw();
+  load();
+}
+
+async function turnOn() {
+  try {
+    await track.setOn(true);
+    showToast(track.canRunHidden() ? '화면을 꺼도 기록해요' : '앱을 켜 둔 동안 기록해요', link('', '#group/me', '설정'));
+  } catch (error) { showToast(error.message); }
+  draw();
+}
+
+function openAdd() {
+  const dialog = openSheet();
+  const alert = alertLine();
+  const query = input({ type: 'search', placeholder: '장소 이름 검색' });
+  query.setAttribute('aria-label', '장소 이름');
+  const list = el('ul', 'picks');
+  const time = input({ type: 'time', value: day === today() ? clock(Date.now()) : '12:00', required: true });
+  let picked = null;
+  let here = null;
+  const show = () => {
+    const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let found = words.length ? places().filter(place => words.every(word => place.t.includes(word))) : here ? [...places()] : [];
+    if (here) found.sort((a, b) => track.meters(here, { lat: a.g[0], lng: a.g[1] }) - track.meters(here, { lat: b.g[0], lng: b.g[1] }));
+    found = found.slice(0, 6);
+    const free = query.value.trim();
+    list.replaceChildren(...found.map(place => row({ place: place.id }, place.k, place.w)), ...(free ? [row({ name: free.slice(0, 40) }, `"${free}" 그대로 쓰기`, '지도에 없는 곳이에요')] : []));
+  };
+  const row = (value, title, text) => {
+    const node = button('pick', '', () => {
+      picked = value;
+      for (const other of list.querySelectorAll('.pick')) other.setAttribute('aria-pressed', other === node);
+    });
+    node.setAttribute('aria-pressed', 'false');
+    node.append(el('b', '', title), el('small', '', text));
+    return el('li', '', node);
+  };
+  query.addEventListener('input', () => { picked = null; show(); });
+  const near = button('btn', '내 위치에서 찾기', async () => {
+    if (await run(dialog, alert, async () => { here = await track.locate(); })) show();
+  });
+  fill(dialog, `${dateText(day)}에 갔던 곳`, () => dialog.close(), el('div', 'find-row', query, near), list, field('도착한 시각', time), alert,
+    button('btn key wide', '추가', async () => {
+      if (!picked) { alert.textContent = '장소를 골라 주세요'; return; }
+      const start = `${day}T${time.value}:00+09:00`;
+      if (await run(dialog, alert, () => api.saveVisit(crypto.randomUUID(), { start, end: start, ...picked, ...(here && !query.value ? here : {}) }))) {
+        dialog.close();
+        load();
+      }
+    }));
+}
+
+/* 찜 */
+function drawFavs() {
+  if (!favs || !window.app) return [loading()];
+  const by = new Map();
+  for (const { user, place } of favs) if (!only || user === only) by.set(place, [...(by.get(place) ?? []), user]);
+  const rows = [...by].map(([id, users]) => ({ place: window.app.place(id), users })).filter(row => row.place).sort((a, b) => b.users.length - a.users.length);
+  if (!rows.length) {
+    return [el('div', 'blank', el('h2', '', '아직 찜한 곳이 없어요'), el('p', 'sub', '지도에서 하트를 누르면 여기에 모여요.'), link('btn', '#', '지도 보기'))];
+  }
+  const all = group().members;
+  return [el('ul', 'favs', ...rows.map(({ place, users }) => {
+    const node = button('', '', () => window.app.openPlace(place.id));
+    const faces = el('span', 'faces', ...users.map(id => all.find(member => member.id === id)).filter(Boolean).slice(0, 5).map(member => face(member, 'small')));
+    node.append(el('span', '', el('b', '', place.k), el('small', '', place.w)), faces);
+    node.setAttribute('aria-label', `${place.k}, ${users.map(id => all.find(member => member.id === id)?.name).filter(Boolean).join(', ')} 찜`);
+    return el('li', '', node);
+  }))];
+}
+
+/* 그룹 설정 */
+const codeText = code => `${code.slice(0, 4)}-${code.slice(4)}`;
+
+function openInvite() {
+  const item = group();
+  const dialog = openSheet();
+  const text = `${item.name} 그룹 초대 코드: ${codeText(item.code)}\n${location.origin}${location.pathname}#group`;
+  const share = button('btn key wide', '보내기', async () => {
+    if (navigator.share) return navigator.share({ text }).catch(() => {});
+    await navigator.clipboard.writeText(text).then(() => { share.textContent = '복사했어요'; }, () => { share.textContent = '코드를 길게 눌러 복사하세요'; });
+  });
+  fill(dialog, '초대하기', () => dialog.close(), el('p', 'sub', '가입한 다음 이 코드를 넣으면 들어올 수 있어요.'), el('p', 'code', codeText(item.code)), share);
+}
+
+function openGroupSettings() {
+  const item = group();
+  const owner = item.owner === me.user.id;
+  const dialog = openSheet();
+  const alert = alertLine();
+  const name = input({ value: item.name, maxLength: 20 });
+  const act = async task => { if (await run(dialog, alert, task)) { dialog.close(); await loadMe(); } };
+  fill(dialog, '그룹 설정', () => dialog.close(),
+    owner ? el('div', 'find-row', name, button('btn', '저장', () => act(() => api.editGroup(item.id, { name: name.value })))) : null,
+    el('ul', 'people', ...item.members.map(member => el('li', '', face(member), el('b', '', member.name), member.id === item.owner && el('small', '', '만든 사람'),
+      owner && member.id !== me.user.id && button('text danger', '내보내기', () => ask(`${member.name} 님을 내보낼까요?`, '초대 코드를 알면 다시 들어올 수 있으니 코드도 바꿔 주세요.', '내보내기', async () => {
+        await api.removeMember(item.id, member.id);
+        await loadMe();
+      }))))),
+    alert,
+    owner && button('btn wide', '초대 코드 바꾸기', () => act(() => api.editGroup(item.id, { newCode: true }))),
+    el('div', 'actions', button('btn', '새 그룹', () => openGroupForm('make')), button('btn', '코드로 들어가기', () => openGroupForm('join'))),
+    button('text danger center', '그룹 나가기', () => ask(`${item.name}에서 나갈까요?`, item.members.length > 1 ? '내가 올린 글과 일정은 그룹에 남아요.' : '마지막 사람이라 일정과 글이 모두 지워져요.', '나가기', async () => {
+      await api.removeMember(item.id, me.user.id);
+      await loadMe();
+    })));
+}
+
+/* 프로필과 설정 */
+function drawProfile() {
+  const alert = alertLine();
+  const name = input({ name: 'name', value: me.user.name, maxLength: 12, required: true });
+  const save = el('button', 'btn key', '저장');
+  save.type = 'submit';
+  const form = el('form', 'stack', field('이름', name), colorPicker(me.user.color), alert, save);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (await run(form, alert, () => api.editMe({ name: name.value, color: Number(new FormData(form).get('color')) }))) {
+      await loadMe();
+      showToast('프로필을 바꿨어요');
+    }
+  });
+  return [
+    el('header', 'head sub-head', iconButton('back', '그룹으로', () => { location.hash = '#group'; }), el('h1', '', '내 설정')),
+    el('div', 'profile', face(me.user, 'big'), el('div', '', el('b', '', me.user.name), el('small', '', me.user.login))),
+    form,
+    el('h2', 'part', '갔던 곳'),
+    toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),
+    ...me.groups.map(item => toggle(`${item.name}에 공개`, '이 그룹 사람들이 내가 갔던 곳과 머문 시간을 볼 수 있어요.', item.members.find(member => member.id === me.user.id).share, async on => {
+      await api.editShare(item.id, on);
+      await loadMe();
+    })),
+    button('text danger', '갔던 곳 모두 지우기', () => ask('갔던 곳을 모두 지울까요?', '모든 날짜의 기록이 지워지고 되돌릴 수 없어요.', '모두 지우기', async () => {
+      await api.deleteVisits();
+      visits = null;
+    })),
+    el('h2', 'part', '계정'),
+    button('text', '로그아웃', () => leave().catch(error => showToast(error.message))),
+    button('text danger', '계정 삭제', () => ask('계정을 삭제할까요?', '메모, 찜, 갔던 곳, 올린 글이 모두 지워지고 되돌릴 수 없어요.', '계정 삭제', async () => {
+      await api.deleteMe();
+      signedOut();
+      location.hash = '#group';
+      draw();
+    })),
+  ];
+}
+
+const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));
+
+function draw() {
+  const { open, page } = route();
+  if (!open) return;
+  const need = page === 'me' ? null : { title: '그룹', text: '그룹을 만들면 서로의 찜과 갔던 곳, 일정을 같이 볼 수 있어요.' };
+  const blocked = gate('서로의 찜과 갔던 곳을 보려면 로그인해 주세요.', need);
+  if (blocked) return root.replaceChildren(...blocked);
+  if (page === 'me') return root.replaceChildren(...drawProfile());
+  const item = group();
+  if (only && !item.members.some(member => member.id === only)) only = null;
+  const members = el('div', 'members', ...item.members.map(member => {
+    const node = button('', '', () => { only = only === member.id ? null : member.id; draw(); });
+    node.append(face(member, 'big'), el('span', '', member.name));
+    node.setAttribute('aria-pressed', only === member.id);
+    return node;
+  }), el('button', 'invite', el('span', 'face big', icon('plus')), el('span', '', '초대')));
+  members.lastChild.type = 'button';
+  members.lastChild.addEventListener('click', openInvite);
+  if (only) members.classList.add('some');
+  const top = root.scrollTop;
+  root.replaceChildren(
+    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), members,
+    segment('볼 내용', [['visits', '갔던 곳'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
+    problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : drawFavs()).filter(Boolean));
+  root.scrollTop = top;
+}
+
+async function load() {
+  const { open, page } = route();
+  const item = group();
+  if (!open || page === 'me' || !item || me.state !== 'in' || document.hidden) return;
+  const want = `${item.id} ${day}`;
+  try {
+    await checkGroups();
+    if (tab === 'visits') {
+      const next = (await api.groupVisits(item.id, day)).visits;
+      if (want !== `${group()?.id} ${day}`) return;
+      visits = next;
+    } else favs = (await api.groupFavs(item.id)).favs;
+    loadedFor = item.id;
+    problem = '';
+    draw();
+  } catch (error) { handle(error); }
+}
+
+export function start() {
+  onMe(() => {
+    if (loadedFor !== group()?.id) visits = favs = null;
+    track.setUser(me.state === 'in' ? me.user.id : me.state === 'out' ? null : undefined);
+    draw();
+    load();
+  });
+  addEventListener('hashchange', () => {
+    if (!route().open) return;
+    draw();
+    root.scrollTop = 0;
+    if (me.state === 'loading' || me.state === 'off') loadMe();
+    load();
+  });
+  document.addEventListener('app-ready', draw);
+  document.addEventListener('visits-change', load);
+  document.addEventListener('visibilitychange', load);
+  setInterval(load, POLL);
+  draw();
+}

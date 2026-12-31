@@ -1,86 +1,28 @@
-import { addEvent, editEvent, getPlan, login, logout } from './api.js';
+import { addEvent, editEvent, getPlan } from './api.js';
+import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
+import { alertLine, button, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, setBusy, shift, showToast, today, utc } from './ui.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
 const GRID_START = '2027-01-03';
 const WEEK = '일월화수목금토';
-const NAMES = { dad: '아빠', mom: '엄마', first: '첫째', second: '둘째', third: '셋째' };
-const KINDS = { food: '맛집', cafe: '카페·빵집', bath: '온천·사우나', see: '볼거리', play: '놀거리', shop: '쇼핑' };
+const KINDS = { food: '맛집', cafe: '카페·빵집', bath: '온천·사우나', see: '볼거리', play: '놀거리', shop: '쇼핑', daily: '편의점·마트·약국' };
 const LENGTHS = [30, 60, 90, 120, 180];
 const FIELDS = ['title', 'date', 'start', 'min', 'memo'];
 const POLL = 20_000;
-const TOAST = 6_000;
 const HOLD = 500;
 
 const root = document.getElementById('plan');
 let plan = null;
-let needLogin = false;
+let planOf = null;
 let problem = '';
 let removed = null;
-let sheet = null;
-let toast = null;
 let lastDay = FIRST_DAY;
 let waiting = null;
 let opened = null;
 let turn = 0;
 
-function el(tag, className, ...children) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.append(...children);
-  return node;
-}
-
-function button(className, text, onClick) {
-  const node = el('button', className, text);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-}
-
-function link(className, href, ...children) {
-  const node = el('a', className, ...children);
-  node.href = href;
-  return node;
-}
-
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ic');
-  svg.setAttribute('aria-hidden', 'true');
-  if (name === 'back') {
-    svg.setAttribute('viewBox', '0 0 24 24');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d', 'M15 5l-7 7 7 7');
-    svg.append(path);
-  } else {
-    const use = document.createElementNS(svg.namespaceURI, 'use');
-    use.setAttribute('href', `#i-${name}`);
-    svg.append(use);
-  }
-  return svg;
-}
-
-// 기기의 시간대와 상관없이 날짜가 밀리지 않도록 UTC로만 계산합니다.
-const utc = date => new Date(`${date}T00:00:00Z`);
 const inTrip = date => date >= FIRST_DAY && date <= LAST_DAY;
-
-function shift(date, days) {
-  const next = utc(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next.toISOString().slice(0, 10);
-}
-
-function dateText(date) {
-  const day = utc(date);
-  return `${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일 (${WEEK[day.getUTCDay()]})`;
-}
-
-function minutesText(min) {
-  const hours = Math.floor(min / 60);
-  const rest = min % 60;
-  return [hours && `${hours}시간`, rest && `${rest}분`].filter(Boolean).join(' ');
-}
 
 const eventsOn = date => plan.events
   .filter(event => !event.gone && event.date === date)
@@ -93,74 +35,7 @@ function openDay() {
   return date && inTrip(date) ? date : null;
 }
 
-function drawLogin() {
-  const code = el('input', 'plan-input');
-  Object.assign(code, { id: 'plan-code', type: 'password', name: 'code', required: true, autocomplete: 'current-password' });
-  const label = el('label', 'plan-label', '가족 코드');
-  label.htmlFor = code.id;
-
-  const people = el('fieldset', 'plan-people', el('legend', 'plan-label', '누구예요?'));
-  for (const [who, name] of Object.entries(NAMES)) {
-    const radio = el('input');
-    Object.assign(radio, { type: 'radio', name: 'who', value: who, required: true });
-    people.append(el('label', '', radio, el('span', '', name)));
-  }
-
-  const alert = alertLine();
-  const submit = el('button', 'btn key plan-wide', '들어가기');
-  submit.type = 'submit';
-
-  const form = el('form', 'plan-login',
-    el('div', '', el('h1', 'plan-hello', '우리 가족 캘린더'), el('p', 'plan-sub', '한 번만 들어오면 다음부터는 바로 열려요.')),
-    el('div', '', label, code), people, alert, submit);
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    submit.disabled = true;
-    alert.textContent = '';
-    try {
-      await login(code.value, new FormData(form).get('who'));
-      needLogin = false;
-      draw();
-      await load();
-      if (waiting && !needLogin) resume();
-    } catch (error) {
-      alert.textContent = error.message;
-      submit.disabled = false;
-    }
-  });
-  return [form];
-}
-
-async function leave() {
-  if (!confirm(`${NAMES[plan.who]}로 들어와 있어요. 로그아웃할까요?`)) return;
-  try {
-    await logout();
-  } catch (error) {
-    if (error.status !== 401) {
-      problem = error.message;
-      draw();
-      return;
-    }
-  }
-  askLogin();
-}
-
-function askLogin() {
-  turn++;
-  plan = null;
-  needLogin = true;
-  problem = '';
-  removed = null;
-  sheet?.close();
-  draw();
-}
-
 function drawCalendar() {
-  const me = button('plan-me', NAMES[plan.who], leave);
-  me.setAttribute('aria-label', `${NAMES[plan.who]}, 로그아웃`);
-  const head = el('header', 'plan-head',
-    el('div', 'plan-title', el('h1', '', '캘린더'), el('p', 'plan-sub', '1월 7일~2월 6일')), me);
-
   const week = el('div', 'plan-week');
   week.setAttribute('aria-hidden', 'true');
   week.append(...[...WEEK].map(day => el('span', '', day)));
@@ -176,13 +51,18 @@ function drawCalendar() {
       grid.append(cell);
       continue;
     }
-    const count = eventsOn(date).length;
-    const cell = link('', `#plan/${date}`, number);
-    cell.setAttribute('aria-label', `${dateText(date)}, ${count ? `일정 ${count}개` : '일정 없음'}`);
-    if (count) cell.append(el('span', 'plan-count', `${count}개`));
+    const events = eventsOn(date);
+    const cell = link(date === today() ? 'now' : '', `#plan/${date}`, number);
+    cell.setAttribute('aria-label', `${dateText(date)}, ${events.length ? `일정 ${events.length}개` : '일정 없음'}`);
+    const shown = events.length > 3 ? events.slice(0, 2) : events;
+    for (const event of shown) {
+      const mark = el('span', `plan-chip ${(event.place && window.app.place(event.place)?.c) || ''}`, event.title);
+      cell.append(mark);
+    }
+    if (events.length > shown.length) cell.append(el('span', 'plan-more', `+${events.length - shown.length}`));
     grid.append(cell);
   }
-  return [head, week, grid];
+  return [pageHead('캘린더', groupSwitch()), week, grid];
 }
 
 function onHold(node, action) {
@@ -192,7 +72,7 @@ function onHold(node, action) {
   const cancel = () => clearTimeout(timer);
   const run = () => {
     cancel();
-    if (sheet || !node.isConnected) return;
+    if (currentSheet() || !node.isConnected) return;
     held = true;
     action();
   };
@@ -243,42 +123,59 @@ function drawNote(event) {
   return note;
 }
 
-function drawEvent(event) {
+const endOf = event => {
+  const [hour, min] = event.start.split(':').map(Number);
+  return hour * 60 + min + event.min;
+};
+
+function drawEvent(event, clash) {
   const place = event.place && window.app.place(event.place);
-  const mark = el('span', 'plan-mark');
+  const mark = el('i', `plan-stop ${place?.c ?? ''}`);
   if (place) {
-    mark.classList.add(place.c);
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', KINDS[place.c]);
     mark.append(icon(place.c));
   }
-  const body = el('span', 'plan-body', el('span', 'plan-name', event.title), el('span', 'plan-sub', minutesText(event.min)));
+  const body = el('span', 'plan-body', el('b', '', event.title), el('small', '', `${minutesText(event.min)}${clash ? ', 앞 일정과 시간이 겹쳐요' : ''}`));
   if (event.memo) body.append(el('span', 'plan-memo', event.memo));
   const row = button('plan-row', '', () => (place ? openEventPlace(event) : openInfo(event)));
   onHold(row, () => openForm(event));
-  row.append(el('span', 'plan-time', event.start ?? ''), mark, body);
-  return el('li', '', row);
+  row.append(el('time', '', event.start ?? ''), mark, body);
+  const edit = button('sq', '', () => openForm(event));
+  edit.setAttribute('aria-label', `${event.title} 수정`);
+  edit.append(icon('pen'));
+  return el('li', clash ? 'clash' : '', row, edit);
 }
 
-function drawDay(date) {
+function drawDay(date, notice) {
   const back = link('sq', '#plan', icon('back'));
   back.setAttribute('aria-label', '캘린더로 돌아가기');
-  const head = el('header', 'plan-head plan-dayhead', back, el('h1', 'plan-title', dateText(date)));
-  for (const [text, target] of [['전날', shift(date, -1)], ['다음 날', shift(date, 1)]]) {
-    if (inTrip(target)) head.append(link('plan-move', `#plan/${target}`, text));
+  const head = el('header', 'head sub-head', back, el('h1', '', dateText(date)));
+  for (const [text, target, name] of [['전날', shift(date, -1), 'back'], ['다음 날', shift(date, 1), 'next']]) {
+    if (!inTrip(target)) continue;
+    const move = link('sq small', `#plan/${target}`, icon(name));
+    move.setAttribute('aria-label', text);
+    head.append(move);
   }
-
-  const add = el('div', 'plan-add', button('btn key plan-wide', '일정 추가', () => openForm(null, { date })));
+  const add = () => el('div', 'plan-add', button('btn key wide', '일정 추가', () => openForm(null, { date })));
   const events = eventsOn(date);
   if (!events.length) {
-    return [head, el('div', 'plan-empty', el('h2', '', '아직 일정이 없어요'), el('p', 'plan-sub', '가고 싶은 곳을 먼저 넣어 보세요.')), add];
+    return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러도 돼요.')), add()];
   }
-  const parts = [head];
   const timed = events.filter(event => event.start);
   const loose = events.filter(event => !event.start);
-  if (timed.length) parts.push(el('ol', 'plan-list', ...timed.map(drawEvent)));
-  if (loose.length) parts.push(el('h2', 'plan-loose', '시간 미정'), el('ul', 'plan-list', ...loose.map(drawEvent)));
-  parts.push(add);
+  const parts = [head, ...notice];
+  let end = 0;
+  if (timed.length) {
+    parts.push(el('ol', 'plan-line', ...timed.map(event => {
+      const [hour, min] = event.start.split(':').map(Number);
+      const clash = hour * 60 + min < end;
+      end = Math.max(end, endOf(event));
+      return drawEvent(event, clash);
+    })));
+  }
+  if (loose.length) parts.push(el('h2', 'plan-loose', '시간 미정'), el('ul', 'plan-line loose', ...loose.map(event => drawEvent(event))));
+  parts.push(add());
   return parts;
 }
 
@@ -291,17 +188,18 @@ function accept(event) {
 
 async function addFromPlace(place, trigger) {
   const draft = { date: lastDay, title: place.k, place: place.id };
-  if (!plan && !needLogin) {
+  if (me.state === 'in' && group() && !ready()) {
     trigger.disabled = true;
     await load();
     trigger.disabled = false;
     if (isOpen() || !trigger.isConnected) return;
   }
-  if (needLogin) loginFirst(draft);
+  if (me.state !== 'in' || !group()) joinFirst(draft);
   else openForm(null, draft);
 }
 
-function loginFirst(draft) {
+// 로그인하거나 그룹에 들어간 다음 쓰던 일정으로 돌아옵니다.
+function joinFirst(draft) {
   waiting = draft;
   location.hash = '#plan';
 }
@@ -314,62 +212,6 @@ function resume() {
   window.app.openPlace(draft.place);
 }
 
-function closeToast() {
-  clearTimeout(toast?.timer);
-  toast?.node.remove();
-  toast = null;
-}
-
-function showToast(event) {
-  closeToast();
-  const node = el('div', 'plan-toast', el('p', '', `${dateText(event.date)}에 넣었어요`), link('', `#plan/${event.date}`, '일정 보기'));
-  node.setAttribute('role', 'status');
-  document.body.append(node);
-  toast = { node, timer: setTimeout(closeToast, TOAST) };
-}
-
-function openSheet() {
-  sheet?.close();
-  const dialog = el('dialog', 'plan-sheet');
-  dialog.setAttribute('aria-labelledby', 'plan-sheet-title');
-  dialog.addEventListener('cancel', event => {
-    if (dialog.dataset.busy) event.preventDefault();
-  });
-  // 지도도 Esc로 장소 상세를 닫으므로 창 밖으로 보내지 않습니다.
-  dialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape') event.stopPropagation();
-  });
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    if (sheet === dialog) sheet = null;
-  });
-  document.body.append(dialog);
-  sheet = dialog;
-  return dialog;
-}
-
-function fill(dialog, title, onClose, ...parts) {
-  const heading = el('h2', '', title);
-  heading.id = 'plan-sheet-title';
-  const close = button('sq', '', onClose);
-  close.setAttribute('aria-label', '닫기');
-  close.append(icon('x'));
-  dialog.replaceChildren(el('header', '', heading, close), ...parts);
-  if (!dialog.open) dialog.showModal();
-}
-
-function setBusy(dialog, busy) {
-  if (busy) dialog.dataset.busy = '1';
-  else delete dialog.dataset.busy;
-  for (const node of dialog.querySelectorAll('button')) node.disabled = busy;
-}
-
-function alertLine() {
-  const alert = el('p', 'plan-alert');
-  alert.setAttribute('role', 'alert');
-  return alert;
-}
-
 async function save(dialog, alert, task, onConflict, draft) {
   setBusy(dialog, true);
   alert.textContent = '';
@@ -379,35 +221,33 @@ async function save(dialog, alert, task, onConflict, draft) {
     dialog.close();
     accept(event);
     if (!event.gone && openDay() && openDay() !== event.date) location.hash = `#plan/${event.date}`;
-    if (!event.gone && !isOpen()) showToast(event);
+    if (!event.gone && !isOpen()) showToast(`${dateText(event.date)}에 넣었어요`, link('', `#plan/${event.date}`, '일정 보기'));
   } catch (error) {
     setBusy(dialog, false);
     if (error.status === 401) {
-      askLogin();
-      if (draft && !isOpen()) loginFirst(draft);
+      closeSheet();
+      signedOut();
+      if (draft && !isOpen()) joinFirst(draft);
+      else draw();
     } else if (error.status === 409 && error.event && dialog.isConnected) onConflict(error.event);
     else alert.textContent = error.message;
   }
 }
 
-const change = async (event, changes) => (await editEvent(event.id, { rev: event.rev, ...changes })).event;
+const change = async (event, changes) => (await editEvent(group().id, event.id, { rev: event.rev, ...changes })).event;
 
 const differences = (from, to) =>
   Object.fromEntries(FIELDS.filter(name => from[name] !== to[name]).map(name => [name, to[name]]));
 
 // 응답만 끊긴 뒤 내용을 바꿔 다시 보내면 서버에는 처음 내용이 남아 있어서 차이를 이어서 저장합니다.
 async function create(draft) {
-  const { event } = await addEvent(draft);
+  const { event } = await addEvent(group().id, draft);
   const left = differences(event, draft);
   return Object.keys(left).length ? change(event, left) : event;
 }
 
-function field(label, control) {
-  return el('label', 'plan-field', el('span', 'plan-label', label), control);
-}
-
 function select(name, options, value) {
-  const node = el('select', 'plan-input');
+  const node = el('select', 'input');
   node.name = name;
   node.append(...options.map(([key, text]) => new Option(text, key, false, key === value)));
   return node;
@@ -424,8 +264,8 @@ function timeOptions(current) {
 
 function lengthField(min) {
   const custom = !LENGTHS.includes(min);
-  const group = el('fieldset', 'plan-lengths', el('legend', 'plan-label', '소요 시간'));
-  const minutes = el('input', 'plan-input');
+  const group = el('fieldset', 'plan-lengths', el('legend', 'label', '소요 시간'));
+  const minutes = el('input', 'input');
   Object.assign(minutes, { type: 'number', name: 'minutes', min: 5, max: 1440, step: 1, inputMode: 'numeric', value: custom ? min : '' });
   const extra = field('몇 분 걸려요?', minutes);
   const toggle = on => {
@@ -451,26 +291,26 @@ function openForm(event, draft) {
   const dialog = openSheet();
   const alert = alertLine();
 
-  const title = el('input', 'plan-input');
+  const title = el('input', 'input');
   Object.assign(title, { name: 'title', value: base.title, maxLength: 80, required: true, placeholder: '예: 점심 먹기', autocomplete: 'off' });
-  const memo = el('textarea', 'plan-input plan-area');
+  const memo = el('textarea', 'input area');
   Object.assign(memo, { name: 'memo', value: base.memo, maxLength: 500, placeholder: '예약 번호나 준비물을 적어요' });
   const days = [];
   for (let day = FIRST_DAY; day <= LAST_DAY; day = shift(day, 1)) days.push([day, dateText(day)]);
 
-  const submit = el('button', 'btn key plan-wide', event ? '저장' : '추가');
+  const submit = el('button', 'btn key wide', event ? '저장' : '추가');
   submit.type = 'submit';
-  const actions = el('div', 'plan-actions', submit);
+  const actions = el('div', 'actions', submit);
   const form = el('form', '',
     field('일정 이름', title),
-    el('div', 'plan-pair',
+    el('div', 'pair',
       field('날짜', select('date', days, base.date)),
       field('시작 시각', select('start', timeOptions(base.start), base.start ?? ''))),
     ...lengthField(base.min), field('메모', memo), alert, actions);
 
   const show = () => fill(dialog, event ? '일정 수정' : '일정 추가', () => dialog.close(), form);
   const push = changes => save(dialog, alert, () => change(base, changes), latest => showConflict(dialog, latest, changes, show));
-  if (event) actions.prepend(button('btn plan-wide plan-delete', '삭제', () => push({ gone: true })));
+  if (event) actions.prepend(button('btn danger', '삭제', () => push({ gone: true })));
 
   form.addEventListener('submit', submitted => {
     submitted.preventDefault();
@@ -504,8 +344,8 @@ function versionCard(label, event, other) {
     card.append(el('p', 'plan-name', '일정을 지웠어요'));
     return card;
   }
-  if (event.date !== other.date) card.append(el('p', 'plan-sub', dateText(event.date)));
-  card.append(el('p', 'plan-name', `${event.start ?? '시간 미정'}  ${event.title}`), el('p', 'plan-sub', minutesText(event.min)));
+  if (event.date !== other.date) card.append(el('p', 'sub', dateText(event.date)));
+  card.append(el('p', 'plan-name', `${event.start ?? '시간 미정'}  ${event.title}`), el('p', 'sub', minutesText(event.min)));
   if (event.memo !== other.memo) card.append(el('p', 'plan-memo', event.memo || '메모 없음'));
   return card;
 }
@@ -517,19 +357,19 @@ function showConflict(dialog, latest, changes, back) {
     dialog.close();
     return;
   }
-  const name = NAMES[latest.by];
+  const name = person(latest.by).name;
   const wanted = latest.gone ? { ...changes, gone: false } : changes;
   const mine = { ...latest, ...wanted };
   const alert = alertLine();
-  const keep = latest.gone ? '지운 그대로 두기' : `${name} 내용 그대로 두기`;
-  fill(dialog, latest.gone ? `방금 ${name}가 지웠어요` : `방금 ${name}가 먼저 고쳤어요`, back,
-    el('p', 'plan-sub', '어느 쪽으로 저장할지 골라 주세요.'),
-    versionCard(`${name}가 고친 내용`, latest, mine),
+  const keep = latest.gone ? '지운 그대로 두기' : `${name} 님 내용 그대로 두기`;
+  fill(dialog, latest.gone ? `방금 ${name} 님이 지웠어요` : `방금 ${name} 님이 먼저 고쳤어요`, back,
+    el('p', 'sub', '어느 쪽으로 저장할지 골라 주세요.'),
+    versionCard(`${name} 님이 고친 내용`, latest, mine),
     versionCard('내가 고친 내용', mine, latest),
     alert,
-    button('btn key plan-wide', removing ? '그래도 지우기' : '내 내용으로 저장', () =>
+    button('btn key wide', removing ? '그래도 지우기' : '내 내용으로 저장', () =>
       save(dialog, alert, () => change(latest, wanted), newer => showConflict(dialog, newer, changes, back))),
-    button('btn plan-wide', keep, () => dialog.close()));
+    button('btn wide', keep, () => dialog.close()));
 }
 
 async function restore() {
@@ -539,7 +379,8 @@ async function restore() {
     accept(await change(event, { gone: false }));
   } catch (error) {
     if (error.status === 401) {
-      askLogin();
+      signedOut();
+      draw();
       return;
     }
     if (error.event) accept(error.event);
@@ -548,9 +389,13 @@ async function restore() {
   }
 }
 
+const ready = () => plan && planOf === group()?.id;
+
 function draw() {
-  if (needLogin) {
-    root.replaceChildren(...drawLogin());
+  if (!isOpen()) return;
+  const blocked = gate('일정을 같이 짜려면 로그인해 주세요.', { title: '캘린더', text: '그룹을 만들면 같은 캘린더에 일정을 넣고 함께 고칠 수 있어요.' });
+  if (blocked) {
+    root.replaceChildren(...blocked);
     return;
   }
   const notice = [];
@@ -559,8 +404,8 @@ function draw() {
     bar.setAttribute('role', 'alert');
     notice.push(bar);
   }
-  if (!plan) {
-    root.replaceChildren(...(problem ? notice : [el('p', 'plan-empty plan-sub', '일정을 불러오고 있어요')]));
+  if (!ready()) {
+    root.replaceChildren(...(problem ? notice : [el('div', 'loading', el('i'), el('i'), el('i'))]));
     return;
   }
   const day = openDay();
@@ -569,38 +414,41 @@ function draw() {
     bar.setAttribute('role', 'status');
     notice.push(bar);
   }
-  root.replaceChildren(...notice, ...(day ? drawDay(day) : drawCalendar()));
+  root.replaceChildren(...(day ? drawDay(day, notice) : [...notice, ...drawCalendar()]));
 }
 
 async function load() {
+  const target = group()?.id;
+  if (!target) return;
   const mine = ++turn;
   let next = null;
   let failed = '';
   try {
-    next = await getPlan(plan?.rev);
+    next = await getPlan(target, ready() ? plan.rev : undefined);
   } catch (error) {
     if (mine !== turn) return;
     if (error.status === 401) {
-      askLogin();
+      signedOut();
+      draw();
       return;
     }
     failed = error.message;
   }
   if (mine !== turn) return;
   const changed = next || failed !== problem;
-  if (next) plan = next;
+  if (next) [plan, planOf] = [next, target];
   problem = failed;
   if (changed) draw();
 }
 
 const refresh = () => {
-  if (isOpen() && !document.hidden && !needLogin) load();
+  if (isOpen() && !document.hidden && me.state === 'in') load();
 };
 
 function start() {
   let wasOpen = false;
   const move = () => {
-    sheet?.close();
+    closeSheet();
     closeToast();
     removed = null;
     lastDay = openDay() ?? lastDay;
@@ -613,9 +461,18 @@ function start() {
     document.querySelector('.plan-note')?.remove();
     draw();
     root.scrollTop = 0;
-    if (!wasOpen) refresh();
+    if (me.state === 'loading' || me.state === 'off') loadMe();
+    else if (!wasOpen) refresh();
     wasOpen = true;
   };
+  onMe(async () => {
+    draw();
+    if (me.state !== 'in' || !group()) return;
+    if (waiting && isOpen()) {
+      await load();
+      if (waiting && ready()) resume();
+    } else refresh();
+  });
   addEventListener('hashchange', move);
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, POLL);
@@ -635,5 +492,4 @@ document.addEventListener('place-open', ({ detail: { id, slot } }) => {
   }
 });
 
-if (window.app) start();
-else document.addEventListener('app-ready', start, { once: true });
+export { start };

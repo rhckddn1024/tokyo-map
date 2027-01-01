@@ -353,3 +353,8 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 @media (prefers-reduced-motion:reduce){.vote-row::before{transition:none}}
 .write .tools{gap:0;padding:0 8px;border-top:1px solid var(--line)}
 .write .tool{flex:1;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:58px;padding:0 2px;font-size:13px;letter-spacing:-.02em}
+
+.searchable{display:flex;flex-direction:column;flex:1 0 auto}
+.memo-find{padding:12px 20px 4px}.memo-find .input{height:46px;border-radius:23px;padding-inline:18px}
+.none{padding:32px 20px;text-align:center}
+.news .spot.gone b{color:var(--sub);text-decoration:line-through}

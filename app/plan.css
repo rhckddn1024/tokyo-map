@@ -69,3 +69,4 @@
 .plan-line .move{min-height:0;padding:0}
 .plan-move{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin:0 0 6px 110px;padding:0 12px;border-radius:18px;background:var(--soft);font-size:14px;font-weight:600;color:var(--sub)}
 .plan-move .ic{width:13px;height:13px}
+.plan-sky{display:flex;align-items:center;gap:8px;padding:10px 20px 0;font-size:15px;font-weight:600}.plan-sky a{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}

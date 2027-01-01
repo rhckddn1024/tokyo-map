@@ -1,6 +1,7 @@
-import { addEvent, editEvent, getPlan } from './api.js';
+import { addEvent, editEvent, getPlan, groupFavs } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
 import { meters } from './stay.js';
+import { loadWeather, weatherText } from './weather.js';
 import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, setBusy, shift, showToast, clock, today, utc } from './ui.js';
 
 const FIRST_DAY = '2027-01-07';
@@ -240,6 +241,8 @@ function drawDay(date, notice) {
   }
   const events = eventsOn(date);
   if (events.length) head.insertBefore(iconButton('share', '이날 일정 보내기', () => shareDay(date)), head.children[2] ?? null);
+  const sky = weatherText(date);
+  if (sky) notice = [...notice, el('p', 'plan-sky', sky, Object.assign(link('', 'https://open-meteo.com/', 'Open-Meteo'), { target: '_blank', rel: 'noopener' }))];
   const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
   if (!events.length) {
     return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러도 돼요.')), add()];
@@ -417,11 +420,42 @@ function openForm(event, draft, typed) {
     }
     openForm(event, base, { ...now, min: now.min || base.min });
   };
+  // 내 찜과 그룹 사람들의 찜에서 고릅니다. 고른 날 쉬는 곳은 표시합니다.
+  const pickFav = async () => {
+    const now = read();
+    const list = el('ul', 'fav-pick');
+    const back = () => { dialog.replaceChildren(); openForm(event, base, { ...now, min: now.min || base.min }); };
+    const show = owners => {
+      const ids = [...new Set([...window.app.favs(), ...Object.keys(owners)])].map(id => window.app.place(id)).filter(Boolean);
+      const count = place => (owners[place.id] ?? []).length + (window.app.favs().includes(place.id) ? 1 : 0);
+      list.replaceChildren(...ids.sort((a, b) => count(b) - count(a) || a.d - b.d).map(place => {
+        const shut = closedText({ place: place.id, date: now.date, start: now.start, min: now.min || 60 });
+        const who = (owners[place.id] ?? []).map(id => person(id).name);
+        if (window.app.favs().includes(place.id)) who.unshift('나');
+        const node = button('spot', '', () => {
+          if (!now.title) now.title = place.k;
+          Object.assign(now, { place: place.id, lat: null, lng: null });
+          back();
+        });
+        node.append(el('i', place.c, icon(place.c)), el('span', '', el('b', '', place.k), el('small', '', shut || [place.tg?.[0], `${who.join(', ')} 찜`].filter(Boolean).join(', '))));
+        return el('li', '', node);
+      }));
+      if (!ids.length) list.replaceChildren(el('li', 'sub', '찜한 곳이 없어요. 지도에서 하트를 눌러 두면 여기에 나와요.'));
+    };
+    fill(dialog, '찜에서 고르기', back, list);
+    show({});
+    try {
+      const { favs } = await groupFavs(group().id);
+      const owners = {};
+      for (const { user, place } of favs) if (user !== me.user.id) (owners[place] ??= []).push(user);
+      if (list.isConnected) show(owners);
+    } catch { /* 내 찜만 보여 줍니다. */ }
+  };
   const drawWhere = () => {
     const name = placeText(spot);
     where.replaceChildren(el('span', 'label', '장소'), name
       ? el('div', 'plan-spot', icon(window.app.place(spot.place)?.c ?? 'map'), el('b', '', name), button('text', '바꾸기', pick), iconButton('x', '장소 빼기', () => { Object.assign(spot, { place: null, lat: null, lng: null }); drawWhere(); drawClosed(); }))
-      : button('btn wide', '지도에서 고르기', pick));
+      : el('div', 'pair', button('btn', '지도에서 고르기', pick), button('btn', '찜에서 고르기', pickFav)));
   };
   const form = el('form', '',
     field('일정 이름', title), where,
@@ -537,6 +571,7 @@ function draw() {
     bar.setAttribute('role', 'status');
     notice.push(bar);
   }
+  loadWeather(draw);
   root.replaceChildren(...(day ? drawDay(day, notice) : [...notice, ...drawCalendar()]));
 }
 

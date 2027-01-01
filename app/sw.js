@@ -1,7 +1,7 @@
 // 앱 파일과 장소 데이터는 처음 열 때, 사진은 한 번 본 것부터 저장한다.
 // 저장 방식을 바꾸면 버전 숫자를 올린다.
-const CACHE='tokyo-map-v20';
-const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','memo.js','group.js','review.js','track.js','stay.js','hours.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css',...Array.from({length:36},(_,i)=>`bld/${i%6}-${Math.floor(i/6)}.json`)];
+const CACHE='tokyo-map-v21';
+const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','memo.js','group.js','review.js','track.js','stay.js','hours.js','weather.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css',...Array.from({length:36},(_,i)=>`bld/${i%6}-${Math.floor(i/6)}.json`)];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tokyo-map-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

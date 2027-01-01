@@ -25,6 +25,7 @@ app/
   plan.js             캘린더와 하루 일정
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
+  weather.js          도쿄 날씨 예보. Open-Meteo에서 받고 보내는 정보는 없습니다
   hours.js            영업시간 문구를 읽어 여는지 계산. 읽지 못하면 null을 줍니다
   group.js            구성원, 갔던 곳, 서로의 찜, 그룹 설정, 내 설정
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산

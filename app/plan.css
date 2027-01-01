@@ -1,15 +1,35 @@
+.month-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 4px}
+.month-bar h2{display:flex;align-items:baseline;gap:8px;font-size:30px;font-weight:800;letter-spacing:-.02em}
+.month-bar small{font-size:16px;font-weight:600;color:var(--sub)}
+.month-bar .sq{width:56px;height:56px;border-radius:28px;background:var(--soft)}.month-bar .sq:disabled{opacity:.3}
+.month-bar .ic{width:24px;height:24px}
 .plan-week,.plan-grid{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px}
-.plan-week span{padding:2px 0 8px;text-align:center;font-size:13px;font-weight:600;color:var(--sub)}
+.plan-week span{padding:8px 0;text-align:center;font-size:16px;font-weight:700;color:var(--sub)}
 .plan-week span:first-child{color:var(--warn)}
-.plan-grid{flex:1 0 auto!important;grid-auto-rows:minmax(92px,1fr);padding-bottom:8px}
-.plan-grid>*{display:flex;flex-direction:column;gap:2px;min-width:0;padding:6px 2px 4px;border-top:1px solid var(--line)}
-.plan-day{display:grid;place-items:center;align-self:center;min-width:28px;height:28px;margin-bottom:2px;border-radius:14px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.plan-week span:last-child{color:var(--bath)}
+.plan-grid{grid-auto-rows:minmax(56px,auto);padding-bottom:10px}
+.plan-grid>*{display:flex;flex-direction:column;gap:3px;min-width:0;padding:5px 2px 5px;border-top:1px solid var(--line);border-radius:0}
+.plan-day{display:grid;place-items:center;align-self:center;min-width:36px;height:36px;border-radius:18px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .plan-grid>:nth-child(7n+1) .plan-day{color:var(--warn)}
-.plan-grid .now .plan-day{background:var(--key);color:var(--onkey)}
-.plan-grid>.plan-out .plan-day{font-weight:400;color:var(--sub);opacity:.45}
-.plan-chip{display:block;overflow:hidden;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c,var(--sub)) 16%,var(--panel));font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;letter-spacing:-.03em}
-.plan-more{text-align:center;font-size:12px;line-height:16px;color:var(--sub)}
-.plan-grid a:active{background:var(--soft)}
+.plan-grid>:nth-child(7n) .plan-day{color:var(--bath)}
+.plan-grid>.now .plan-day{background:var(--key);color:var(--onkey)}
+.plan-grid>.on{border-radius:12px;background:var(--soft);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.plan-grid>.plan-out .plan-day{font-weight:400;color:var(--sub);opacity:.4}
+.plan-chip{display:block;overflow:hidden;padding:2px 4px;border-radius:5px;background:color-mix(in srgb,var(--c,var(--sub)) 30%,var(--panel));font-size:13px;font-weight:700;line-height:17px;text-align:left;white-space:nowrap;letter-spacing:-.04em}
+.plan-more{text-align:center;font-size:13px;font-weight:700;line-height:17px;color:var(--ink)}
+.plan-grid>button:active{transform:none;background:var(--soft)}
+.day-box{padding:18px 20px 20px;border-top:8px solid var(--soft)}
+.day-box h2{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+.day-box em{padding:3px 10px;border-radius:12px;background:var(--key);color:var(--onkey);font-size:14px;font-style:normal;font-weight:700}
+.day-box ul{margin:8px 0 0;padding:0;list-style:none}
+.day-row{position:relative;display:flex;gap:14px;width:100%;min-height:68px;padding:12px 0 12px 18px;border-bottom:1px solid var(--line);text-align:left}
+.day-row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:6px;border-radius:3px;background:var(--c)}
+.day-row time{flex:none;width:56px;font-size:19px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
+.day-row b{display:block;font-size:18px;font-weight:700;line-height:1.4}.day-row span{min-width:0}
+.day-row small{display:block;font-size:15px;color:var(--sub)}.day-row .plan-closed{color:var(--food)}
+.day-none{padding:14px 0 4px;font-size:16px;color:var(--sub)}
+.day-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.day-acts .btn{display:flex;align-items:center;justify-content:center;min-height:54px;font-size:17px;font-weight:700}
 
 /* 하루 일정: 위에서 아래로 가는 노선 */
 .plan-line{padding:12px 0 0!important}
@@ -53,7 +73,7 @@
 .plan-note{margin:12px 0;padding:12px 14px;border-radius:10px;background:var(--soft)}
 .plan-note p{margin:0}
 .plan-note .plan-note-memo{margin-top:2px;white-space:pre-line;overflow-wrap:anywhere}
-@media (hover:hover){.plan-grid a:hover{background:var(--soft)}}
+@media (hover:hover){.plan-grid button:hover{background:var(--soft)}}
 
 .page .plan-who{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 20px 14px;font-size:14px;font-weight:600}
 .plan-who li,.plan-by{display:flex;align-items:center;gap:6px}

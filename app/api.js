@@ -33,7 +33,7 @@ async function call(method, path, body) {
       method,
       headers: body && { 'content-type': body instanceof Blob ? body.type : 'application/json' },
       body: body instanceof Blob ? body : body && JSON.stringify(body),
-      signal: AbortSignal.timeout(body instanceof Blob ? 60_000 : 15_000),
+      signal: AbortSignal.timeout(body instanceof Blob ? 90_000 : 15_000),
     });
   } catch {
     const copy = method === 'GET' && KEEP.test(path) && savedCopy(path);
@@ -98,6 +98,8 @@ export const deleteComment = (group, post, id) => call('DELETE', `groups/${group
 
 export const photoUrl = id => `/api/photos/${id}`;
 export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
+
+export const translatePhoto = blob => call('POST', 'translate', blob);
 
 export const getReviews = () => call('GET', 'reviews');
 export const saveReview = (id, review) => call('PUT', `reviews/${id}`, review);

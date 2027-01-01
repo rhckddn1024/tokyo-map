@@ -6,6 +6,7 @@ import { scene, skyIcon } from './scene.js';
 import { ready as located } from './track.js';
 import { button, clock, dateText, el, face, icon, link, today, utc } from './ui.js';
 import { weatherDays, weatherOn, wordOf } from './weather.js';
+import { openPhoto } from './photo.js';
 import { loadWanted, wantedBox } from './wanted.js';
 
 const FIRST_DAY = '2027-01-07';
@@ -89,6 +90,7 @@ function tools() {
   const back = () => { location.hash = '#home'; };
   return el('div', 'home-tools',
     tool('won', '엔화 계산', 'var(--mart)', () => app.openWon()),
+    tool('photo', '사진 번역', 'var(--play)', openPhoto),
     tool('talk', '일본어', 'var(--bath)', () => app.openTalk()),
     tool('phone', '긴급 전화', 'var(--food)', () => app.openTalk('전화')),
     tool('conv', '편의점', 'var(--conv)', () => app.findStore('conv')),

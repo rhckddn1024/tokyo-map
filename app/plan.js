@@ -8,7 +8,6 @@ import { alertLine, button, face, iconButton, closeSheet, closeToast, currentShe
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
-const GRID_START = '2027-01-03';
 const WEEK = '일월화수목금토';
 const KINDS = { food: '맛집', cafe: '카페·빵집', bath: '온천·사우나', see: '볼거리', play: '놀거리', shop: '쇼핑', conv: '편의점', mart: '마트', drug: '약국·드럭스토어' };
 const LENGTHS = [30, 60, 90, 120, 180];
@@ -66,16 +65,37 @@ function drawAgenda() {
   return [...head, bookingButton(), more, list, el('div', 'plan-add', button('btn wide', '전체 일정 보내기', () => shareDays(days)))].filter(Boolean);
 }
 
+// 한 달씩 보여 줍니다. 날짜를 누르면 아래에 그날 일정이 크게 나옵니다.
+const MONTHS = ['2027-01', '2027-02'];
+let chosen = null;
+let month = null;
+const startDay = () => { const now = today(); if (inTrip(now)) return now; for (let date = FIRST_DAY; date <= LAST_DAY; date = shift(date, 1)) if (eventsOn(date).length) return date; return FIRST_DAY; };
+function setMonth(next) {
+  if (!MONTHS.includes(next)) return false;
+  month = next;
+  if (chosen.slice(0, 7) !== month) chosen = month === MONTHS[0] ? (inTrip(today()) && today().startsWith(month) ? today() : FIRST_DAY) : `${month}-01`;
+  draw();
+  return true;
+}
+
 function drawCalendar() {
+  chosen ??= startDay();
+  month ??= chosen.slice(0, 7);
+  const at = MONTHS.indexOf(month);
+  const turn = (name, label, to) => { const node = iconButton(name, label, () => setMonth(MONTHS[to])); node.disabled = !MONTHS[to]; return node; };
+  const bar = el('div', 'month-bar', turn('back', '이전 달', at - 1), el('h2', '', `${Number(month.slice(5))}월`, el('small', '', month.slice(0, 4) + '년')), turn('next', '다음 달', at + 1));
+
   const week = el('div', 'plan-week');
   week.setAttribute('aria-hidden', 'true');
   week.append(...[...WEEK].map(day => el('span', '', day)));
 
   const grid = el('div', 'plan-grid');
-  for (let i = 0; i < 35; i++) {
-    const date = shift(GRID_START, i);
-    const day = utc(date).getUTCDate();
-    const number = el('span', 'plan-day', day === 1 ? '2/1' : String(day));
+  const first = `${month}-01`;
+  const length = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  for (let i = 0; i < utc(first).getUTCDay(); i++) grid.append(el('span', 'plan-out'));
+  for (let i = 0; i < length; i++) {
+    const date = shift(first, i);
+    const number = el('span', 'plan-day', String(i + 1));
     if (!inTrip(date)) {
       const cell = el('span', 'plan-out', number);
       cell.setAttribute('aria-hidden', 'true');
@@ -83,20 +103,36 @@ function drawCalendar() {
       continue;
     }
     const events = eventsOn(date);
-    const cell = link(date === today() ? 'now' : '', `#plan/${date}`, number);
+    const cell = button([date === today() && 'now', date === chosen && 'on', events.length && 'has'].filter(Boolean).join(' '), '', () => { chosen = date; draw(); });
+    cell.append(number);
     cell.setAttribute('aria-label', `${dateText(date)}, ${events.length ? `일정 ${events.length}개` : '일정 없음'}`);
-    const shown = events.length > 3 ? events.slice(0, 2) : events;
-    for (const event of shown) {
+    cell.setAttribute('aria-pressed', date === chosen);
+    for (const event of events.slice(0, events.length > 2 ? 1 : 2)) {
       const mark = el('span', 'plan-chip', event.title);
       mark.style.setProperty('--c', `var(--line-${person(event.owner).color})`);
       cell.append(mark);
     }
-    if (events.length > shown.length) cell.append(el('span', 'plan-more', `+${events.length - shown.length}`));
+    if (events.length > 2) cell.append(el('span', 'plan-more', `+${events.length - 1}개`));
     grid.append(cell);
   }
   const members = el('ul', 'plan-who', ...group().members.map(member => el('li', '', face(member, 'tiny'), member.name)));
   members.setAttribute('aria-label', '일정을 추가한 사람의 색');
-  return [pageHead('캘린더', groupSwitch()), viewPicker(), group().members.length > 1 && members, week, grid, bookingButton()].filter(Boolean);
+  return [pageHead('캘린더', groupSwitch()), viewPicker(), bar, week, grid, group().members.length > 1 && members, drawChosen(), bookingButton()].filter(Boolean);
+}
+
+function drawChosen() {
+  const events = eventsOn(chosen);
+  const sky = weatherText(chosen);
+  const rows = events.map(event => {
+    const closed = closedText(event);
+    const row = button('day-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
+    row.style.setProperty('--c', `var(--line-${person(event.owner).color})`);
+    row.append(el('time', '', event.start ?? '미정'), el('span', '', el('b', '', event.title), el('small', '', `${event.start ? `${inClock(Math.min(endOf(event), 24 * 60 - 1))}까지, ` : ''}${person(event.owner).name} 추가`), closed && el('small', 'plan-closed', closed)));
+    return el('li', '', row);
+  });
+  return el('section', 'day-box', el('h2', '', dateText(chosen), chosen === today() && el('em', '', '오늘')), sky && el('p', 'sub', sky),
+    rows.length ? el('ul', '', ...rows) : el('p', 'day-none', '아직 일정이 없어요.'),
+    el('div', 'day-acts', link('btn', `#plan/${chosen}`, rows.length ? '하루 일정 자세히' : '코스 짜기'), button('btn key', '일정 추가', () => openForm(null, { date: chosen }))));
 }
 
 function onHold(node, action) {
@@ -876,6 +912,7 @@ function start() {
     closeToast();
     removed = null;
     lastDay = openDay() ?? lastDay;
+    if (openDay()) { chosen = openDay(); month = chosen.slice(0, 7); }
     if (!isOpen()) {
       waiting = null;
       wasOpen = false;
@@ -905,6 +942,15 @@ function start() {
   const peek = () => { if (!isOpen() && !document.hidden && me.state === 'in') load(); };
   document.addEventListener('visibilitychange', peek);
   setInterval(peek, 180_000);
+  root.addEventListener('swipe', event => {
+    if (!ready()) return;
+    const { dir } = event.detail;
+    const day = openDay();
+    if (day) {
+      const next = shift(day, dir);
+      if (inTrip(next)) { event.preventDefault(); location.replace(`#plan/${next}`); }
+    } else if (!listView() && MONTHS[MONTHS.indexOf(month) + dir]) { event.preventDefault(); setMonth(MONTHS[MONTHS.indexOf(month) + dir]); }
+  });
   move();
 }
 

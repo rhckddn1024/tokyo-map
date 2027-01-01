@@ -135,6 +135,14 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - 넓은 화면(860px 이상)에서는 왼쪽 400px 판에 보여 줍니다.
 - 밝은 화면과 어두운 화면을 모두 확인합니다.
 
+
+## 사진 번역
+
+- `POST /api/translate`에 JPEG를 보내면 `server/translate.js`가 Cloudflare Workers AI(`env.AI`)로 읽고 `{ kind, summary, items, unclear }`를 줍니다. 로그인한 사람만 쓰고, 사진은 저장하지 않습니다.
+- 무료 사용량은 계정마다 하루 10,000뉴런입니다. 넘으면 429 `quota`를 줍니다.
+- 로컬에서는 `--local`로 켜서 AI에 연결하지 않습니다. 시험은 `test/translate.test.js`가 가짜 AI로 합니다.
+- 번역하는 말투와 규칙은 `GUIDE`에 있습니다.
+
 ## 배포
 
 | | 로컬 | 시험 | 실제 |

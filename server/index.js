@@ -5,6 +5,7 @@ import { Fail, json } from './http.js';
 import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
+import { translatePhoto } from './translate.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
 
 const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover, 'GET /api/wanted': openWanted };
@@ -44,6 +45,7 @@ const ROUTES = Object.entries({
   'DELETE /api/notes/*': deleteNote,
   'PUT /api/photos/*': savePhoto,
   'GET /api/photos/*': getPhoto,
+  'POST /api/translate': translatePhoto,
   'GET /api/reviews': listReviews,
   'PUT /api/reviews/*': saveReview,
   'DELETE /api/reviews/*': deleteReview,

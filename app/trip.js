@@ -38,8 +38,9 @@ function rough(a, b) {
 const wayOf = (a, b) => (a && b ? ways.get(keyOf(a, b)) ?? rough(a, b) : null);
 async function measure(stops) {
   const pairs = stops.slice(1).map((stop, i) => [at(stops[i]), at(stop)]).filter(([a, b]) => a && b && !ways.has(keyOf(a, b)));
-  await Promise.all(pairs.map(async ([a, b]) => { const way = await window.app.way(a, b).catch(() => null); if (way) ways.set(keyOf(a, b), way); }));
-  return pairs.length > 0;
+  // 길을 못 찾은 구간도 기억합니다. 그러지 않으면 화면을 그릴 때마다 다시 찾습니다.
+  const found = await Promise.all(pairs.map(async ([a, b]) => { const way = await window.app.way(a, b).catch(() => null); ways.set(keyOf(a, b), way); return Boolean(way); }));
+  return found.includes(true);
 }
 export function schedule(course) {
   let time = inMinutes(course.start);
@@ -191,7 +192,7 @@ function openAddDay(course) {
 }
 
 function drawOne(course) {
-  const mine = course.user === me.user?.id;
+  const mine = !fromTube(course) && course.user === me.user?.id;
   const many = course.stops.length > 1;
   measure(course.stops).then(changed => { if (changed && route().id === course.id) draw(); });
   const edit = () => { draft = { ...copyOf(course), id: course.id }; go('#course/edit'); };

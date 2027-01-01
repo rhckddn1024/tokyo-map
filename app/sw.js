@@ -1,6 +1,6 @@
 // 앱 파일과 장소 데이터는 처음 열 때, 사진은 한 번 본 것부터 저장한다.
 // 저장 방식을 바꾸면 버전 숫자를 올린다.
-const CACHE='tokyo-map-v39';
+const CACHE='tokyo-map-v40';
 // 지도 칸(골목, 건물)은 크기가 커서 따로 둔다. tools/basemap.py를 다시 돌렸을 때만 숫자를 올린다.
 const TILES='tokyo-tiles-1';
 // 사진은 앱을 업데이트해도 그대로 둔다. 같은 이름의 사진을 바꿨을 때만 숫자를 올린다.
@@ -9,7 +9,7 @@ const PATIENCE=3000;
 let slowUntil=0;
 // 숙소에서 가까운 칸은 처음에 받아 두고, 나머지는 지도에서 본 곳만 저장한다.
 const NEAR=Array.from({length:8},(_,i)=>Array.from({length:7},(_,j)=>['way','bld'].map(k=>`${k}/${i}-${j+1}.json`))).flat(2);
-const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','route.js','course.js','saved.js','memo.js','group.js','home.js','walk.js','review.js','track.js','stay.js','hours.js','rail.js','rail.json','weather.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','stations.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css'];
+const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','route.js','course.js','saved.js','memo.js','group.js','home.js','scene.js','wanted.js','asked.json','menu-photos.json','walk.js','review.js','track.js','stay.js','hours.js','rail.js','rail.json','weather.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','stations.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()).then(()=>caches.open(TILES)).then(c=>Promise.allSettled(NEAR.map(u=>c.match(u).then(m=>m||c.add(u)))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tokyo-')&&![CACHE,TILES,PHOTOS].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

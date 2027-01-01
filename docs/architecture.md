@@ -22,7 +22,8 @@ app/
   ui.js               단추, 입력칸, 아래에서 올라오는 판, 날짜 표기처럼 같이 쓰는 부품
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
-  home.js             홈. 오늘 일정, 날씨, 자주 쓰는 도구
+  home.js  scene.js   홈. 오늘 일정, 날씨와 날씨 그림, 자주 쓰는 도구
+  wanted.js           지도에 없는 곳 조사 요청. 결과는 asked.json에 적습니다
   plan.js             캘린더와 하루 일정, 홈에 보이는 일정
   saved.js            지도와 사진을 미리 받아 두기
   course.js           동네를 고르면 하루 코스를 짜는 계산
@@ -72,6 +73,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가하고(`add`) 바꾸고(`edit`) 지운(`gone`) 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
 | `PUT groups/:id/posts/:post/check` | 그룹 글의 체크리스트 한 줄을 체크합니다. 줄 앞의 `☐`, `☑`로 저장하고 그룹 사람 누구나 누를 수 있습니다 |
 | `PUT groups/:id/posts/:post/vote` | 투표 항목을 고르거나 뺍니다. 투표는 글의 `places`에 `{kind: 'vote', id, title, options: [{text, users}]}`로 들어가고, `users`는 이 요청으로만 바뀝니다 |
+| `GET groups/:id/wanted`, `GET wanted` | 조사 요청 목록. 요청 한 건은 글 하나이고 `places`에 `{kind: 'wanted', name, hint}`만 들어갑니다. `GET wanted`는 로그인 없이 읽고, 누가 요청했는지는 내보내지 않습니다 |
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |

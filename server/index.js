@@ -2,12 +2,12 @@ import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan } from './events.js';
 import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
-import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
+import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
 
-const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover };
+const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover, 'GET /api/wanted': openWanted };
 
 // *는 id 한 칸이고, 순서대로 함수의 마지막 값으로 들어갑니다.
 const ROUTES = Object.entries({
@@ -31,6 +31,7 @@ const ROUTES = Object.entries({
   'GET /api/groups/*/favs': groupFavs,
   'GET /api/groups/*/visits': groupVisits,
   'GET /api/groups/*/posts': listPosts,
+  'GET /api/groups/*/wanted': groupWanted,
   'PUT /api/groups/*/posts/*': savePost,
   'DELETE /api/groups/*/posts/*': deletePost,
   'PUT /api/groups/*/posts/*/like': likePost,

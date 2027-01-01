@@ -88,11 +88,19 @@ function checkVote(item, old) {
   return { kind: 'vote', id, title, options: texts.map(text => ({ text, users: before.find(one => one.text === text)?.users ?? [] })) };
 }
 
+// 지도에 없는 곳 조사 요청. 글 하나에 하나만 담습니다.
+function checkWanted(item) {
+  const name = typeof item.name === 'string' ? item.name.trim().slice(0, 60) : '';
+  if (!name) throw invalid('이름을 적어 주세요');
+  return { kind: 'wanted', name, hint: typeof item.hint === 'string' ? item.hint.trim().slice(0, 300) : '' };
+}
+
 export function checkPlaces(value, old = []) {
   const places = value ?? [];
   if (!Array.isArray(places) || places.length > 10) throw invalid('장소와 후기는 10개까지 붙일 수 있어요');
   return JSON.stringify(places.map(place => {
     if (place?.kind === 'vote') return checkVote(place, old);
+    if (place?.kind === 'wanted' && places.length === 1) return checkWanted(place);
     if (place?.kind !== undefined) return checkClip(place);
     if (place?.id !== undefined) return { id: placeId(place.id) };
     const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';

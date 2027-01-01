@@ -233,6 +233,7 @@ h3+.vid{border-top:0;padding-top:2px}
 p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items:center;gap:5px;font-weight:600}.m.by-us .ic,.by-us .ic{flex:none;width:14px;height:14px;fill:currentColor;color:var(--food)!important}
 .find{position:relative}#recent{position:absolute;z-index:5;top:calc(100% + 8px);left:0;right:0;list-style:none;margin:0;padding:6px 0;border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}#recent[hidden]{display:none}#recent li{display:flex}#recent button{min-height:46px}#recent .word{flex:1;min-width:0;padding:0 16px;overflow:hidden;text-align:left;font-size:16px;white-space:nowrap;text-overflow:ellipsis}#recent .drop{width:46px;display:grid;place-items:center;color:var(--sub)}#recent .drop .ic{width:15px;height:15px}
 #talk-tabs{margin:12px 0 4px}#talk-list{list-style:none;margin:0;padding:0}#talk-list li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}#talk-list .say{flex:1;min-width:0;padding:12px 0;text-align:left;color:inherit;text-decoration:none}#talk-list b{display:block;font-size:17px;font-weight:700;line-height:1.4}#talk-list span{display:block;font-size:17px;line-height:1.5}#talk-list small{display:block;font-size:14px;color:var(--sub)}
+.menu-pic{float:right;width:96px;height:96px;margin:4px 0 8px 14px;border-radius:14px;overflow:hidden;background:var(--soft)}.menu-pic img{display:block;width:100%;height:100%;object-fit:cover}.with-pic .fh{flex-wrap:wrap}.with-pic::after{content:'';display:block;clear:both}.menu-by{display:block;margin-top:2px;color:var(--sub);font-size:13px}
 .won{color:var(--sub);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:0;text-align:left}.fh+.won-s{display:block;margin-top:-2px;font-size:14px;color:var(--sub);text-align:right}
 .won-in{display:flex;align-items:center;gap:10px;margin:16px 0 8px;padding:0 16px;height:64px;border-radius:14px;background:var(--soft);font-size:20px}.won-in input{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:inherit;font-size:30px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.won-in:focus-within{outline:2px solid var(--ink)}
 #won-out{display:block;padding:8px 16px 16px;font-size:30px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}#won-note{margin:16px 0 8px!important;line-height:1.55}#won a{color:inherit}
@@ -377,6 +378,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/></symbol>
 <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM9 10V7a3 3 0 0 1 6 0v3"/></symbol>
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.500 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A17.500 17.500 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 6-8 11-8 11z"/></symbol>
 <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
@@ -907,8 +909,10 @@ const openInsta=(g,found,word)=>{$('insta-h').textContent=found?`'${word}' 게�
   $('insta-tabs').replaceChildren(...names.map(n=>{const b=el('button','',n);b.type='button';b.dataset.v=n;b.onclick=()=>draw(n);return b}));draw(g||names[0]);$('insta').showModal()};
 $('insta-x').onclick=()=>$('insta').close();$('insta').onclick=e=>{if(e.target===$('insta'))$('insta').close()};
 let foods=null;
+let menuPics={};get('menu-photos.json').then(d=>{menuPics=d}).catch(()=>{});
 const buyOf=(s,b)=>(b.buy||[]).map(([k,j,p,w,a,u])=>({s,k,j,p,w,a,u}));
-const foodList=l=>{const u=el('ul','foods');for(const f of l){const when=/ ?\((\d{4}년(?: \d+월)?)\)$/.exec(f.p||''),price=when?f.p.slice(0,when.index):f.p||'';const li=el('li'),h=el('div','fh'),jp=el('span','jp',f.j);jp.lang='ja';h.append(el('b','',f.k),el('span','pr',price),shareBtn(f.k,()=>clip.food(f)));const q=a('','출처',f.u,f.k+' 출처');{const w=wonText(f.p);if(w)h.querySelector('.pr').append(el('small','',w))}li.append(h,jp,el('p','',f.w),el('small','',f.a+(when?', '+when[1]+' 가격':'')),q);u.append(li)}return u};
+const foodList=l=>{const u=el('ul','foods');for(const f of l){const when=/ ?\((\d{4}년(?: \d+월)?)\)$/.exec(f.p||''),price=when?f.p.slice(0,when.index):f.p||'';const li=el('li'),h=el('div','fh'),jp=el('span','jp',f.j);jp.lang='ja';h.append(el('b','',f.k),el('span','pr',price),shareBtn(f.k,()=>clip.food(f)));const q=a('','출처',f.u,f.k+' 출처');{const w=wonText(f.p);if(w)h.querySelector('.pr').append(el('small','',w))}const ph=menuPics[f.s+'|'+f.k];if(ph){const b=el('button','menu-pic'),im=el('img');im.src=ph[0];im.width=ph[1];im.height=ph[2];im.loading='lazy';im.alt=f.k+(ph[6]?' 비슷한 상품 사진':' 사진');b.type='button';b.setAttribute('aria-label',f.k+' 사진 크게 보기');b.append(im);b.onclick=()=>{$('bigimg').src=ph[0];$('bigimg').alt=im.alt;$('bigtag').hidden=true;$('big').showModal()};li.append(b);li.className='with-pic'}
+li.append(h,jp,el('p','',f.w),el('small','',f.a+(when?', '+when[1]+' 가격':'')),q);if(ph)li.append(a('menu-by',(ph[6]?'비슷한 상품 사진 ':'사진 ')+ph[3]+', '+ph[4],ph[5]));u.append(li)}return u};
 const openFoods=(s,item,found)=>{$('food-tabs').hidden=!!found;if(found){$('foods-h').textContent='검색한 메뉴';const by=new Map();for(const f of found)by.set(f.s,[...(by.get(f.s)||[]),f]);$('food-list').replaceChildren(...[...by].flatMap(([k,l])=>[shopTags([k]),foodList(l)]));$('food-tips').replaceChildren();$('foods').showModal();$('foods').scrollTop=0;return}
   const names=[...new Set(foods.items.map(f=>f.s))],draw=n=>{for(const b of $('food-tabs').children)b.setAttribute('aria-pressed',b.textContent===n);$('food-list').replaceChildren(foodList(foods.items.filter(f=>f.s===n)));$('foods').scrollTop=0};
   $('food-tabs').replaceChildren(...names.map(n=>{const b=el('button','',n);b.type='button';b.onclick=()=>draw(n);return b}));$('food-tips').replaceChildren(...foods.tips.map(t=>el('p','',t)),el('p','',foods.date+'에 확인한 내용이에요.'));$('foods-h').textContent=s==='마트'?'마트에서 살 만한 것':'편의점에서 꼭 먹어 볼 음식';draw(s||names[0]);$('foods').showModal();if(item){const e=[...$('food-list').querySelectorAll('li')].find(e=>e.querySelector('b').textContent===item);if(e){$('foods').scrollTop+=e.getBoundingClientRect().top-$('foods').getBoundingClientRect().top-70;e.classList.add('found')}}};
@@ -1105,10 +1109,10 @@ const speak=t=>{if(!window.speechSynthesis)return say('이 휴대폰에서는 �
 const showBig=([ko,ja])=>{const c=el('button','btn','소리로 읽기'),s=el('p','ja-name',ja);s.lang='ja';c.type='button';c.onclick=()=>speak(ja);$('jah').textContent='일본어로 보여 주기';$('ja-in').replaceChildren(s,el('p','ja-ko',ko),c);$('ja').showModal()};
 /* 긴급 전화: 2027년 1월 1일에 일본정부관광국, 외교부 재외공관, 도쿄 관광청 안내에서 확인한 번호 */
 const CALLS=[['구급차·소방','119','전화비 없이 24시간 걸 수 있어요'],['경찰','110','전화비 없이 24시간 걸 수 있어요'],['일본 여행 안내 (한국어)','050-3816-2787','사고, 질병, 지진 때 24시간 한국어로 도와줘요'],['영사안전콜센터','+82-2-3210-0404','사건이나 사고를 당했을 때, 24시간 운영'],['JR 동일본 분실물','050-2016-1603','야마노테선, 주오선 등 JR에서 잃어버렸을 때'],['도쿄메트로 분실물','0570-033-777','긴자선, 마루노우치선 등에서 잃어버렸을 때']];
-const openTalk=()=>{const draw=k=>{for(const b of $('talk-tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+const openTalk=(first='식당')=>{const draw=k=>{for(const b of $('talk-tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);
   if(k==='전화'){$('talk-list').replaceChildren(...CALLS.map(([n,t,d])=>{const li=el('li'),b=el('a','say');b.href='tel:'+t.replace(/-/g,'');b.append(el('b','',n),el('span','',t),el('small','',d));li.append(b);return li}));return}
 $('talk-list').replaceChildren(...TALK[k].map(r=>{const li=el('li'),b=el('button','say'),j=el('span','',r[1]),s=el('button','sq');j.lang='ja';b.type=s.type='button';b.append(el('b','',r[0]),j,el('small','',r[2]));b.onclick=()=>showBig(r);s.setAttribute('aria-label',r[0]+' 소리로 읽기');s.append(ic('sound'));s.onclick=()=>speak(r[1]);li.append(b,s);return li}))};
-  $('talk-tabs').replaceChildren(...[...Object.keys(TALK),'전화'].map(k=>{const b=el('button','',k==='급할때'?'급할 때':k==='전화'?'긴급 전화':k);b.type='button';b.dataset.k=k;b.onclick=()=>draw(k);return b}));draw('식당');$('talk').showModal()};
+  $('talk-tabs').replaceChildren(...[...Object.keys(TALK),'전화'].map(k=>{const b=el('button','',k==='급할때'?'급할 때':k==='전화'?'긴급 전화':k);b.type='button';b.dataset.k=k;b.onclick=()=>draw(k);return b}));draw(first);$('talk').showModal()};
 /* 최근 검색어: 결과를 하나라도 누른 검색어만 이 기기에 여섯 개까지 남긴다 */
 let words=store.get('stay-words',[]);if(!Array.isArray(words))words=[];
 const keepWord=()=>{const w=$('q').value.trim();if(w.length<2)return;words=[w,...words.filter(x=>x!==w)].slice(0,6);store.set('stay-words',words)};
@@ -1174,6 +1178,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     showDay,
     openWay,
     here:wayHere,
+    picks(){const near=P.filter(p=>p.i.length&&p.gs&&p.min<=35&&!nowOpen(p)?.shut).sort((a,b)=>b.wr-a.wr).slice(0,60);const day=Math.floor((Date.now()+324e5)/864e5),out=[];for(let i=0;i<near.length&&out.length<8;i++){const p=near[(i*7+day*8)%near.length];if(!out.includes(p)&&out.filter(x=>x.c===p.c).length<3)out.push(p)}return out},
     openWon,
     openTalk,
     findStore(kind){showMap();closeDetail();endDay();endWay();cat=kind;tag='';chips();focus(mine||home,16);snap('half');apply()},

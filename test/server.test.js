@@ -349,6 +349,19 @@ test('체크리스트는 그룹 사람 누구나 체크하고, 그룹 밖에서�
   assert.equal((await check(eve, { line: 1, text: '우유', on: true })).status, 404);
 });
 
+test('조사 요청은 글 목록에 섞이지 않고, 밖에서는 요청한 사람을 알 수 없다', async () => {
+  const id = randomUUID();
+  const save = item => call('PUT', `groups/${grp}/posts/${id}`, { body: '', places: [{ kind: 'wanted', ...item }] }, ann.cookie);
+  assert.equal((await save({ name: ' ' })).status, 400);
+  assert.equal((await save({ name: '이치란 시부야점', hint: '시부야' })).status, 204);
+  assert.ok(!(await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.some(post => post.id === id));
+  const mine = (await call('GET', `groups/${grp}/wanted`, null, bob.cookie)).body.wanted.find(item => item.id === id);
+  assert.deepEqual([mine.name, mine.hint, mine.user], ['이치란 시부야점', '시부야', ann.id]);
+  assert.equal((await call('GET', `groups/${grp}/wanted`, null, eve.cookie)).status, 404);
+  const open = (await call('GET', 'wanted')).body.wanted.find(item => item.id === id);
+  assert.deepEqual(Object.keys(open).sort(), ['hint', 'id', 'made', 'name']);
+});
+
 test('투표는 그룹 사람만 하고, 글쓴이도 남의 표를 바꾸지 못한다', async () => {
   const [id, vote] = [randomUUID(), randomUUID()];
   const place = options => ({ kind: 'vote', id: vote, title: '점심', options });

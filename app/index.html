@@ -1120,6 +1120,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     showPhoto(src){$('bigimg').src=src;$('bigimg').alt='';$('bigtag').hidden=true;$('big').showModal()},
     home:()=>home,
     rideBox,
+    hoods:()=>HOODS.map(([name,about,lat,lng,far])=>({name,about,at:[lat,lng],far})).filter(h=>P.filter(p=>hv(h.at,p.g)<=h.far).length>=8),
     won:yen=>fx?.v?`약 ${wonOf(yen)}원`:'',
     favs:()=>[...favs],
     setFavs(list){favs=new Set(list);store.set('stay-favs',[...favs]);apply(true)},

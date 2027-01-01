@@ -1,5 +1,6 @@
 import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
+import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { bestOrder, travel, walkThrough } from './route.js';
 import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
@@ -176,6 +177,13 @@ function closedText({ place, date, start, min }) {
   return now.next ? `${now.next}에 열어요` : '이 시각에는 영업이 끝나요';
 }
 
+// 표를 미리 사거나 예약해야 하는 곳
+const booking = place => {
+  const text = place ? `${place.o} / ${place.h} / ${place.p}`.replace(/카페는 예약이 필요/g, '') : '';
+  if (/예매[가를]? ?(꼭 )?필요|예매 필수|온라인으로 예매/.test(text)) return '예매가 필요해요';
+  return /예약이? ?(꼭 )?필요|예약이? 필수|예약제|예약하고 가세요/.test(text) ? '예약이 필요해요' : '';
+};
+
 function drawEvent(event, clash) {
   const place = event.place && window.app.place(event.place);
   const mark = el('i', `plan-stop ${place?.c ?? ''}`);
@@ -188,6 +196,7 @@ function drawEvent(event, clash) {
   const body = el('span', 'plan-body', el('b', '', event.title), el('small', '', `${minutesText(event.min)}${clash ? ', 앞 일정과 시간이 겹쳐요' : ''}`));
   const closed = closedText(event);
   if (closed) body.append(el('span', 'plan-closed', icon('warn'), closed));
+  if (place && booking(place)) body.append(el('span', 'plan-closed', icon('warn'), booking(place)));
   if (event.memo) body.append(el('span', 'plan-memo', event.memo));
   body.append(el('span', 'plan-by', face(who, 'tiny'), `${who.name} 추가`));
   const row = button('plan-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
@@ -372,6 +381,64 @@ function openOrder(date) {
   show();
 }
 
+/* 코스 짜기: 동네만 고르면 그날 여는 곳으로 끼니와 볼거리를 채웁니다. */
+const STARTS = [[10 * 60, '오전 10시부터'], [12 * 60, '낮 12시부터'], [15 * 60, '오후 3시부터']];
+let lastHood = '';
+function openCourse(date) {
+  const dialog = openSheet();
+  const alert = alertLine();
+  const hoods = window.app.hoods();
+  const busy = eventsOn(date).filter(event => event.start).map(event => [inMinutes(event.start), endOf(event)]);
+  const taken = new Set(plan.events.filter(event => !event.gone).map(event => event.place));
+  const liked = new Set(window.app.favs());
+  const where = select('hood', hoods.map(hood => [hood.name, hood.name]), lastHood || hoods[0].name);
+  const from = select('from', STARTS.map(([value, text]) => [String(value), text]), String(STARTS[0][0]));
+  const list = el('ol', 'order course');
+  const say = el('p', 'sub');
+  const skip = new Map();
+  let course = [];
+  const open = (place, start, min) => {
+    const now = place.h && globalThis.openAt?.(place.h, date, start);
+    return now ? Boolean(now.all || (now.open && now.left >= min)) : null;
+  };
+  const keep = button('btn key wide', '', () => run(dialog, alert, async () => {
+    const made = [];
+    for (const { place, start, slot } of course) {
+      const event = await create({ id: crypto.randomUUID(), date, start: inClock(start), min: slot.min, title: place.k, place: place.id, lat: null, lng: null, memo: '' });
+      made.push(event.id);
+      accept(event);
+    }
+    dialog.close();
+    showToast(`일정 ${made.length}개를 넣었어요`, button('text', '되돌리기', async () => {
+      closeToast();
+      for (const id of made) {
+        const event = plan.events.find(one => one.id === id);
+        if (event && !event.gone) try { accept(await change(event, { gone: true })); } catch (error) { showToast(error.message); return; }
+      }
+      showToast('넣은 일정을 뺐어요');
+    }));
+  }));
+  const show = () => {
+    const hood = hoods.find(one => one.name === where.value);
+    lastHood = hood.name;
+    const slots = SLOTS.filter(slot => slot.at >= Number(from.value) && !busy.some(([a, b]) => slot.at < b && slot.at + slot.min > a));
+    const places = window.app.all().filter(place => walkMinutes(hood.at, place.g) * 75 / 1.3 <= hood.far);
+    course = makeCourse({ places, from: hood.at, slots, open, taken, skip, liked });
+    keep.textContent = `일정 ${course.length}개 넣기`;
+    keep.disabled = !course.length;
+    say.textContent = course.length ? '그 시각에 여는 곳 중에서 별점이 높고 서로 가까운 곳을 골랐어요. 찜한 곳이 있으면 먼저 넣어요.' : '이 시간에 넣을 만한 곳이 없어요. 동네나 시작 시각을 바꿔 보세요.';
+    list.replaceChildren(...course.map(({ place, start, walk, sure, slot }, i) => {
+      const other = button('btn', '다른 곳', () => { if (!skip.has(slot.name)) skip.set(slot.name, new Set()); skip.get(slot.name).add(place.id); show(); });
+      const facts = [place.tg?.[0], place.gs && `★ ${place.gs.toFixed(1)}`, /^(무료|[\d,~]+엔( 이하|대)?)/.exec(place.p)?.[0]].filter(Boolean).join(', ');
+      return el('li', '', el('time', '', inClock(start)), el('span', '', el('b', '', place.k), el('small', '', facts), el('small', '', [i && `앞 장소에서 걸어서 ${Math.max(1, walk)}분`, !sure && '영업시간 확인 필요'].filter(Boolean).join(', ')), booking(place) && el('small', 'plan-closed', booking(place))), other);
+    }));
+  };
+  where.addEventListener('change', () => { skip.clear(); show(); });
+  from.addEventListener('change', show);
+  fill(dialog, '코스 짜기', () => dialog.close(), el('div', 'pair', field('동네', where), field('시작', from)), say, list, alert, keep);
+  show();
+}
+
 function drawDay(date, notice) {
   const back = link('sq', '#plan', icon('back'));
   back.setAttribute('aria-label', '캘린더로 돌아가기');
@@ -387,9 +454,9 @@ function drawDay(date, notice) {
   const sky = weatherText(date);
   if (sky) notice = [...notice, el('p', 'plan-sky', sky, Object.assign(link('', 'https://open-meteo.com/', 'Open-Meteo'), { target: '_blank', rel: 'noopener' }))];
   const canOrder = events.filter(event => event.start && located(event)).length > 2 && events.filter(event => event.start).length <= MOST;
-  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), canOrder && button('btn wide', '순서 정리', () => openOrder(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
+  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), canOrder ? button('btn wide', '순서 정리', () => openOrder(date)) : button('btn wide', '코스 짜기', () => openCourse(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
   if (!events.length) {
-    return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러도 돼요.')), add()];
+    return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '코스 짜기를 누르면 동네만 골라서 하루를 채울 수 있어요. 지도에서 장소를 열고 "일정에 추가"를 눌러도 돼요.')), add()];
   }
   const timed = events.filter(event => event.start);
   const loose = events.filter(event => !event.start);

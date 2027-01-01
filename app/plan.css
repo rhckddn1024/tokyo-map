@@ -98,3 +98,5 @@
 .order label{display:flex;flex:none;align-items:center;gap:6px;min-height:44px;font-size:14px;color:var(--sub)}
 .order input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .plan-add .btn{min-width:0;padding-inline:8px}
+.course .btn{flex:none;min-height:44px}
+.course .plan-closed{color:var(--food)}

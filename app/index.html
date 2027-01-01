@@ -439,7 +439,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
       <p>편의점, 마트, 약국 위치와 영업시간은 오픈스트리트맵 자료예요. 문을 닫았거나 옮긴 곳이 있을 수 있어요.</p>
       <p>길찾기와 전철 시간은 오픈스트리트맵 자료로 기기 안에서 계산해요. 공사나 통제로 막힌 길은 반영되지 않아요.</p>
       <p>일본어 소리는 <a href="https://www.mmdagent.jp/" target="_blank" rel="noopener">HTS Voice "Mei"</a>(MMDAgent Project Team, CC BY 3.0)로 만들었어요.</p>
-      <p>날씨 예보는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, 환율은 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>에서 받아요.</p>
+      <p>날씨 예보는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, 환율은 <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>와 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>에서 받아요.</p>
       <p>별점은 구글 지도 기준이에요. 상위 %는 이 지도에 있는 장소끼리 비교한 순위예요. 후기가 몇 개뿐인 5.0점짜리 장소가 1위에 오르지 않도록, 후기 수가 적으면 전체 평균에 가깝게 보정했어요.</p>
       <p>타베로그는 점수가 짠 편이라 3.5점만 넘어도 평이 좋은 식당이에요. 다른 사이트 점수와 그대로 비교하기는 어려워요.</p>
       <p>숙소 위치는 숙소 설명에 나온 도보 시간을 바탕으로 추정했어요. 정확한 주소를 알게 되면 아래 버튼을 눌러 수정하세요. 거리도 다시 계산돼요.</p>
@@ -479,7 +479,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 </div></dialog>
 <dialog id="ja" aria-labelledby="jah"><div><header><h2 id="jah">일본어로 보여 주기</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><div id="ja-in"></div></div></dialog>
 <dialog id="talk" aria-labelledby="talkh"><div><header><h2 id="talkh">일본어·긴급 전화</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><div class="opts" id="talk-tabs" role="group" aria-label="상황"></div><ul id="talk-list"></ul></div></dialog>
-<dialog id="won" aria-labelledby="wonh"><div><header><h2 id="wonh">엔화 계산</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><label class="won-in"><input id="won-yen" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="엔화 금액"><span>엔</span></label><output id="won-out" for="won-yen"></output><div class="opts" id="won-quick"></div><p id="won-note"></p><p><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">환율 제공 ExchangeRate-API</a></p></div></dialog>
+<dialog id="won" aria-labelledby="wonh"><div><header><h2 id="wonh">엔화 계산</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><label class="won-in"><input id="won-yen" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="엔화 금액"><span>엔</span></label><output id="won-out" for="won-yen"></output><div class="opts" id="won-quick"></div><p id="won-note"></p><section id="won-trend"></section><p>환율은 하루에 한 번 이상 자동으로 바뀌어요. <a href="https://frankfurter.dev" target="_blank" rel="noopener">환율 제공 Frankfurter</a></p></div></dialog>
 <dialog id="rf" aria-labelledby="rfh"><div><header><h2 id="rfh">조건 검색</h2><button class="sq" id="rfx" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <label class="rf-sw"><span><b>지금 영업 중인 곳만</b><small>영업시간을 모르는 곳은 빠져요</small></span><input type="checkbox" role="switch" id="rf-now"></label>
   <label class="rf-sw"><span><b>주의 구역 표시</b><small>밤에 조심할 곳을 빨갛게 보여 줘요</small></span><input type="checkbox" role="switch" id="rf-zone"></label>
@@ -859,14 +859,17 @@ let last=null;
 const nearby=p=>{const take={food:2,cafe:2,see:1,play:1,shop:1,conv:1},far=x=>hv(p.g,x.g)*1.3,l=[...P,...D].filter(x=>x!==p&&take[x.c]&&Math.abs(x.g[0]-p.g[0])<.007).map(x=>[far(x),x]).filter(x=>x[0]<=750).sort((a,b)=>a[0]-b[0]).filter(([,x])=>take[x.c]-->0),u=el('ul','nearby');
   for(const [m,x] of l){const li=el('li',x.c),b=el('button'),i=el('i'),s=el('span');b.type='button';i.append(ic(x.c));s.append(el('b','',x.k),el('small','',[x.gs?'★ '+x.gs.toFixed(1):'',x.w].filter(Boolean).join(' ')));b.append(i,s,el('small','',`${Math.max(1,Math.round(m/75))}분`));b.onclick=()=>window.app.openPlace(x.id);li.append(b);u.append(li)}
   return {length:l.length,list:u}};
-/* 환율: 하루에 두 번까지만 새로 받고, 받지 못하면 저장해 둔 값을 쓴다. 값이 없으면 원화를 보여 주지 않는다. */
+/* 환율: yen.js가 날마다 받은 값을 쓰고, 그쪽이 하루 넘게 막히면 다른 곳에서 받는다. 값이 없으면 원화를 보여 주지 않는다. */
 let fx=store.get('stay-won',null);
 const wonOf=yen=>{const w=yen*fx.v;return (w<1e4?Math.round(w/10)*10:Math.round(w/100)*100).toLocaleString('ko-KR')};
 const wonText=t=>{if(!fx?.v)return '';const m=/(\d[\d,]*)(?:엔?~(\d[\d,]*))?엔/.exec(t||'');if(!m)return '';const [a,b]=[m[1],m[2]].map(x=>x&&Number(x.replace(/,/g,'')));return `약 ${wonOf(a)}${b?'~'+wonOf(b):''}원`};
-const loadFx=()=>{if(fx&&Date.now()-fx.t<432e5)return;fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(j=>{const v=j?.rates?.KRW;if(!(v>4&&v<20))return;const first=!fx;fx={v,t:Date.now(),d:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10)};store.set('stay-won',fx);if(first&&sel)open(sel)}).catch(()=>{})};
-const openWon=yen=>{const i=$('won-yen'),o=$('won-out'),n=$('won-note'),draw=()=>{const v=Number(i.value.replace(/[^\d]/g,''));i.value=v?v.toLocaleString('ko-KR'):'';o.textContent=fx?.v?(v?`약 ${wonOf(v)}원`:'0원'):'환율을 받지 못했어요'};
-  i.value=yen||'';i.oninput=draw;draw();n.textContent=fx?.v?`100엔에 약 ${(fx.v*100).toFixed(0)}원, ${Number(fx.d.slice(5,7))}월 ${Number(fx.d.slice(8))}일 환율이에요. 카드나 환전 수수료는 더해지지 않았어요.`:'인터넷에 연결한 뒤 다시 열어 주세요.';
-  $('won-quick').replaceChildren(...[100,500,1000,5000,10000].map(x=>{const b=el('button','','+'+x.toLocaleString('ko-KR'));b.type='button';b.onclick=()=>{i.value=String(Number(i.value.replace(/[^\d]/g,''))+x);draw()};return b}),(()=>{const b=el('button','','지우기');b.type='button';b.onclick=()=>{i.value='';draw();i.focus()};return b})());$('won').showModal();if(!yen)i.focus()};
+const keepFx=(v,d,t=Date.now())=>{const first=!fx;fx={v,t,d};store.set('stay-won',fx);if(first&&sel)open(sel)};
+document.addEventListener('yen-change',e=>{keepFx(e.detail.v,e.detail.d,e.detail.t);if($('won').open)wonNote()});
+const loadFx=()=>setTimeout(()=>{if(fx&&Date.now()-fx.t<864e5)return;fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(j=>{const v=j?.rates?.KRW;if(v>4&&v<20)keepFx(v,new Date(j.time_last_update_unix*1000).toISOString().slice(0,10))}).catch(()=>{})},8000);
+const wonNote=()=>{$('won-note').textContent=fx?.v?`100엔에 ${(fx.v*100).toFixed(1)}원, ${Number(fx.d.slice(5,7))}월 ${Number(fx.d.slice(8))}일 환율이에요. 카드나 환전 수수료는 더해지지 않았어요.`:'인터넷에 연결한 뒤 다시 열어 주세요.'};
+const openWon=yen=>{const i=$('won-yen'),o=$('won-out'),draw=()=>{const v=Number(i.value.replace(/[^\d]/g,''));i.value=v?v.toLocaleString('ko-KR'):'';o.textContent=fx?.v?(v?`약 ${wonOf(v)}원`:'0원'):'환율을 받지 못했어요'};
+  i.value=yen||'';i.oninput=draw;draw();wonNote();
+  $('won-quick').replaceChildren(...[100,500,1000,5000,10000].map(x=>{const b=el('button','','+'+x.toLocaleString('ko-KR'));b.type='button';b.onclick=()=>{i.value=String(Number(i.value.replace(/[^\d]/g,''))+x);draw()};return b}),(()=>{const b=el('button','','지우기');b.type='button';b.onclick=()=>{i.value='';draw();i.focus()};return b})());$('won').showModal();document.dispatchEvent(new Event('won-open'));if(yen===undefined)i.focus()};
 /* 전철로 가는 방법 */
 const rideBox=r=>{const b=el('div','ride'),l=el('ol'),n=r.rides.length-1,step=(mark,t,s)=>{const li=el('li'),x=el('span');x.append(el('b','',t));if(s)x.append(el('small','',s));li.append(mark,x);l.append(li)},walk=()=>{const i=el('i','ride-walk');i.append(ic('walk'));return i};
   r.rides.forEach((x,i)=>{const prev=r.rides[i-1];

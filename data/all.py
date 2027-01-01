@@ -1,5 +1,6 @@
-# 전체 지도에 쓰는 가게와 시설을 오픈스트리트맵에서 모아 app/all.json으로 만든다.
-#   python3 data/all.py Tokyo.osm.pbf
+# 검색할 때 같이 찾는 가게와 시설을 오픈스트리트맵과 Overture Maps에서 모아 app/shops.json으로 만든다.
+#   python3 data/overture.py 2026-12-16.0 tokyo.parquet && python3 data/all.py Tokyo.osm.pbf tokyo.parquet
+# 25만 곳이 넘어서 줄마다 이름 하나인 긴 글(names)과 숫자 배열로 나눠 담는다. 좌표는 바로 앞 곳과의 차이만 적는다.
 # 편의점, 마트, 약국은 중심부 안에서는 daily.json을 쓰므로 바깥 것만 넣는다.
 import json, pathlib, re, sys, unicodedata
 import osmium
@@ -62,10 +63,13 @@ def hangul(text, native=False, head=True):
 # 한자가 섞인 이름은 읽는 법을 찾아 한글로 옮긴다. 가게 이름이라 틀릴 수 있어서 앱에서는 일본어 이름을 늘 같이 보여 준다.
 import pykakasi
 KKS = pykakasi.kakasi()
+def parts_of(text):
+    try: return KKS.convert(unicodedata.normalize('NFC', text))
+    except (IndexError, KeyError, AttributeError): return []  # 읽지 못하는 글자가 섞인 이름
 WORDS = dict(x.split('=') for x in '公園=_공원 児童公園=_어린이공원 児童遊園=_어린이공원 遊園=_공원 緑地=_녹지 神社=_신사 稲荷神社=_이나리신사 病院=_병원 医院=_의원 クリニック=_클리닉 診療所=_진료소 内科=_내과 外科=_외과 整形外科=_정형외과 眼科=_안과 皮膚科=_피부과 小児科=_소아과 耳鼻咽喉科=_이비인후과 薬局=_약국 郵便局=_우체국 銀行=_은행 信用金庫=_신용금고 交番=_파출소 警察署=_경찰서 図書館=_도서관 美術館=_미술관 博物館=_박물관 記念館=_기념관 劇場=_극장 食堂=_식당 本店=_본점 支店=_지점 店=점 駅前=_역앞 駅=역 東口=_동쪽출구 西口=_서쪽출구 南口=_남쪽출구 北口=_북쪽출구 ホテル=_호텔 教会=_교회 中央=중앙 第一=제일 焼肉=야키니쿠_ 居酒屋=이자카야_ 中華=중화_ 中国料理=중국요리_ 韓国料理=한국요리_ 鮨=스시_ 寿司=스시_ 珈琲=커피 珈琲店=커피점 酒場=사카바 酒店=주점 書店=서점 商店=상점 洋菓子=양과자_ 和菓子=화과자_ 文具=문구 東京=도쿄 新宿=신주쿠 渋谷=시부야 池袋=이케부쿠로 上野=우에노 浅草=아사쿠사 銀座=긴자 品川=시나가와 六本木=롯폰기 原宿=하라주쿠 代々木=요요기'.split())
 def read(ja):
     parts = []
-    for one in KKS.convert(ja):
+    for one in parts_of(ja):
         word = one['orig'].strip()
         if word in WORDS: parts.append(WORDS[word].replace('_', ' ')); continue
         if re.fullmatch(r'[ -~]*', word): parts.append(word); continue
@@ -113,7 +117,41 @@ for o in osmium.FileProcessor(sys.argv[1], osmium.osm.NODE | osmium.osm.WAY).wit
     seen.add(at)
     when = hours(t.get('opening_hours')); when = when if len(when) < 90 else ''
     out.append([kinds.setdefault(k, len(kinds)), name, '' if ja == name else ja, round(la * 1e5), round(lo * 1e5)] + ([when] if when else []))
-(app / 'all.json').write_text('{"kinds":' + json.dumps([list(k) for k in kinds], ensure_ascii=False, separators=(',', ':')) + ',"spots":[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in out) + '\n]}\n')
+
+# Overture 자료를 더한다. 이름이 같거나 로마자로 같은 곳이 가까이에 이미 있으면 뺀다.
+from overture import places
+plain = lambda t: re.sub(r"[\s　・･\-‐－()（）【】\[\]「」'’&＆.,、。!！/／|｜~〜]", '', unicodedata.normalize('NFKC', t).lower())
+roman = lambda t: re.sub('[^a-z0-9]', '', ''.join(x['hepburn'] for x in parts_of(t)).lower())
+grid = {}
+def near(la, lo): a, b = int(la // 90), int(lo // 110); return (p for i in (-1, 0, 1) for j in (-1, 0, 1) for p in grid.get((a + i, b + j), ()))
+def known(ja, la, lo, group):
+    w = plain(ja); r = roman(ja)
+    for v, x, a, b, g in near(la, lo):
+        if abs(a - la) > 90 or abs(b - lo) > 110: continue
+        if v == w or len(v) > 2 and len(w) > 2 and (v.startswith(w) or w.startswith(v)) : return True
+        if g == group and len(r) > 3 and len(x) > 3 and (r[:6] == x[:6]): return True
+    grid.setdefault((int(la // 90), int(lo // 110)), []).append((w, r, la, lo, group))
+groups = {i: k[0] for k, i in kinds.items()}
+for x in out: grid.setdefault((x[3] // 90, x[4] // 110), []).append((plain(x[2] or x[1]), roman(x[2] or x[1]), x[3], x[4], groups[x[0]]))
+osm = len(out)
+for k, ja, la, lo in places(sys.argv[2]):
+    if sys.modules['__main__'].BAD.search(ja) or len(ja) < 2 or k[0] in ('life', 'see') and re.fullmatch('[ -~]+', ja) and k[1] not in ('박물관·미술관', '갤러리', '대사관'): continue
+    la, lo = round(la * 1e5), round(lo * 1e5)
+    if known(ja, la, lo, k[0]): continue
+    first = re.split(r'[ 　]', ja)[0]
+    name = BRAND.get(ja) or BRAND.get(first) or next((v for b, v in BRAND.items() if len(b) > 2 and ja.startswith(b)), None) or (ja if re.fullmatch(r'[ -~À-ÿ]+', ja) else hangul(ja, not re.search('[ァ-ヺ]', ja)) or read(ja) or ja)
+    name, ja = name.strip()[:40], ja[:40]
+    out.append([kinds.setdefault(k, len(kinds)), name, '' if ja == name else ja, la, lo])
+out.sort(key=lambda x: (x[3] // 500, x[4]))
+clean = lambda t: re.sub(r'[\t\n\r]', ' ', t)
+def steps(values):
+    last, got = 0, []
+    for v in values: got.append(v - last); last = v
+    return got
+data = {'kinds': [list(k) for k in kinds], 'kind': [x[0] for x in out], 'lat': steps(x[3] for x in out), 'lng': steps(x[4] for x in out),
+  'hours': {i: x[5] for i, x in enumerate(out) if len(x) > 5}, 'names': '\n'.join(clean(x[1]) + ('\t' + clean(x[2]) if x[2] else '') for x in out)}
+(app / 'shops.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 import collections, random
-print(len(out), (app / 'all.json').stat().st_size, collections.Counter(list(kinds)[x[0]][0] for x in out))
+print(osm, len(out), (app / 'shops.json').stat().st_size, collections.Counter(list(kinds)[x[0]][0] for x in out))
+new = out
 print('한글 이름', sum(bool(re.search('[가-힣]', x[1])) for x in out)); random.seed(3); print([x[1:3] for x in random.sample(out, 50)])

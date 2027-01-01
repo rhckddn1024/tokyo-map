@@ -442,7 +442,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
       <p>타베로그는 점수가 짠 편이라 3.5점만 넘어도 평이 좋은 식당이에요. 다른 사이트 점수와 그대로 비교하기는 어려워요.</p>
       <p>숙소 위치는 숙소 설명에 나온 도보 시간을 바탕으로 추정했어요. 정확한 주소를 알게 되면 아래 버튼을 눌러 수정하세요. 거리도 다시 계산돼요.</p>
       <p>장소 핀은 번지수 기준이라 실제 위치와 건물 한 채 정도 차이가 날 수 있어요. 소요 시간은 직선거리로 계산한 예상 시간이에요.</p>
-      <div class="row"><button class="btn" id="move">숙소 위치 수정</button><button class="btn" id="backup-open" disabled>찜 백업</button></div>
+      <div class="row"><button class="btn" id="move">숙소 위치 수정</button><button class="btn" id="backup-open" disabled>찜 백업</button><p>조사하지 않은 가게의 이름과 위치는 OpenStreetMap과 Overture Maps(Meta, Microsoft, Foursquare, AllThePlaces)의 공개 자료예요.</p></div>
     </div>
   </div>
   <div class="scroll" id="detail" tabindex="-1" hidden></div>
@@ -674,21 +674,17 @@ const openHood=()=>{const row=(h,n,w)=>{const b=el('button'),x=el('span','tx');b
   $('hood-list').replaceChildren(row(null,'전체','모든 동네'),...HOODS.filter(h=>P.some(p=>inHood(p,h))).map(h=>row(h,h[0],h[1])));$('hood').showModal();$('hood').scrollTop=0};
 $('hood-x').onclick=()=>$('hood').close();$('hood').onclick=e=>{if(e.target===$('hood'))$('hood').close()};
 /* 지도에는 고른 종류만 보인다. 아무것도 고르지 않은 '지도만'이 처음 화면이다.
-   검색하면 조사한 곳에 더해 오픈스트리트맵에 있는 모든 가게(all.json)에서도 찾는다. */
+   검색하면 조사한 곳에 더해 나머지 가게(shops.json)에서도 찾는다. */
 let every=false,raw=null,rawWait=null;
-const cells=new Map(),CELL=100,cellKey=(a,b)=>a*100000+b;
-const loadRaw=()=>rawWait??=get('all.json').then(d=>{d.spots.forEach((x,i)=>{const k=cellKey(Math.floor(x[3]/1e3),Math.floor(x[4]/1e3)),q=cells.get(k);q?q.push(i):cells.set(k,[i])});raw=d;if(words_().length)apply(true)}).catch(()=>{rawWait=null});
+const loadRaw=()=>rawWait??=Promise.all([get('shops.json'),import('./shops.js')]).then(([d,m])=>{raw=m.build(d);if(words_().length)apply(true)}).catch(()=>{rawWait=null});
 const plain=t=>t.toLowerCase().replace(/[\s　・･\-()（）]/g,'');
-/* 배열에서 꺼낸 가게는 처음 보일 때 한 번만 만든다. 이미 조사한 곳과 겹치면 뺀다. */
-const spotOf=i=>{const x=raw.spots[i];if(!Array.isArray(x))return x;const [c,kind]=raw.kinds[x[0]],g=[x[3]/1e5,x[4]/1e5],j=x[2]||x[1],w=plain(j);
-  if(P.some(p=>Math.abs(p.g[0]-g[0])<9e-4&&Math.abs(p.g[1]-g[1])<11e-4&&(v=>v.length>1&&w.length>1&&(v.includes(w)||w.includes(v)))(plain(p.j))))return raw.spots[i]=null;
-  return raw.spots[i]={poi:1,low:true,c,kind,k:x[1],j,g,h:x[5]||'',mark:BR[x[1]],t:(x[1]+' '+x[2]+' '+kind).toLowerCase()}};
-const spotsIn=(s,w,n,e,ok)=>{const out=[];if(!raw)return out;for(let a=Math.floor(s*100);a<=Math.floor(n*100);a++)for(let b=Math.floor(w*100);b<=Math.floor(e*100);b++)for(const i of cells.get(cellKey(a,b))||[]){const p=raw.spots[i]&&spotOf(i);if(p&&p.g[0]>=s&&p.g[0]<=n&&p.g[1]>=w&&p.g[1]<=e&&ok(p))out.push(p)}return out};
+/* 이미 조사한 곳과 이름이 겹치고 100m 안에 있으면 같은 가게로 본다 */
+const isKnown=x=>x.known??=P.some(p=>Math.abs(p.g[0]-x.g[0])<9e-4&&Math.abs(p.g[1]-x.g[1])<11e-4&&(v=>{const w=plain(x.j);return v.length>1&&w.length>1&&(v.includes(w)||w.includes(v))})(plain(p.j)));
 /* 검색어에 맞는, 아직 조사하지 않은 가게. 지금 보이는 지도 안을 먼저, 그다음 가까운 곳부터 준다. */
-const findMore=(q,ok)=>{if(!raw)return[];const v=map.getBounds(),from=mine||home,c=map.containerPointToLatLng([map.getSize().x/2,mid()]),at=[c.lat,c.lng],seen=p=>v.contains(p.g);
-  const list=spotsIn(F[0][0],F[0][1],F[1][0],F[1][1],p=>!isStore(p.c)&&q.every(w=>p.t.includes(w))&&ok(p));
-  for(const p of list)p.far=hv(at,p.g)+(seen(p)?0:1e6);
-  const near=list.sort((x,y)=>x.far-y.far).slice(0,200);for(const p of near){p.d=hv(from,p.g);p.min=Math.max(1,Math.round(p.d*1.3/75))}return near};
+let moreAll=0;
+const findMore=(q,ok)=>{moreAll=0;if(!raw)return[];const v=map.getBounds(),from=mine||home,c=map.containerPointToLatLng([map.getSize().x/2,mid()]);
+  const {list,total}=raw.search(q,{at:[c.lat,c.lng],box:[v.getSouth(),v.getWest(),v.getNorth(),v.getEast()],ok:c=>!isStore(c)&&(!cat||c===cat||cat==='food'&&c==='pub'),most:300});moreAll=total;
+  return list.filter(p=>!isKnown(p)&&ok(p)).map(p=>{p.d=hv(from,p.g);p.min=Math.max(1,Math.round(p.d*1.3/75));p.mark=BR[p.k];return p})};
 const reset=()=>{cat=tag='';every=false;hood=null;onlyOpen=onlyFav=onlyOurs=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});$('q').value=''};
 const pickCat=k=>{closeDetail();cat=cat===k?'':k;tag='';every=false;apply();see()};
 const chips=()=>{
@@ -772,8 +768,8 @@ const apply=keep=>{
   else if(!cat&&!tag&&!rfOn()&&(q.length||onlyFav||onlyOurs))shown=shown.concat(D.filter(p=>(!onlyOurs||ours.has(p.id))&&(!onlyFav||favs.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&inHood(p)&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,80));
   $('sort').hidden=isStore(cat);const so=$('sort').value;if(!isStore(cat))shown.sort(so==='s'?(a,b)=>b.wr-a.wr||a.d-b.d:so==='n'?(a,b)=>((b.gn||0)+(b.n||0))-((a.gn||0)+(a.n||0)):hood?(a,b)=>hv([hood[2],hood[3]],a.g)-hv([hood[2],hood[3]],b.g):(a,b)=>a.d-b.d);
   /* 검색하면 조사한 곳 아래에 나머지 가게도 모두 보여 준다 */
-  const more=q.length&&!tag&&!rfOn()&&!onlyFav&&!onlyOurs&&!isStore(cat)?findMore(q,p=>(!cat||p.c===cat||cat==='food'&&p.c==='pub')&&inHood(p)&&(!onlyOpen||nowOpen(p)?.open)):[],known=shown.length;shown=shown.concat(more);
-  $('cnt').textContent=isStore(cat)?far?`가장 가까운 ${shown.length}곳`:`이 지도에 ${shown.length}곳`:more.length?`검색 결과 ${shown.length}${more.length===200?'곳 이상':'곳'}`:`${shown.length}곳`;$('empty').hidden=!!shown.length;$('empty').firstChild.textContent=onlyFav?'아직 찜한 곳이 없어요. 장소를 열고 "찜"을 눌러 보세요.':onlyOurs?'가족이 찜한 곳이 아직 없어요.':q.length&&!raw?'가게를 찾고 있어요.':q.length?`"${$('q').value.trim()}" 검색 결과가 없어요. 조사하기를 누르면 찾아서 지도에 넣어요.`:'조건에 맞는 곳이 없어요. 필터를 초기화해 보세요.';$('ask-new').hidden=$('ask-google').hidden=!q.length||!raw||onlyFav||onlyOurs;$('ask-google').href='https://www.google.com/maps/search/'+encodeURIComponent($('q').value.trim()+' 도쿄');$('clear').textContent=onlyFav||onlyOurs?'장소 둘러보기':q.length?'검색어 지우기':'필터 초기화';
+  const more=q.length&&!tag&&!rfOn()&&!onlyFav&&!onlyOurs&&!isStore(cat)?findMore(q,p=>inHood(p)&&(!onlyOpen||nowOpen(p)?.open)):[],known=shown.length;shown=shown.concat(more);
+  $('cnt').textContent=isStore(cat)?far?`가장 가까운 ${shown.length}곳`:`이 지도에 ${shown.length}곳`:q.length&&!raw?`${shown.length}곳, 더 찾는 중`:more.length?`검색 결과 ${num(Math.max(known+moreAll,shown.length))}곳`:`${shown.length}곳`;$('empty').hidden=!!shown.length;$('empty').firstChild.textContent=onlyFav?'아직 찜한 곳이 없어요. 장소를 열고 "찜"을 눌러 보세요.':onlyOurs?'가족이 찜한 곳이 아직 없어요.':q.length&&!raw?'가게를 찾고 있어요.':q.length?`"${$('q').value.trim()}" 검색 결과가 없어요. 조사하기를 누르면 찾아서 지도에 넣어요.`:'조건에 맞는 곳이 없어요. 필터를 초기화해 보세요.';$('ask-new').hidden=$('ask-google').hidden=!q.length||!raw||onlyFav||onlyOurs;$('ask-google').href='https://www.google.com/maps/search/'+encodeURIComponent($('q').value.trim()+' 도쿄');$('clear').textContent=onlyFav||onlyOurs?'장소 둘러보기':q.length?'검색어 지우기':'필터 초기화';
   const f=document.createDocumentFragment();
   const tip=isStore(cat)&&foods&&(cat==='conv'?[tag&&foods.items.some(f=>f.s===tag)?tag:'','편의점에서 꼭 먹어 볼 음식']:cat==='mart'?['마트','마트에서 살 만한 것']:null);
   if(tip){const n=foods.items.filter(f=>tip[0]?f.s===tip[0]:f.s!=='마트').length,li=el('li',cat),b=el('button','it food-link'),x=el('span','tx');b.type='button';x.append(el('strong','',cat==='conv'&&tip[0]?tip[0]+'에서 꼭 먹어 볼 음식':tip[1]),el('span','w',`추천 ${n}가지와 가격`));b.append(x,ic('next'));b.onclick=()=>openFoods(tip[0]);li.append(b);f.append(li)}
@@ -1006,7 +1002,7 @@ function openPoi(p){
   d.append(h,meta);if(p.h){const o=el('p','poi-h');const n=openMark(p,true);if(n)o.append(n,' ');o.append(p.h);d.append(o)}
   const zn=zoneAt(p.g);if(zn){const b=el('button','warn-line');b.type='button';b.append(ic('warn'),el('span','',`${zn.k} 안에 있어요. ${zn.when} 조심하세요.`));b.onclick=()=>openZone(zn);d.append(b)}
   const w=el('button','btn wide','이곳 조사하기');w.type='button';w.onclick=()=>askFor(p);
-  d.append(go,el('h3','','더 알고 싶다면'),el('p','sub','아직 조사하지 않은 곳이에요. 맡겨 두면 후기, 대표 메뉴, 가격, 영업시간을 찾아서 추천에 넣어요.'),w);
+  d.append(go,el('h3','','더 알고 싶다면'),el('p','sub','아직 조사하지 않은 곳이에요. 문을 닫았거나 옮겼을 수 있으니 가기 전에 구글 지도에서 확인하세요. 조사를 맡기면 후기, 대표 메뉴, 가격, 영업시간을 찾아서 추천에 넣어요.'),w);
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');focus(p.g,17);
   pickSync();document.dispatchEvent(new CustomEvent('place-open',{detail:{id:null,spot:{...dot},slot}}));
 }

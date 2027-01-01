@@ -17,6 +17,8 @@ const between = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 let left = 0;
 let picked = null;
 let wide = false;
+const system = matchMedia('(prefers-color-scheme:dark)');
+const isDark = () => { const set = document.documentElement.dataset.theme; return set ? set === 'dark' : system.matches; };
 
 function title() {
   const day = today();
@@ -40,7 +42,7 @@ function sky() {
   const night = date === day && (hour >= 17 || hour < 6);
   const close = date === day && now?.hours.reduce((best, one) => (Math.abs(one[0] - hour) < Math.abs(best[0] - hour) ? one : best), now.hours[0]);
   const code = close ? close[2] : now?.code ?? 0;
-  const view = scene(code, night);
+  const view = scene(code, night, isDark());
   const box = el('header', 'sky');
   box.style.setProperty('--sky', view.sky);
   box.style.setProperty('--sky-ink', view.ink);
@@ -57,13 +59,15 @@ function sky() {
   const strip = el('div', 'sky-days');
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', '날짜별 예보');
-  for (const one of weatherDays().filter(item => item >= day)) {
+  const ahead = weatherDays().filter(item => item >= day);
+  const wet = ahead.some(one => weatherOn(one).rain >= 30);
+  for (const one of ahead) {
     const { code: look, high, low, rain } = weatherOn(one);
     const at = utc(one);
     const node = button('', '', () => { picked = one; draw(); });
     node.setAttribute('aria-pressed', one === date);
     node.setAttribute('aria-label', `${dateText(one)} ${wordOf(look)}, 최고 ${high}도, 최저 ${low}도`);
-    node.append(el('small', '', one === day ? '오늘' : WEEK[at.getUTCDay()]), el('span', '', `${at.getUTCMonth() + 1}/${at.getUTCDate()}`), skyIcon(look), el('b', '', `${high}°`), el('small', '', `${low}°`), el('small', 'wet', rain >= 30 ? `${rain}%` : ''));
+    node.append(el('small', '', one === day ? '오늘' : WEEK[at.getUTCDay()]), el('span', '', `${at.getUTCMonth() + 1}/${at.getUTCDate()}`), skyIcon(look), el('b', '', `${high}°`), el('small', '', `${low}°`), ...(wet ? [el('small', 'wet', rain >= 30 ? `${rain}%` : '')] : []));
     strip.append(node);
   }
   const more = button('sky-open', '', () => { wide = !wide; if (!wide) picked = null; draw(); });
@@ -116,6 +120,7 @@ export function start() {
   const check = () => { if (canSave()) missing().then(list => { if (left !== list.length) { left = list.length; draw(); } }).catch(() => {}); };
   onMe(() => { draw(); loadWanted(); });
   document.addEventListener('plan-change', draw);
+  system.addEventListener('change', draw);
   addEventListener('hashchange', () => { if (isOpen()) { picked = null; wide = false; draw(); check(); loadWanted(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); loadWanted(); } });
   setInterval(draw, 300_000);

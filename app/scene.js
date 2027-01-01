@@ -12,29 +12,40 @@ const LOOK = {
   snow: { sky: '#cbdae6', far: '#b3c7d6', near: '#8098aa', ink: '#16222a', light: true },
   night: { sky: '#15233f', far: '#1f3157', near: '#0c1730', ink: '#ffffff' },
 };
+// 어두운 화면에서 낮 하늘이 눈부시지 않게 쓰는 색
+const DIM = {
+  clear: { sky: '#2b4f6d', far: '#375f80', near: '#1b3449', ink: '#f2f6fa', light: true },
+  part: { sky: '#304f68', far: '#3c5f7a', near: '#1e3547', ink: '#f2f6fa', light: true },
+  cloud: { sky: '#3b4a55', far: '#485964', near: '#252f37', ink: '#f2f6fa', light: true },
+  fog: { sky: '#444c51', far: '#525b61', near: '#2c3337', ink: '#f2f6fa', light: true },
+  snow: { sky: '#3c4d5c', far: '#4b5e6e', near: '#263440', ink: '#f2f6fa', light: true },
+};
 const cloud = (x, y, size, color, move = '') => `<g class="${move}"><path transform="translate(${x} ${y}) scale(${size})" fill="${color}" d="M18 40a16 16 0 0 1 2-32 22 22 0 0 1 41-3 18 18 0 0 1 21 17 9 9 0 0 1-1 18z"/></g>`;
 const FAR = 'M0 300V226h22v-16h26v28h18v-44h24v30h20v-18h30v34h16v-58h10v-12h8v12h10v46h20v-24h28v32h18v-52h24v40h22v-20h26v34h18v-46h22v30h28v72z';
 const NEAR = 'M0 300v-38h30v-24h34v32h22v-46h32v38h26v-20h26v26h58v-8h40v22h30v-52h28v34h24v-22h40v58z';
-const TOWER = '<g transform="translate(250 142) scale(.88)"><path fill="#e2583e" d="M14 0h2l1 34 4 40 7 46 14 62h-9l-11-38H8l-11 38h-9L2 120l7-46 4-40z"/><path fill="#fff" opacity=".9" d="M12 48h6l1 10h-8zM6 86h18l1 9H5z"/></g>';
+const TOWER = '<g transform="translate(246 142) scale(.88)"><path fill="#e2583e" d="M14 0h2l1 34 4 40 7 46 14 62h-9l-11-38H8l-11 38h-9L2 120l7-46 4-40z"/><path fill="#fff" opacity=".9" d="M12 48h6l1 10h-8zM6 86h18l1 9H5z"/></g>';
 const windows = [[36, 246], [46, 256], [92, 232], [104, 246], [98, 262], [150, 262], [162, 270], [286, 262], [318, 232], [328, 248], [322, 264], [372, 256], [380, 270]];
 
-export function scene(code, night) {
+// 글자가 놓이는 왼쪽에는 비와 눈을 옅게 그립니다.
+const faint = x => (x < 225 ? .18 : .6);
+
+export function scene(code, night, dark) {
   const kind = kindOf(code);
-  const look = night && !['rain', 'storm', 'snow'].includes(kind) ? LOOK.night : LOOK[kind];
-  const white = look === LOOK.night ? '#33466e' : kind === 'rain' ? '#73899a' : kind === 'storm' ? '#5a657f' : '#ffffff';
+  const look = night && !['rain', 'storm', 'snow'].includes(kind) ? LOOK.night : (dark && DIM[kind]) || LOOK[kind];
+  const white = look === LOOK.night ? '#33466e' : kind === 'rain' ? '#73899a' : kind === 'storm' ? '#5a657f' : look === DIM[kind] ? '#8c9ba6' : '#ffffff';
   const parts = [];
   if (look === LOOK.night) {
-    parts.push('<path fill="#ffe9a8" d="M322 84a26 26 0 1 0 22 36 21 21 0 0 1-22-36z"/>');
+    parts.push('<path transform="translate(-20 20)" fill="#ffe9a8" d="M322 84a26 26 0 1 0 22 36 21 21 0 0 1-22-36z"/>');
     for (const [x, y, r] of [[210, 60, 1.4], [252, 96, 1.1], [286, 52, 1.6], [366, 70, 1.2], [180, 104, 1], [354, 150, 1.3], [262, 142, 1]]) parts.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`);
-  } else if (kind === 'clear' || kind === 'part') parts.push('<circle cx="318" cy="112" r="40" fill="#ffe89a"/><circle cx="318" cy="112" r="28" fill="#ffc928"/>');
-  if (kind !== 'clear') parts.push(cloud(kind === 'part' ? 286 : 262, kind === 'part' ? 112 : 76, 1, white, 'drift'));
+  } else if (kind === 'clear' || kind === 'part') parts.push(`<circle cx="304" cy="136" r="33" fill="#ffe08a" opacity="${look === DIM[kind] ? .35 : .9}"/><circle cx="304" cy="136" r="24" fill="#ffc928"/>`);
+  if (kind !== 'clear') parts.push(cloud(kind === 'part' ? 288 : 236, kind === 'part' ? 138 : 84, 1, white, 'drift'));
   if (!['clear', 'part'].includes(kind)) parts.push(cloud(330, 128, .7, white, 'drift slow'), cloud(176, 92, .55, white, 'drift slow'));
   parts.push(`<path fill="${look.far}" d="${FAR}"/>`, TOWER, `<path fill="${look.near}" d="${NEAR}"/>`);
   if (!look.light) for (const [x, y] of windows) parts.push(`<rect x="${x}" y="${y}" width="5" height="6" rx="1" fill="#ffd76a"/>`);
   if (kind === 'fog') parts.push('<path d="M0 210h390M0 236h390M0 262h390" stroke="#fff" stroke-width="12" opacity=".35"/>');
-  if (kind === 'rain' || kind === 'storm') parts.push(`<g class="fall" stroke="#cfe6f5" stroke-width="2" stroke-linecap="round" opacity=".7">${Array.from({ length: 34 }, (_, i) => { const x = (i * 71) % 400; const y = (i * 53) % 300; return `<path d="M${x} ${y}l-4 13"/><path d="M${x} ${y - 300}l-4 13"/>`; }).join('')}</g>`);
+  if (kind === 'rain' || kind === 'storm') parts.push(`<g class="fall" stroke="#cfe6f5" stroke-width="1.700" stroke-linecap="round">${Array.from({ length: 30 }, (_, i) => { const x = (i * 71) % 400; const y = (i * 53) % 300; return `<path opacity="${faint(x)}" d="M${x} ${y}l-4 13M${x} ${y - 300}l-4 13"/>`; }).join('')}</g>`);
   if (kind === 'storm') parts.push('<path fill="#ffd400" d="M306 130l-16 30h12l-6 24 22-34h-13l9-20z"/>');
-  if (kind === 'snow') parts.push(`<g class="fall slow" fill="#fff">${Array.from({ length: 30 }, (_, i) => { const x = (i * 83) % 390; const y = (i * 47) % 300; const r = 2 + (i % 3); return `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y - 300}" r="${r}"/>`; }).join('')}</g>`);
+  if (kind === 'snow') parts.push(`<g class="fall slow" fill="#fff">${Array.from({ length: 30 }, (_, i) => { const x = (i * 83) % 390; const y = (i * 47) % 300; const r = 2 + (i % 3); return `<g opacity="${faint(x) + .2}"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y - 300}" r="${r}"/></g>`; }).join('')}</g>`);
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 390 300');
   svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');

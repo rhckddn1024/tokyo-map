@@ -261,7 +261,8 @@ const pointOf = event => {
   return { lat, lng };
 };
 // 앞뒤 일정 사이 이동. 직선거리에 1.3을 곱하고 1분에 75m를 걷는 것으로 계산합니다.
-function drawMove(before, after) {
+// label을 주면 걸리는 시간(분)과 이동 방법을 받아 문구를 만듭니다.
+function drawMove(before, after, label) {
   const [a, b] = [before, after].map(pointOf);
   const far = a && b ? meters(a, b) * 1.3 : 0;
   if (far < 60) return null;
@@ -273,12 +274,12 @@ function drawMove(before, after) {
       fill(dialog, `${before.title} → ${after.title}`, () => dialog.close(), window.app.rideBox(way), Object.assign(link('btn key wide', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=transit`, '구글 지도에서 시간표 보기'), { target: '_blank', rel: 'noopener' }));
     });
     const names = [...new Set(way.rides.map(one => one.name.replace(/ \(.*/, '')))];
-    node.append(`전철 약 ${way.min}분, ${names[0]}${names.length > 1 ? `, 갈아타기 ${way.rides.length - 1}번` : ''}`, icon('next'));
+    node.append(label?.(way.min, '전철') ?? `전철 약 ${way.min}분, ${names[0]}${names.length > 1 ? `, 갈아타기 ${way.rides.length - 1}번` : ''}`, icon('next'));
     return el('li', 'move', node);
   }
   const onFoot = walk <= 25;
   const node = link('plan-move', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${onFoot ? 'walking' : 'transit'}`,
-    onFoot ? `걸어서 약 ${walk}분` : `약 ${(far / 1000).toFixed(1)}km, 지하철 길찾기`, icon('next'));
+    onFoot && label ? label(walk, '걸어서') : onFoot ? `걸어서 약 ${walk}분` : `약 ${(far / 1000).toFixed(1)}km, 지하철 길찾기`, icon('next'));
   node.target = '_blank';
   node.rel = 'noopener';
   return el('li', 'move', node);
@@ -489,13 +490,18 @@ function drawDay(date, notice) {
   const sky = weatherText(date);
   if (sky) notice = [...notice, el('p', 'plan-sky', sky, Object.assign(link('', 'https://open-meteo.com/', 'Open-Meteo'), { target: '_blank', rel: 'noopener' }))];
   const canOrder = events.filter(event => event.start && located(event)).length > 2 && events.filter(event => event.start).length <= MOST;
-  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), canOrder ? button('btn wide', '순서 정리', () => openOrder(date)) : button('btn wide', '코스 짜기', () => openCourse(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
+  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도 보기', () => showOnMap(date)), canOrder ? button('btn wide', '순서 정리', () => openOrder(date)) : button('btn wide', '코스 짜기', () => openCourse(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
   if (!events.length) {
     return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '코스 짜기를 누르면 동네만 골라서 하루를 채울 수 있어요. 지도에서 장소를 열고 "일정에 추가"를 눌러도 돼요.')), add()];
   }
   const timed = events.filter(event => event.start);
   const loose = events.filter(event => !event.start);
   const parts = [head, ...notice];
+  // 첫 일정에 맞춰 숙소에서 나갈 시각과, 마지막 일정을 마치고 숙소에 도착할 시각. 나갈 때는 5분 여유를 둡니다.
+  const stay = { title: '숙소', lat: window.app.home()[0], lng: window.app.home()[1] };
+  const late = value => value >= 24 * 60 + 15;
+  const goOut = first => drawMove(stay, first, (min, how) => { const at = Math.floor((inMinutes(first.start) - min - 5) / 5) * 5; return at >= 0 && `${inClock(at)} 숙소에서 출발, ${how} ${min}분`; });
+  const goBack = last => drawMove(last, stay, (min, how) => { const at = Math.ceil((endOf(last) + min) / 5) * 5; return how === '전철' && late(at) ? `숙소까지 ${how} ${min}분, 막차 시간 확인` : `${inClock(at % (24 * 60))} 숙소 도착, ${how} ${min}분`; });
   let end = 0;
   if (timed.length) {
     parts.push(el('ol', 'plan-line', ...timed.flatMap((event, i) => {
@@ -506,7 +512,7 @@ function drawDay(date, notice) {
       const gap = (next ? Number(next.start.slice(0, 2)) * 60 + Number(next.start.slice(3)) : 23 * 60) - endOf(event);
       const idea = gap >= 90 && pointOf(event) && button('plan-move', '', () => openSuggest(event));
       if (idea) idea.append(icon('plus'), next ? `${minutesText(gap)} 비어 있어요. 근처 추천` : '다음에 갈 만한 곳');
-      return [i > 0 && drawMove(timed[i - 1], event), drawEvent(event, clash), idea && el('li', 'move', idea)].filter(Boolean);
+      return [i > 0 ? drawMove(timed[i - 1], event) : goOut(event), drawEvent(event, clash), idea && el('li', 'move', idea), !next && goBack(event)].filter(Boolean);
     })));
   }
   if (loose.length) parts.push(el('h2', 'plan-loose', '시간 미정'), el('ul', 'plan-line loose', ...loose.map(event => drawEvent(event))));

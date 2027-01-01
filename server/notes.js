@@ -23,7 +23,7 @@ async function content(request, env, user, max, old) {
 const open = row => ({ ...row, photos: JSON.parse(row.photos), places: JSON.parse(row.places) });
 
 export async function listNotes(request, env, user) {
-  const { results } = await env.DB.prepare('SELECT id, body, photos, places, at FROM notes WHERE user = ? ORDER BY at DESC').bind(user.id).all();
+  const { results } = await env.DB.prepare(`SELECT id, body, photos, places, at FROM notes WHERE user = ? AND id NOT LIKE '%:%' ORDER BY at DESC`).bind(user.id).all();
   return json({ notes: results.map(open) });
 }
 
@@ -37,7 +37,7 @@ export async function saveNote(request, env, user, id) {
 }
 
 export async function deleteNote(request, env, user, id) {
-  const [result] = await env.DB.batch([env.DB.prepare('DELETE FROM notes WHERE id = ? AND user = ?').bind(id, user.id), sweep(env, user.id)]);
+  const [result] = await env.DB.batch([env.DB.prepare(`DELETE FROM notes WHERE id = ? AND user = ? AND id NOT LIKE '%:%'`).bind(id, user.id), sweep(env, user.id)]);
   return changed(result, '이미 지운 메모예요');
 }
 

@@ -225,8 +225,8 @@ export function gate(reason, needGroup) {
 /* 화면 위쪽 제목 줄. 오른쪽에는 항상 내 프로필이 있습니다. */
 export function pageHead(title, ...extra) {
   const profile = el('a', 'me-link', face(me.user));
-  profile.href = '#group/me';
-  profile.setAttribute('aria-label', `${me.user.name}, 프로필과 설정`);
+  profile.href = `#group/p/${me.user.id}`;
+  profile.setAttribute('aria-label', `${me.user.name}, 내 기록과 설정`);
   return el('header', 'head', el('h1', '', title), ...extra, profile);
 }
 

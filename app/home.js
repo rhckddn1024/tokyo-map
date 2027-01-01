@@ -49,8 +49,8 @@ function sky() {
   box.style.setProperty('--sky-ink', view.ink);
   const top = el('div', 'sky-top', el('div', '', el('h1', '', title()), el('p', '', `${date === day ? '오늘 ' : ''}${dateText(date)} 도쿄`)));
   if (me.user) {
-    const profile = link('me-link', '#group/me', face(me.user));
-    profile.setAttribute('aria-label', `${me.user.name}, 프로필과 설정`);
+    const profile = link('me-link', `#group/p/${me.user.id}`, face(me.user));
+    profile.setAttribute('aria-label', `${me.user.name}, 내 기록과 설정`);
     top.append(profile);
   }
   box.append(view.svg, top);

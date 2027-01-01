@@ -3,6 +3,7 @@ package tokyomap;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -11,7 +12,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
@@ -27,15 +30,18 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /** 웹 주소를 그대로 띄운다. 화면은 모두 app/에 있고, 여기에는 웹에서 할 수 없는 일만 둔다. */
 public class MainActivity extends Activity {
-    private static final int ASK = 1, PICK = 2, SAVE = 3;
+    private static final int ASK = 1, PICK = 2, SAVE = 3, SHOOT = 4;
     private WebView web;
     private Consumer<Boolean> asked;
     private ValueCallback<Uri[]> picked;
     private String saving;
+    private Uri shot;
+    private TextToSpeech voice;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -53,17 +59,31 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         if (state == null || web.restoreState(state) == null) web.loadUrl(address(getIntent()));
         // 휴대폰을 껐다 켰거나 시스템이 멈춘 뒤에는 앱을 열 때 이어서 기록한다.
-        if (StayTracker.isOn(this) && StayTracker.allowed(this)) StayTracker.turnOn(this);
+        if (StayTracker.needed(this) && StayTracker.allowed(this)) startForegroundService(new Intent(this, StayTracker.class));
+        answered(getIntent());
+    }
+
+    /** 가족 알람을 눌러서 열었으면 소리를 끄고 확인했다고 알린다. */
+    private void answered(Intent intent) {
+        if (intent.getBooleanExtra("heard", false) && StayTracker.needed(this)) startForegroundService(new Intent(this, StayTracker.class).setAction("heard"));
     }
 
     private static String address(Intent intent) {
         String hash = intent.getStringExtra("hash");
+        // 구글 지도, 유튜브, 인스타그램에서 공유로 보낸 글과 주소
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            String title = intent.getStringExtra(Intent.EXTRA_SUBJECT), text = intent.getStringExtra(Intent.EXTRA_TEXT);
+            String all = ((title == null ? "" : title + "\n") + (text == null ? "" : text)).trim();
+            if (!all.isEmpty()) hash = "#add=" + Uri.encode(all.substring(0, Math.min(1500, all.length())));
+        }
         return StayTracker.HOST + "/" + (hash == null ? "" : hash);
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.hasExtra("hash")) web.loadUrl(address(intent));
+        setIntent(intent);
+        if (intent.hasExtra("hash") || Intent.ACTION_SEND.equals(intent.getAction())) web.loadUrl(address(intent));
+        answered(intent);
     }
 
     private void paint() {
@@ -78,7 +98,7 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration config) { super.onConfigurationChanged(config); paint(); }
     @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); web.saveState(state); }
     @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { web.destroy(); if (voice != null) voice.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
     static boolean ours(Uri uri) { return uri != null && uri.toString().startsWith(StayTracker.HOST + "/"); }
@@ -118,6 +138,17 @@ public class MainActivity extends Activity {
                 web.evaluateJavascript("window.stayAnswer && stayAnswer(" + ok + ")", null);
             }));
         }
+        /** 이 앱의 버전. app/live.js가 새 버전이 나왔는지 볼 때 쓴다. */
+        @JavascriptInterface public int version() { return 3; }
+        @JavascriptInterface public void askLive() {
+            runOnUiThread(() -> askLocation(ok -> {
+                if (ok) keepAwake();
+                web.evaluateJavascript("window.stayAnswer && stayAnswer(" + ok + ")", null);
+            }));
+        }
+        @JavascriptInterface public void live(boolean on) { runOnUiThread(() -> { if (!on || StayTracker.allowed(MainActivity.this)) StayTracker.setLive(MainActivity.this, on); }); }
+        @JavascriptInterface public void testRing() { Alarm.start(MainActivity.this, null); }
+        @JavascriptInterface public void speak(String text) { runOnUiThread(() -> say(text)); }
         @JavascriptInterface public void stop() { runOnUiThread(() -> StayTracker.turnOff(MainActivity.this)); }
         @JavascriptInterface public void places(String json) { StayTracker.store(MainActivity.this).edit().putString("places", json).apply(); }
         @JavascriptInterface public void share(String text) {
@@ -131,8 +162,43 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void say(String text) {
+        if (voice != null) { voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ja"); return; }
+        voice = new TextToSpeech(this, ready -> {
+            if (ready != TextToSpeech.SUCCESS || voice.setLanguage(Locale.JAPAN) < 0) {
+                android.widget.Toast.makeText(this, "휴대폰 설정에서 일본어 음성을 받아야 소리가 나요", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            voice.setSpeechRate(0.9f);
+            voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ja");
+        });
+    }
+
+    /** 사진을 찍어 앨범에 넣고 그 사진을 화면에 넘긴다. */
+    private boolean shoot() {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, "tokyo-" + System.currentTimeMillis() + ".jpg");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            shot = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (shot == null) return false;
+            startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION), SHOOT);
+            return true;
+        } catch (RuntimeException none) {
+            if (shot != null) getContentResolver().delete(shot, null, null);
+            shot = null;
+            return false;
+        }
+    }
+
     @Override protected void onActivityResult(int code, int result, Intent data) {
-        if (code == PICK && picked != null) {
+        if (code == SHOOT) {
+            if (result != RESULT_OK && shot != null) { getContentResolver().delete(shot, null, null); shot = null; }
+            if (picked != null) picked.onReceiveValue(shot == null ? null : new Uri[] {shot});
+            picked = null;
+            shot = null;
+        } else if (code == PICK && picked != null) {
             picked.onReceiveValue(result == RESULT_OK ? files(data) : null);
             picked = null;
         } else if (code == SAVE && result == RESULT_OK && data != null && saving != null) {
@@ -172,6 +238,7 @@ public class MainActivity extends Activity {
             if (picked != null) picked.onReceiveValue(null);
             picked = callback;
             boolean images = params.getAcceptTypes().length > 0 && params.getAcceptTypes()[0].startsWith("image/");
+            if (images && params.isCaptureEnabled() && shoot()) return true;
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(images ? "image/*" : "*/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
             try { startActivityForResult(pick, PICK); } catch (ActivityNotFoundException none) { picked = null; return false; }

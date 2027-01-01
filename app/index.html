@@ -1031,13 +1031,17 @@ $('pick-ok').onclick=()=>pickEnd(sel?{id:sel.id}:dot&&{name:spotName(dot.lat,dot
 /* 하루 일정을 번호로 보기 */
 let day=null;
 const dayLine=['day-edge','day-line'].map(className=>L.polyline([],{className,interactive:false})),dayPins=L.layerGroup();
-function endDay(){if(!day)return;day=null;document.body.classList.remove('routing');$('route').hidden=true;$('chips').hidden=false;dayLine.forEach(l=>l.remove());dayPins.remove();apply(true)}
+function endDay(){if(!day)return;day=null;document.body.classList.remove('routing');$('route').hidden=true;$('chips').hidden=false;dayLine.forEach(l=>l.remove());dayPins.remove();$('way').hidden=true;$('list').hidden=$('bar').hidden=false;apply(true)}
+const dayLabel=s=>(s.start?s.start+' ':'')+s.title;
+/* 가족 위치처럼 계속 바뀌는 표시는 지도를 움직이지 않고 자리만 옮긴다 */
+function moveDay(list){if(!day)return;dayPins.getLayers().forEach((m,i)=>{const s=list[i];if(!s)return;m.setLatLng([s.lat,s.lng]);const b=m.getElement()?.querySelector(':scope>b');if(b)b.textContent=dayLabel(s)})}
 function showDay(d){
   closeDetail();day=d;document.body.classList.add('routing');$('route').hidden=false;$('chips').hidden=$('tags').hidden=true;$('route-title').textContent=d.title;
-  dayPins.clearLayers().addTo(map);const line=d.stops.filter(s=>s.start).map(s=>[s.lat,s.lng]);dayLine.forEach(l=>l.setLatLngs(line).addTo(map));pins.show([]);let n=0;
-  for(const s of d.stops){const e=el('i','',s.start?++n:'·'),t=el('b','',(s.start?s.start+' ':'')+s.title);
+  dayPins.clearLayers().addTo(map);const line=d.line?.length||!d.stops.some(s=>s.start)?d.line??[]:d.stops.filter(s=>s.start).map(s=>[s.lat,s.lng]);dayLine.forEach(l=>{l.setLatLngs(line).addTo(map);const e=l.getElement();if(e)e.style.stroke=l===dayLine[1]&&d.color||''});pins.show([]);let n=0;
+  for(const s of d.stops){const e=s.mark??el('i','',s.start?++n:'·'),t=el('b','',dayLabel(s));
     dayPins.addLayer(L.marker([s.lat,s.lng],{zIndexOffset:900,title:s.title,alt:s.title,icon:L.divIcon({className:'day-pin',html:e.outerHTML+t.outerHTML,iconSize:[34,34]})}).on('click',s.open))}
-  snap('peek');map.fitBounds(L.latLngBounds(d.stops.map(s=>[s.lat,s.lng])),{paddingTopLeft:[50,150],paddingBottomRight:[50,wide.matches?50:190],maxZoom:17,animate:false});
+  if(d.panel){$('way').replaceChildren(d.panel);$('way').scrollTop=0;$('way').hidden=false;$('list').hidden=$('bar').hidden=true}
+  snap(d.panel?'half':'peek');map.fitBounds(L.latLngBounds([...d.stops.map(s=>[s.lat,s.lng]),...line]),{paddingTopLeft:[50,d.panel?100:150],paddingBottomRight:[50,wide.matches?50:d.panel?H()-tops().half+40:190],maxZoom:17,animate:false});
 }
 $('route-x').onclick=()=>{const b=(way||day)?.back;way?endWay():endDay();b?.()};
 
@@ -1263,7 +1267,9 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     setOurs(list){ours=new Map(list);if(!ours.size)onlyOurs=false;chips();apply(true)},
     spotName,
     openSpot,
-    showDay,
+    showDay(d){showMap();endWay();endDay();showDay(d)},
+    moveDay,
+    focus:g=>focus(g,17),
     openWay,
     here:wayHere,
     picks(){const near=P.filter(p=>p.i.length&&p.gs&&p.min<=35&&!nowOpen(p)?.shut).sort((a,b)=>b.wr-a.wr).slice(0,60);const day=Math.floor((Date.now()+324e5)/864e5),out=[];for(let i=0;i<near.length&&out.length<8;i++){const p=near[(i*7+day*8)%near.length];if(!out.includes(p)&&out.filter(x=>x.c===p.c).length<3)out.push(p)}return out},

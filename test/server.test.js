@@ -466,3 +466,62 @@ test('후기는 한 장소에 하나이고 같은 그룹 사람에게만 보인�
   await call('DELETE', `reviews/${reviews[0].id}`, null, a.cookie);
   assert.equal((await call('GET', 'reviews', null, a.cookie)).body.reviews.length, 0);
 });
+
+test('지금 위치는 켠 그룹에만 보이고, 끄면 바로 지워진다', async () => {
+  const here = { lat: 35.69, lng: 139.7, acc: 20, battery: 55 };
+  await call('PUT', 'here', here, bob.cookie);
+  assert.deepEqual((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people, []);
+  assert.equal((await call('POST', `groups/${grp}/ring/${bob.id}`, null, ann.cookie)).status, 409);
+  assert.equal((await call('PUT', 'live', { groups: [grp] }, bob.cookie)).status, 204);
+  assert.equal((await call('PUT', 'live', { groups: [other] }, bob.cookie)).status, 404);
+  await call('PUT', 'here', here, bob.cookie);
+  const [seen] = (await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people;
+  assert.equal(seen.user, bob.id);
+  assert.equal(seen.lat, 35.69);
+  assert.equal(seen.battery, 55);
+  assert.equal((await call('GET', `groups/${grp}/live`, null, eve.cookie)).status, 404);
+
+  assert.equal((await call('POST', `groups/${grp}/ring/${bob.id}`, null, eve.cookie)).status, 404);
+  assert.equal((await call('POST', `groups/${grp}/ring/${bob.id}`, null, ann.cookie)).status, 200);
+  assert.equal((await call('GET', 'ring', null, bob.cookie)).body.ring.by, ann.id);
+  assert.equal((await call('PUT', 'here', here, bob.cookie)).body.ring.by, ann.id);
+  await call('POST', 'ring/heard', null, bob.cookie);
+  assert.equal((await call('GET', 'ring', null, bob.cookie)).body.ring, null);
+  assert.ok((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people[0].ring.heard);
+
+  await call('PUT', 'live', { groups: [] }, bob.cookie);
+  assert.deepEqual((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people, []);
+  assert.ok((await call('GET', 'notes', null, bob.cookie)).body.notes.every(note => !note.id.includes(':')));
+});
+
+test('다닌 길은 공개한 사람 것만 보이고 숨긴 곳 근처는 빠진다', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const date = new Date(now * 1000 + 9 * 36e5).toISOString().slice(0, 10);
+  const from = Math.max(now - 3000, Math.floor(Date.parse(`${date}T00:00:00+09:00`) / 1000));
+  const line = [[from, 35.69, 139.7], [from + 1, 35.70, 139.71], [from + 2, 35.71, 139.72]];
+  const path = `groups/${grp}/trail/${bob.id}?date=${date}`;
+  await call('PUT', 'here', { line }, bob.cookie);
+  await call('PUT', 'here', { line: [...line, [now + 9e6, 1, 1], 'x'] }, bob.cookie);
+  assert.equal((await call('GET', path, null, bob.cookie)).body.line.length, 3);
+  await call('PATCH', `groups/${grp}/share`, { share: false }, bob.cookie);
+  assert.equal((await call('GET', path, null, ann.cookie)).body.line.length, 0);
+  await call('PATCH', `groups/${grp}/share`, { share: true }, bob.cookie);
+  assert.equal((await call('GET', path, null, ann.cookie)).body.line.length, 3);
+  const id = randomUUID();
+  await call('PUT', `visits/${id}`, { start: new Date(from * 1000).toISOString(), end: new Date(from * 1000).toISOString(), lat: 35.70, lng: 139.71 }, bob.cookie);
+  await call('PATCH', `visits/${id}`, { hide: true }, bob.cookie);
+  assert.deepEqual((await call('GET', path, null, ann.cookie)).body.line.map(point => point[1]), [35.71]);
+  assert.equal((await call('GET', path, null, bob.cookie)).body.line.length, 3);
+  assert.equal((await call('GET', path, null, eve.cookie)).status, 404);
+  await call('DELETE', 'visits', null, bob.cookie);
+  assert.equal((await call('GET', path, null, bob.cookie)).body.line.length, 0);
+});
+
+test('알림 열쇠는 늘 같고, 모르는 주소로는 알림을 보내지 않는다', async () => {
+  const { key } = (await call('GET', 'push', null, ann.cookie)).body;
+  assert.equal(key.length, 87);
+  assert.equal((await call('GET', 'push', null, bob.cookie)).body.key, key);
+  for (const endpoint of ['http://fcm.googleapis.com/x', 'https://example.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://fcm.googleapis.com:8443/x']) assert.equal((await call('PUT', 'push', { endpoint }, ann.cookie)).status, 400, endpoint);
+  assert.equal((await call('PUT', 'push', { endpoint: 'https://web.push.apple.com/abc' }, ann.cookie)).status, 204);
+  assert.equal((await call('DELETE', 'push', { endpoint: 'https://web.push.apple.com/abc' }, ann.cookie)).status, 204);
+});

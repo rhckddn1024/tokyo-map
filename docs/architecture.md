@@ -110,6 +110,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`, `openSpot({lat, lng, name})`, `spotName(lat, lng)`, `showDay({title, stops, back})`, `showPhoto(src)`, `pick()`. `pick()`은 지도에서 장소를 고르게 하고 `{id}`나 `{name, lat, lng}`, 취소하면 `null`을 돌려줍니다. 준비되면 `app-ready`를 보냅니다.
 - `place-open` `{id, spot, slot, ours}`: `ours`에는 우리 후기를 그립니다. 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
 - `findClips(word)`는 후기, 게시물, 영상, 메뉴를 찾아 붙일 수 있는 모양으로 줍니다. 공유 단추를 누르면 `share-clip`을 보내고 `memo.js`가 창을 엽니다.
+- 환율은 기기에서 `open.er-api.com`에 하루 두 번까지만 물어봅니다. 보내는 정보는 없고, 받지 못하면 원화를 숨깁니다.
 - `#next`: 지도 목록 맨 위 칸. `plan.js`가 다음 일정을 그립니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 

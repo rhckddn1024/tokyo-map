@@ -274,7 +274,7 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 .choices{display:flex;flex-wrap:wrap;gap:8px}
 .choices button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px;font-weight:600}
 .choices [aria-pressed=true]{background:var(--ink);color:var(--panel)}
-.rate{display:flex;align-items:center;min-height:44px;margin:-10px 0 0 102px;padding:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.rate-line{display:flex;align-items:center;min-height:44px;margin:-10px 0 0 102px;padding:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .ours h3{display:flex;align-items:center;gap:8px}
 .avg{display:flex;align-items:center;gap:3px;font-size:16px;font-weight:700}
 .avg .ic{width:17px;height:17px}
@@ -298,3 +298,26 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 .people .btn{flex:none}
 @media (prefers-reduced-motion:reduce){.star-pick .ic{transition:none}}
 .panel .strip,.panel .tools{margin-inline:0;padding-inline:0}.panel .tool{padding-inline:0 12px}
+
+/* 붙인 후기와 게시물, 공유 창 */
+.clip{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.clip-by{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--sub)}
+.clip-by .ic{flex:none;width:16px;height:16px}
+.clip b{display:block;margin-top:4px;font-size:16px;font-weight:700;line-height:1.4}
+.clip-text{margin:4px 0 0;font-size:15px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.clip-go{display:flex;gap:16px;margin-bottom:-10px}
+.clip-go .text{display:inline-flex;align-items:center;min-height:44px;padding:0;font-size:14px;font-weight:600}
+.clip-list{display:flex;flex-direction:column}
+.clip-pick{display:block;width:100%;text-align:left}
+.clip-pick .clip-text,.panel>div>.clip .clip-text{display:-webkit-box;overflow:hidden;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.share-rows{display:flex;flex-direction:column;margin-top:8px}
+.share-row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:6px 0;text-align:left}
+.share-row>.ic{flex:none;width:22px;height:22px}
+.share-row span{min-width:0}
+.share-row b{display:block;overflow:hidden;font-size:16px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.share-row small{display:block;font-size:14px;color:var(--sub)}
+.by .share{margin:-10px -10px -10px auto}.by .text+.share{margin-left:0}
+.news .by p{flex:1;min-width:0;font-size:15px}
+.news .by small{flex:none}
+.news .spot i{background:var(--soft);color:var(--ink)!important}
+.notes small.at span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

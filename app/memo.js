@@ -1,12 +1,15 @@
 import * as api from './api.js';
-import { attachBox, drawAttached, placeName } from './attach.js';
+import { attachBox, clipCard, drawAttached, placeName } from './attach.js';
 import { drawNoGroup, gate, group, groupSwitch, loadMe, me, onMe, pageHead, signedOut } from './me.js';
-import { ago, alertLine, ask, button, el, face, icon, iconButton, link, run, segment, showToast } from './ui.js';
+import { ago, alertLine, ask, button, dateText, el, face, fill, icon, iconButton, link, openSheet, run, segment, showToast } from './ui.js';
 
 const root = document.getElementById('memo');
 const POLL = 20_000;
 let notes = null;
 let posts = null;
+let news = [];
+let shared = null;
+let writer = null;
 let postsOf = null;
 let problem = '';
 let turn = 0;
@@ -26,13 +29,19 @@ function handle(error) {
 }
 
 const titleOf = ({ body, photos, places }) => body.split('\n', 1)[0] || (places.length ? placeName(places[0]) : `사진 ${photos.length}장`);
-const blank = () => ({ id: crypto.randomUUID(), body: '', photos: [], places: [] });
+// 지도에서 공유한 것이 있으면 새 글에 붙인 채로 시작합니다.
+const blank = () => {
+  const places = shared ? [shared] : [];
+  shared = null;
+  return { id: crypto.randomUUID(), body: '', photos: [], places, fresh: places.length > 0 };
+};
 const restOf = body => body.split('\n').slice(1).join(' ').trim();
 
 /* 글쓰기: 개인 메모와 그룹 글이 같은 화면을 씁니다. */
 function drawWriter({ title, item, max, placeholder, hint, action, back, onSave, onDelete, extra }) {
   const text = Object.assign(el('textarea', 'writer'), { value: item.body, maxLength: max, placeholder });
-  const extras = attachBox(item);
+  const extras = attachBox(item, false, item.fresh);
+  writer = { hash: location.hash, extras };
   const same = () => text.value.trim() === item.body && !extras.changed();
   const alert = alertLine();
   const save = button('btn key', action, async () => {
@@ -47,7 +56,7 @@ function drawWriter({ title, item, max, placeholder, hint, action, back, onSave,
     }), el('h1', '', title), save),
     text, extras.strip, alert, extras.tools,
     el('footer', 'write-foot', el('span', 'sub', icon(hint.icon), hint.text), extra, onDelete && button('text danger', '삭제', onDelete)));
-  if (!item.body && !extras.value().photos.length) setTimeout(() => text.focus(), 50);
+  if (!item.body && !item.photos.length && !item.places.length) setTimeout(() => text.focus(), 50);
   return page;
 }
 
@@ -97,7 +106,7 @@ function drawNotes() {
   if (!notes.length) return el('div', 'blank', el('h2', '', '적어 둔 메모가 없어요'), el('p', 'sub', '예약 번호나 사고 싶은 물건을 적어 두세요. 다른 사람에게는 보이지 않아요.'));
   return el('ul', 'notes', ...notes.map(note => el('li', '', link('', `#memo/note/${note.id}`,
     el('span', '', el('b', '', titleOf(note)), restOf(note.body) && el('p', '', restOf(note.body)),
-      note.places.length > 0 && note.body && el('small', 'at', icon('map'), `${placeName(note.places[0])}${note.places.length > 1 ? ` 외 ${note.places.length - 1}곳` : ''}`),
+      note.places.length > 0 && note.body && el('small', 'at', icon(note.places[0].kind ? 'talk' : 'map'), el('span', '', placeName(note.places[0])), note.places.length > 1 && ` 외 ${note.places.length - 1}개`),
       el('small', '', ago(note.at))),
     note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' })))));
 }
@@ -133,11 +142,34 @@ function drawPostBody(post, full) {
   return [head, post.body && body, ...drawAttached(post)];
 }
 
+/* 일정을 추가한 소식. 같은 사람이 한 시간 안에 이어서 넣은 일정은 한 줄로 묶습니다. */
+const HOUR = 36e5;
+function timeline() {
+  const rows = [...posts.map(post => ({ made: post.made, post })), ...news.map(item => ({ made: item.made, items: [item] }))].sort((a, b) => (a.made < b.made ? 1 : -1));
+  const list = [];
+  for (const row of rows) {
+    const last = list.at(-1);
+    if (row.items && last?.items && last.items[0].user === row.items[0].user && new Date(last.items.at(-1).made) - new Date(row.made) < HOUR) last.items.push(...row.items);
+    else list.push(row);
+  }
+  return list;
+}
+function drawNews(items) {
+  const [first] = items;
+  const line = item => link('spot', `#plan/${item.date}`, el('i', '', icon('calendar')),
+    el('span', '', el('b', '', item.title), el('small', '', `${dateText(item.date)} ${item.start ?? '시간 미정'}`)), icon('next'));
+  const days = [...items].sort((a, b) => (`${a.date}${a.start ?? '99'}` < `${b.date}${b.start ?? '99'}` ? -1 : 1));
+  const rest = days.slice(3);
+  const list = el('ul', 'spots', ...days.slice(0, 3).map(item => el('li', '', line(item))));
+  const more = rest.length > 0 && button('text', `일정 ${rest.length}개 더 보기`, () => { list.append(...rest.map(item => el('li', '', line(item)))); more.remove(); });
+  return el('li', 'news', el('div', 'by', face(first), el('p', '', el('b', '', first.name), `님이 일정${items.length > 1 ? ` ${items.length}개` : ''}을 추가했어요`), el('small', '', ago(first.made))), list, more);
+}
+
 function drawFeed() {
   if (!posts) return loading();
-  if (!posts.length) return el('div', 'blank', el('h2', '', '첫 글을 올려 보세요'), el('p', 'sub', `${group().name} 사람들이 보고 댓글을 달 수 있어요.`));
-  return el('ul', 'feed', ...posts.map(post => el('li', '', ...drawPostBody(post),
-    el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글'))))));
+  if (!posts.length && !news.length) return el('div', 'blank', el('h2', '', '첫 글을 올려 보세요'), el('p', 'sub', `${group().name} 사람들이 보고 댓글을 달 수 있어요.`));
+  return el('ul', 'feed', ...timeline().map(({ post, items }) => (items ? drawNews(items) : el('li', '', ...drawPostBody(post),
+    el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글')))))));
 }
 
 function drawPost(id) {
@@ -196,14 +228,14 @@ function draw() {
   if (group() && tab === 'write') return root.replaceChildren(drawPostForm('new'));
   if (group() && tab === 'edit' && posts) return root.replaceChildren(drawPostForm(id));
   if (group() && tab === 'post') return root.replaceChildren(...drawPost(id));
-  const shared = tab === 'group';
+  const inGroup = tab === 'group';
   const top = root.scrollTop;
   root.replaceChildren(
-    pageHead('메모', shared && group() && groupSwitch()),
-    segment('메모 종류', [['', '내 메모'], ['group', '그룹']], shared ? 'group' : '', key => go(key ? '#memo/group' : '#memo')),
+    pageHead('메모', inGroup && group() && groupSwitch()),
+    segment('메모 종류', [['', '내 메모'], ['group', '그룹']], inGroup ? 'group' : '', key => go(key ? '#memo/group' : '#memo')),
     problem ? el('p', 'alert bar', problem) : '',
-    shared ? (group() ? drawFeed() : drawNoGroup('그룹을 만들면 서로 글을 올리고 댓글을 달 수 있어요.')) : drawNotes(),
-    shared && !group() ? '' : link('fab', shared ? '#memo/write' : '#memo/note/new', icon('pen'), shared ? '글쓰기' : '새 메모'));
+    inGroup ? (group() ? drawFeed() : drawNoGroup('그룹을 만들면 서로 글을 올리고 댓글을 달 수 있어요.')) : drawNotes(),
+    inGroup && !group() ? '' : link('fab', inGroup ? '#memo/write' : '#memo/note/new', icon('pen'), inGroup ? '글쓰기' : '새 메모'));
   root.scrollTop = top;
 }
 
@@ -221,8 +253,8 @@ async function loadPosts(sent) {
   try {
     const next = await api.getPosts(target);
     if (mine !== turn || target !== group()?.id) return;
-    const changed = JSON.stringify(next.posts) !== JSON.stringify(posts);
-    ({ posts } = next);
+    const changed = JSON.stringify([next.posts, next.news]) !== JSON.stringify([posts, news]);
+    ({ posts, news } = next);
     postsOf = target;
     problem = '';
     // 글이나 댓글을 쓰는 중에는 다시 그리지 않습니다.
@@ -244,10 +276,44 @@ async function refresh(first) {
   }
 }
 
+/* 지도에서 후기나 게시물의 공유 단추를 눌렀을 때 */
+const plainText = item => [item.title, item.text, item.from && `(${item.from})`].filter(Boolean).join('\n');
+function openShare(item) {
+  for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  const dialog = openSheet();
+  const alert = alertLine();
+  const row = (name, title, sub, onClick) => {
+    const node = button('share-row', '', onClick);
+    node.append(icon(name), el('span', '', el('b', '', title), sub && el('small', '', sub)));
+    return node;
+  };
+  const write = hash => { dialog.close(); shared = item; writing = ''; if (location.hash === hash) draw(); else go(hash); };
+  const open = writer && writing === writer.hash && root.querySelector('.writer') && !location.hash.startsWith('#memo') && writer;
+  const rows = [];
+  if (me.state === 'in') {
+    if (open) rows.push(row('pen', '쓰던 글에 붙이기', '', () => { if (open.extras.add(item)) { dialog.close(); go(open.hash); } }));
+    if (!open && group()) rows.push(row('group', '그룹에 올리기', `${group().name} ${group().members.length}명이 볼 수 있어요`, () => write('#memo/write')));
+    if (!open) rows.push(row('memo', '새 메모에 적기', '나만 볼 수 있어요', () => write('#memo/note/new')));
+    const recent = el('div', 'share-notes');
+    rows.push(recent);
+    (notes ? Promise.resolve() : loadNotes()).then(() => recent.replaceChildren(...(notes ?? []).filter(note => note.places.length < 10).slice(0, 3).map(note =>
+      row('plus', titleOf(note), '이 메모에 추가', () => run(dialog, alert, async () => {
+        await api.saveNote(note.id, { body: note.body, photos: note.photos, places: [...note.places, item] });
+        await loadNotes();
+        dialog.close();
+        showToast('메모에 추가했어요', link('', `#memo/note/${note.id}`, '메모 보기'));
+      })))));
+  } else rows.push(row('group', '로그인하고 그룹에 올리기', '', () => { dialog.close(); go('#group'); }));
+  if (navigator.share) rows.push(row('share', '다른 앱으로 보내기', '카카오톡, 문자', () => navigator.share({ text: plainText(item), url: item.url ?? location.origin }).then(() => dialog.close(), () => {})));
+  else if (navigator.clipboard) rows.push(row('share', '내용 복사', '', async () => { await navigator.clipboard.writeText([plainText(item), item.url].filter(Boolean).join('\n')); dialog.close(); showToast('복사했어요'); }));
+  fill(dialog, '공유', () => dialog.close(), clipCard(item, true), el('div', 'share-rows', ...rows), alert);
+}
+
 export function start() {
+  document.addEventListener('share-clip', event => openShare(event.detail));
   onMe(() => {
-    if (me.state === 'out') notes = posts = null;
-    if (postsOf !== group()?.id) posts = null;
+    if (me.state === 'out') { notes = posts = null; news = []; }
+    if (postsOf !== group()?.id) { posts = null; news = []; }
     draw();
     refresh(true);
   });

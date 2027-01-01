@@ -61,10 +61,27 @@ export async function checkPhotos(env, user, value, max) {
   return list;
 }
 
+// 후기, 게시물, 영상, 메뉴처럼 글로 된 것. 주소는 https만 받습니다.
+const KINDS = ['review', 'insta', 'video', 'menu'];
+function checkClip(item) {
+  if (!KINDS.includes(item.kind)) throw invalid('붙일 내용을 다시 골라 주세요');
+  const line = (name, max) => (typeof item[name] === 'string' ? item[name].trim().slice(0, max) : '');
+  const clip = { kind: item.kind, title: line('title', 120), text: line('text', 600), from: line('from', 80) };
+  if (!clip.title && !clip.text) throw invalid('붙일 내용을 다시 골라 주세요');
+  if (item.url) {
+    const url = URL.canParse(item.url) ? new URL(item.url) : null;
+    if (url?.protocol !== 'https:' || url.href.length > 500) throw invalid('주소를 확인해 주세요');
+    clip.url = url.href;
+  }
+  if (item.place) clip.place = placeId(item.place);
+  return clip;
+}
+
 export function checkPlaces(value) {
   const places = value ?? [];
-  if (!Array.isArray(places) || places.length > 10) throw invalid('장소는 10곳까지 붙일 수 있어요');
+  if (!Array.isArray(places) || places.length > 10) throw invalid('장소와 후기는 10개까지 붙일 수 있어요');
   return JSON.stringify(places.map(place => {
+    if (place?.kind !== undefined) return checkClip(place);
     if (place?.id !== undefined) return { id: placeId(place.id) };
     const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';
     const [lat, lng] = [coordinate(place?.lat, 90), coordinate(place?.lng, 180)];

@@ -3,7 +3,7 @@ import * as api from './api.js';
 import { attachBox, drawAttached } from './attach.js';
 import { me, onMe } from './me.js';
 import * as track from './track.js';
-import { ago, alertLine, ask, button, clock, dateText, el, face, field, fill, icon, link, openSheet, run, showToast, today } from './ui.js';
+import { ago, alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, link, openSheet, run, showToast, today } from './ui.js';
 
 const LABELS = ['', '별로예요', '그저 그래요', '괜찮아요', '좋아요', '최고예요'];
 let reviews = null;
@@ -107,17 +107,24 @@ export async function openReview(first, { visit = null, count = 0 } = {}) {
 /* 갔던 곳 아래에 붙는 줄 */
 export function rateLine(place, visit) {
   const old = myReview(place.id);
-  const node = button('rate', '', () => openReview(place, { visit }));
+  const node = button('rate-line', '', () => openReview(place, { visit }));
   node.append(old ? stars(old.stars) : '별점 남기기');
   node.setAttribute('aria-label', old ? `${place.k} 내 별점 ${old.stars}점, 고치기` : `${place.k} 별점 남기기`);
   return node;
 }
 
+const shareButton = item => {
+  const node = iconButton('share', '후기 공유', () => document.dispatchEvent(new CustomEvent('share-clip', { detail: item() })));
+  node.classList.add('share');
+  return node;
+};
+
 /* 후기 하나 */
 function card(row, withPlace) {
   const place = window.app.place(row.place);
   const head = el('div', 'by', face(row.by, 'small'), el('b', '', row.by.name), el('small', '', row.been ? `${dateText(row.been)} 방문` : ago(row.made)),
-    mine(row) && place && button('text', '고치기', () => openReview(place)));
+    mine(row) && place && button('text', '고치기', () => openReview(place)),
+    place && row.body && shareButton(() => ({ kind: 'review', title: place.k, text: row.body, from: `${row.by.name}, 별점 ${row.stars}점`, place: row.place })));
   const name = withPlace && place && button('spot-name', '', () => window.app.openPlace(row.place));
   if (name) name.append(el('b', '', place.k), icon('next'));
   return el('li', '', head, name, stars(row.stars), row.body && el('p', 'post-text', row.body), ...drawAttached({ photos: row.photos }));

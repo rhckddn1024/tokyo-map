@@ -363,7 +363,6 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 /* 인터넷이 끊겨 저장해 둔 내용을 보여 줄 때 */
 body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막으로 받은 내용이에요";flex:none;display:block;padding:10px 20px;background:var(--soft);font-size:14px;font-weight:600;text-align:center}
 
-/* 경비 정산 */
 .save-map{margin-top:12px}
 
 /* 홈 */

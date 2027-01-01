@@ -51,7 +51,7 @@ export async function listPosts(request, env, user, grp) {
       SELECT posts.id, posts.user, posts.body, posts.photos, posts.places, posts.made, posts.at, users.name, users.color, users.photo,
         (SELECT COUNT(*) FROM likes WHERE post = posts.id) AS likes,
         EXISTS (SELECT 1 FROM likes WHERE post = posts.id AND user = ?1) AS liked
-      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 AND posts.places NOT LIKE '[{"kind":"cost"%' AND posts.places NOT LIKE '[{"kind":"wanted"%' AND NOT EXISTS (SELECT 1 FROM events WHERE events.id = posts.id) ORDER BY posts.made DESC LIMIT 200
+      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 AND posts.places NOT LIKE '[{"kind":"cost"%' AND posts.places NOT LIKE '[{"kind":"wanted"%' AND posts.places NOT LIKE '[{"kind":"course"%' AND NOT EXISTS (SELECT 1 FROM events WHERE events.id = posts.id) ORDER BY posts.made DESC LIMIT 200
     `).bind(user.id, grp),
     env.DB.prepare(`
       SELECT comments.id, comments.post, comments.user, comments.body, comments.made, users.name, users.color, users.photo
@@ -92,6 +92,13 @@ export async function groupWanted(request, env, user, grp) {
 export async function openWanted(request, env) {
   const { results } = await env.DB.prepare(`SELECT id, places, made FROM posts WHERE ${WANTED} ORDER BY made DESC LIMIT 50`).all();
   return json({ wanted: results.map(wantedRow) });
+}
+
+/* 여행 코스. 그룹 사람 모두가 보고, 만든 사람만 고치고 지웁니다. */
+export async function groupCourses(request, env, user, grp) {
+  await requireMember(env, user, grp);
+  const { results } = await env.DB.prepare(`SELECT id, user, places, made, at FROM posts WHERE grp = ? AND places LIKE '[{"kind":"course"%' ORDER BY at DESC LIMIT 100`).bind(grp).all();
+  return json({ courses: results.map(({ places, ...row }) => { const [{ kind, ...course }] = JSON.parse(places); return { ...row, ...course }; }) });
 }
 
 export async function savePost(request, env, user, grp, id) {

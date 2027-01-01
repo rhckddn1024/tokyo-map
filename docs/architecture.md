@@ -26,6 +26,7 @@ app/
   wanted.js           지도에 없는 곳 조사 요청. 결과는 asked.json에 적습니다
   plan.js             캘린더와 하루 일정, 홈에 보이는 일정
   saved.js            지도와 사진을 미리 받아 두기
+  trip.js             여행 코스 만들기와 보기. courses.json은 유튜버 영상에 나온 코스
   course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
@@ -75,6 +76,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `PUT groups/:id/posts/:post/check` | 그룹 글의 체크리스트 한 줄을 체크합니다. 줄 앞의 `☐`, `☑`로 저장하고 그룹 사람 누구나 누를 수 있습니다 |
 | `PUT groups/:id/posts/:post/vote` | 투표 항목을 고르거나 뺍니다. 투표는 글의 `places`에 `{kind: 'vote', id, title, options: [{text, users}]}`로 들어가고, `users`는 이 요청으로만 바뀝니다 |
 | `GET groups/:id/wanted`, `GET wanted` | 조사 요청 목록. 요청 한 건은 글 하나이고 `places`에 `{kind: 'wanted', name, hint}`만 들어갑니다. `GET wanted`는 로그인 없이 읽고, 누가 요청했는지는 내보내지 않습니다 |
+| `GET groups/:id/courses` | 여행 코스 목록. 코스 하나는 글 하나이고 `places`에 `{kind: 'course', title, about, start, stops}`만 들어갑니다. `stops`는 `{id}` 또는 `{name, lat, lng}`에 머무는 시간 `min`, 메모 `note`, 정해진 시각 `at`을 더한 것입니다. 만들기, 고치기, 삭제는 글과 같은 요청을 씁니다 |
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |

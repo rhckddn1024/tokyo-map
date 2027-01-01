@@ -211,6 +211,15 @@ async function shareDay(date) {
   showToast('일정을 복사했어요');
 }
 
+// 지도 목록 위의 오늘 도쿄 날씨. 로그인하지 않아도 보입니다.
+function drawSky() {
+  const box = document.getElementById('sky');
+  const text = weatherText(today());
+  if (!box || !text) return;
+  box.textContent = `오늘 도쿄 ${text}`;
+  box.hidden = document.getElementById('kit')?.hidden ?? false;
+}
+
 /* 지도 목록 맨 위에 붙는 다음 일정 */
 function drawNext() {
   const box = document.getElementById('next');
@@ -571,7 +580,7 @@ function draw() {
     bar.setAttribute('role', 'status');
     notice.push(bar);
   }
-  loadWeather(draw);
+  loadWeather(skyChanged);
   root.replaceChildren(...(day ? drawDay(day, notice) : [...notice, ...drawCalendar()]));
 }
 
@@ -604,8 +613,16 @@ const refresh = () => {
   if (isOpen() && !document.hidden && me.state === 'in') load();
 };
 
+function skyChanged() {
+  drawSky();
+  draw();
+}
+
 function start() {
   let wasOpen = false;
+  drawSky();
+  loadWeather(skyChanged);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWeather(skyChanged); });
   const move = () => {
     closeSheet();
     closeToast();

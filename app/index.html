@@ -69,13 +69,14 @@ button:active{transform:scale(.97)}
 .pin b{position:absolute;top:33px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:600;font-size:13px;line-height:1.2;color:var(--ink);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 3px var(--halo),0 1px 2px var(--halo);display:none}
 .pin.lb b{display:block}
 .lo .pin i{width:16px;height:16px;border-width:1.5px}
+.far .pin i{width:10px;height:10px;border-width:1px;box-shadow:none}
 .lo .pin .ic{display:none}
 .pin.on i,.lo .pin.on i{width:40px;height:40px;border-width:3px}
 .pin.on .ic,.lo .pin.on .ic{display:block;width:22px;height:22px}
 .pin.on b{display:block;top:40px;font-weight:700;font-size:14px}
 .home i{width:38px;height:38px;border-radius:8px;background:var(--key);color:var(--onkey);border-color:var(--onkey)}
 .home .ic{width:22px;height:22px}
-.lo .home i{width:32px;height:32px}.lo .home .ic{display:block;width:18px;height:18px}
+.lo .home i,.far .home i{width:32px;height:32px}.lo .home .ic{display:block;width:18px;height:18px}
 .home b,.lo .home b{display:block;top:41px;font-weight:700}
 .zone{fill:var(--warn);fill-opacity:.13;stroke:var(--warn);stroke-opacity:.75;stroke-width:1.6;stroke-dasharray:5 5;cursor:pointer}
 .zone.on{fill-opacity:.24;stroke-dasharray:none}
@@ -511,10 +512,11 @@ const svg=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 /* 바탕 지도 */
 /* 범위와 칸 수는 tools/basemap.py와 같아야 한다. */
 const B=[[35.605,139.645],[35.735,139.83]],NX=14,NY=10;
-const ZONE=L.latLngBounds([[35.6015,139.641],[35.741,139.834]]),DRAWN=L.latLngBounds(B);
-const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:12,maxZoom:19,maxBounds:ZONE,maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
+/* 큰길, 철도, 물만 그려 둔 바깥 범위. tools/far.py와 같아야 한다. */
+const F=[[35.554,139.615],[35.79,139.935]],FAR=L.latLngBounds(F),DRAWN=L.latLngBounds(B);
+const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:10,maxZoom:19,maxBounds:FAR,maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
 const mx=lo=>(lo+180)/360,my=la=>{const s=Math.sin(la*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
-const G=65536,grid={base:new Map(),bld:new Map()};
+const G=65536,grid={base:new Map(),bld:new Map(),far:new Map()};
 let stamp=0;
 const add=(g,c,a,from)=>{
   const n=(a.length-from)/2,m=new Float64Array(n*2);let x=0,y=0,x0=9,y0=9,x1=0,y1=0;
@@ -534,19 +536,23 @@ const Base=L.GridLayer.extend({createTile(co){
   const t=document.createElement('canvas'),d=Math.min(devicePixelRatio||1,2),z=co.z,S=256;t.width=t.height=S*d;
   const c=t.getContext('2d');c.scale(d,d);c.lineJoin='round';
   const n=2**z*S,ox=co.x*S,oy=co.y*S,X=u=>u*n-ox,Y=v=>v*n-oy;
-  c.fillStyle=col.land;const bx=X(mx(B[0][1])),by=Y(my(B[1][0]));c.fillRect(bx,by,X(mx(B[1][1]))-bx,Y(my(B[0][0]))-by);
+  const rect=b=>{const x=X(mx(b[0][1])),y=Y(my(b[1][0]));return [x,y,X(mx(b[1][1]))-x,Y(my(b[0][0]))-y]},inB=rect(B),hit=inB[0]<S&&inB[1]<S&&inB[0]+inB[2]>0&&inB[1]+inB[3]>0,full=inB[0]<=0&&inB[1]<=0&&inB[0]+inB[2]>=S&&inB[1]+inB[3]>=S;
+  const draw=(from,box)=>{c.save();c.beginPath();c.rect(...rect(box));c.clip();c.fillStyle=col.land;c.fillRect(0,0,S,S);
   const path=(fs,close)=>{c.beginPath();for(const f of fs){const m=f.m;c.moveTo(X(m[0]),Y(m[1]));for(let i=2;i<m.length;i+=2)c.lineTo(X(m[i]),Y(m[i+1]));if(close)c.closePath()}};
-  const by_={};for(const f of pick(grid.base,z,co.x,co.y))(by_[f.c]??=[]).push(f);
+  const by_={};for(const f of pick(from,z,co.x,co.y))(by_[f.c]??=[]).push(f);
   for(const [k,v] of [['s','green'],['g','green'],['f','wood'],['w','water']])if(by_[k]){path(by_[k],1);c.fillStyle=col[v];c.fill('nonzero')}
-  if(z>=16){const b=pick(grid.bld,z,co.x,co.y);if(b.length){path(b,1);c.fillStyle=col.bld;c.fill()}}
+  if(z>=16&&from===grid.base){const b=pick(grid.bld,z,co.x,co.y);if(b.length){path(b,1);c.fillStyle=col.bld;c.fill()}}
   const k=2**(z-16)*1.15;
   const stroke=(cl,w,s,dash)=>{if(!by_[cl])return;path(by_[cl]);c.lineWidth=w;c.strokeStyle=s;c.setLineDash(dash||[]);c.stroke()};
   c.lineCap='round';
   if(z>=16)stroke('p',Math.max(1,1.2*k),col.path);
-  const rs=z<14?['r3','r4','r5']:z<15?['r2','r3','r4','r5']:['r0','r1','r2','r3','r4','r5'],kk=z<16?Math.max(k,.55):Math.min(k,4.5);
-  for(const r of rs)stroke(r,W[r]*kk+1.6,r==='r5'||r==='r4'?col.hwyedge:col.edge);
-  c.lineCap='butt';stroke('rail',Math.max(1,1.1*Math.min(k,3)),col.rail);c.lineCap='round';
+  const rs=z<12?['r4','r5']:z<14?['r3','r4','r5']:z<15?['r2','r3','r4','r5']:['r0','r1','r2','r3','r4','r5'],kk=z<13?.55*2**((z-13)*.55):z<16?Math.max(k,.55):Math.min(k,4.5),rim=z<12?.8:1.6;
+  for(const r of rs)stroke(r,W[r]*kk+rim,r==='r5'||r==='r4'?col.hwyedge:col.edge);
+  c.lineCap='butt';stroke('rail',z<12?.8:Math.max(1,1.1*Math.min(k,3)),col.rail);c.lineCap='round';
   for(const r of rs)stroke(r,W[r]*kk,r==='r5'||r==='r4'?col.hwy:col.road);
+  c.restore()};
+  /* 아주 멀리서는 가벼운 자료만, 가까이에서는 중심부를 자세한 자료로 덮어 그린다. */
+  if(z<12||!full)draw(grid.far,F);if(z>=12&&hit)draw(grid.base,B);
   return t;
 }});
 readCol();
@@ -556,7 +562,8 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
 new MutationObserver(repaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* 역 이름 */
-get('stations.json').then(a=>{for(const [n,la,lo,z] of a){
+const OUTER=[['하네다공항',35.5565,139.7845,10],['도쿄 디즈니랜드',35.6329,139.8804,10],['기타센주역',35.7495,139.8051,10],['아카바네역',35.7781,139.7207,10],['네리마역',35.7379,139.6541,11],['가마타역',35.5624,139.716,10],['무사시코스기역',35.5757,139.6597,10],['지유가오카역',35.6075,139.6688,11],['고이와역',35.7332,139.8818,10],['이치카와역',35.7289,139.9082,11],['우라야스역',35.6658,139.893,11],['가사이린카이코엔역',35.6444,139.8616,12],['신키바역',35.6461,139.8273,11],['시바마타역',35.7564,139.8752,11],['니시아라이역',35.7773,139.7903,11],['오모리역',35.5885,139.7279,12],['후타코타마가와역',35.6118,139.6268,11]],EARLY=new Set(['신주쿠역','시부야역','이케부쿠로역','우에노역','도쿄역','시나가와역','다이바역']);
+get('stations.json').then(a=>{const known=new Set(a.map(x=>x[0]));for(const [n,la,lo,at] of [...a,...OUTER.filter(x=>!known.has(x[0]))]){const z=EARLY.has(n)?10:at;
   const e=el('div');const s=el('span','',n);e.append(s);
   const m=L.marker([la,lo],{interactive:false,keyboard:false,zIndexOffset:-2000,icon:L.divIcon({className:'stn',html:e.innerHTML,iconSize:[0,0]})});
   const up=()=>map.getZoom()>=z?m.addTo(map):m.remove();map.on('zoomend',up);up();
@@ -717,7 +724,7 @@ const apply=keep=>{
 /* 이름표 겹침 막기 */
 const mc=document.createElement('canvas').getContext('2d');
 const labels=()=>{
-  const z=map.getZoom();$('map').classList.toggle('lo',z<16);
+  const z=map.getZoom();$('map').classList.toggle('lo',z<16);$('map').classList.toggle('far',z<13);
   const box=map.getSize(),taken=[];const hp=map.latLngToContainerPoint(hm.getLatLng());taken.push([hp.x-42,hp.y-22,hp.x+42,hp.y+40]);
   const vis=shown.map(p=>({p,q:map.latLngToContainerPoint(p.g)})).filter(o=>o.q.x>-40&&o.q.y>-40&&o.q.x<box.x+40&&o.q.y<box.y+40);
   for(const o of vis)taken.push([o.q.x-13,o.q.y-13,o.q.x+13,o.q.y+13]);
@@ -736,13 +743,13 @@ const place=()=>{if(wide.matches){$('sheet').style.top='';$('ctl').style.bottom=
 /* 멀리서 볼 때 그려진 지도 밖이 보이지 않게 하고, 화면 크기가 바뀌어도 보던 곳을 유지한다. */
 const free=()=>wide.matches||!$('aim').hidden,low=()=>free()?0:H()-tops()[pos==='full'?'half':pos];
 const mid=()=>free()?H()/2:(112+H()-low())/2;
-const area=z=>z>=16?ZONE:L.latLngBounds(DRAWN.getNorthWest(),map.unproject(map.project(DRAWN.getSouthEast(),z).add([0,low()]),z));
+const area=z=>L.latLngBounds(FAR.getNorthWest(),map.unproject(map.project(FAR.getSouthEast(),z).add([0,low()]),z));
 const limit=L.Map.prototype._limitCenter;
 /* 길찾기에서는 끝에 있는 역까지 보이게 지도 밖으로 조금 나가게 둔다 */
 map._limitCenter=(c,z)=>document.body.classList.contains('on-way')?c:limit.call(map,c,z,area(z));
 const lim=()=>{const s=map.getSize();if(!s.x||!s.y)return;
-  const d=map.project(DRAWN.getSouthEast(),12).subtract(map.project(DRAWN.getNorthWest(),12));
-  const m=Math.min(16,Math.max(12,12+Math.log2(Math.max(s.x/d.x,(s.y-low())/d.y))));
+  const d=map.project(FAR.getSouthEast(),12).subtract(map.project(FAR.getNorthWest(),12));
+  const m=Math.min(16,Math.max(10,12+Math.log2(Math.max(s.x/d.x,(s.y-low())/d.y))));
   if(Math.abs(m-map.getMinZoom())>.001)map.setMinZoom(m);map.options.maxBounds=document.body.classList.contains('on-way')?null:area(map.getZoom())};
 const put=(g,z,animate)=>map.setView(map.unproject(map.project(g,z).add([0,map.getSize().y/2-mid()]),z),z,{animate});
 let spot=L.latLng(home),sizing=false;
@@ -1031,7 +1038,7 @@ picker.onchange=async()=>{
     const data=JSON.parse(await file.text());
     const {favs:ids,home:g}=data;
     if(data.format!=='tokyo-map-v1'||!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&/^p\d{3,6}$/.test(id))
-      ||!Array.isArray(g)||g.length!==2||!g.every(Number.isFinite)||!ZONE.contains(g))throw Error();
+      ||!Array.isArray(g)||g.length!==2||!g.every(Number.isFinite)||!FAR.contains(g))throw Error();
     const known=new Set(P.map(p=>p.id)),unique=[...new Set(ids)];
     const valid=unique.filter(id=>known.has(id)),missing=unique.length-valid.length;
     const added=valid.filter(id=>!favs.has(id)).length;
@@ -1201,10 +1208,11 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   document.dispatchEvent(new CustomEvent('app-ready'));
 }).catch(()=>{$('cnt').textContent='장소를 불러오지 못했어요. 새로고침해 주세요.'});
 get('rail.json').then(d=>{rail.use(d);rides();if(P.length)apply(true)}).catch(()=>{});
+get('far.json').then(d=>{for(const f of d)add(grid.far,f[0],f,1);base.redraw()}).catch(()=>{});
 get('base.json').then(d=>{for(const f of d)add(grid.base,f[0],f,1);base.redraw()}).catch(()=>{});
 /* 골목(way)과 건물(bld)은 칸으로 나눠 두고, 화면에 걸친 칸만 받는다. */
 const had=new Set();
-const tiles=()=>{const z=map.getZoom();if(z<15)return;const v=map.getBounds().pad(.3),cell=(x,a,b,n)=>Math.min(n-1,Math.max(0,Math.floor((x-a)/(b-a)*n))),want=[];
+const tiles=()=>{const z=map.getZoom();if(z<15)return;const v=map.getBounds().pad(.3);if(!v.intersects(DRAWN))return;const cell=(x,a,b,n)=>Math.min(n-1,Math.max(0,Math.floor((x-a)/(b-a)*n))),want=[];
   for(let i=cell(v.getWest(),B[0][1],B[1][1],NX);i<=cell(v.getEast(),B[0][1],B[1][1],NX);i++)for(let j=cell(v.getSouth(),B[0][0],B[1][0],NY);j<=cell(v.getNorth(),B[0][0],B[1][0],NY);j++)for(const k of z<16?['way']:['way','bld']){const f=`${k}/${i}-${j}.json`;if(!had.has(f)){had.add(f);want.push([k,f])}}
   if(want.length)Promise.all(want.map(([k,f])=>get(f).then(d=>{for(const x of d)k==='bld'?add(grid.bld,'b',x,0):add(grid.base,x[0],x,1)},()=>had.delete(f)))).then(()=>map.getZoom()>=15&&base.redraw())};
 map.on('moveend',tiles);tiles();

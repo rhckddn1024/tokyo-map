@@ -22,6 +22,7 @@ python3 -m http.server 8000 -d app
 | app/sw.js, app/manifest.webmanifest | PWA 설정 |
 | app/places.json | 앱이 읽는 장소 데이터. 직접 고치지 않습니다 |
 | app/base.json, app/way, app/bld | 지도 바탕(큰길과 철도, 골목, 건물). 서쪽은 시모키타자와, 동쪽은 스카이트리와 도요스, 북쪽은 이케부쿠로, 남쪽은 오다이바까지 들어 있습니다. `tools/osm.py`로 자료를 꺼낸 뒤 `tools/basemap.py`로 만듭니다 |
+| app/all.json, app/pins.js | 전체 지도에 나오는 모든 가게와 시설, 지도 표시 그리기. 자료는 `data/all.py`로 만듭니다 |
 | app/far.json | 중심부 바깥과 멀리서 볼 때 쓰는 지도(큰길, 철도, 물). `tools/far.py`로 만듭니다 |
 | app/rail.json, app/rail.js | 전철 노선과 정차역, 갈아타는 길 찾기. 자료는 `data/rail.py`로 만듭니다 |
 | app/stations.json | 지도에 쓰는 역 이름. `data/stations.py`로 만듭니다 |

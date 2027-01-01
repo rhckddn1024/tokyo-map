@@ -40,12 +40,14 @@ function row(item, redraw) {
   return el('li', '', open, mine);
 }
 
-export function openWanted() {
+export function openWanted(known = {}) {
   if (me.state !== 'in' || !group()) { location.hash = '#group'; return; }
   const dialog = openSheet();
   const alert = alertLine();
   const name = input({ name: 'name', maxLength: 60, placeholder: '예: 이치란 시부야점', required: true, autocomplete: 'off' });
   const hint = input({ name: 'hint', maxLength: 300, placeholder: '동네, 인스타그램이나 구글 지도 링크', autocomplete: 'off' });
+  name.value = (known.name ?? '').slice(0, 60);
+  hint.value = (known.hint ?? '').slice(0, 300);
   const send = button('btn key wide', '조사 요청', () => form.requestSubmit());
   const form = el('form', 'form', field('이름', name), field('위치나 링크 (선택)', hint), alert, send);
   form.addEventListener('submit', event => {
@@ -67,5 +69,7 @@ export function openWanted() {
 export function wantedBox() {
   const current = group()?.id === of ? list : [];
   return el('section', 'home-part wanted-box', el('h2', '', '지도에 없는 곳이 있나요?'), el('p', 'sub', '이름만 알려 주면 위치와 영업시간, 후기를 찾아서 지도에 추가해요.'),
-    current.length > 0 && el('ul', 'wanted', ...current.slice(0, 3).map(item => row(item))), button('btn wide', '조사하기', openWanted));
+    current.length > 0 && el('ul', 'wanted', ...current.slice(0, 3).map(item => row(item))), button('btn wide', '조사하기', () => openWanted()));
 }
+
+document.addEventListener('want', event => openWanted(event.detail));

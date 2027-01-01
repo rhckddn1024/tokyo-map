@@ -9,7 +9,7 @@
     '(?<dates>(?:\\d+월 ?)\\d+일?(?:[·~,] ?(?:\\d+월 ?)?\\d+일?)*)', '(?<newyear>연말연시|연초|정월)',
     `(?<days>매일|평일|주말|공휴일|(?<![가-힣])${DAY}(?:요일)?(?:[~·]${DAY}(?![가-힣]))*(?![가-힣])(?:·공휴일)?)`,
     '(?<range>\\d?\\d:\\d\\d ?~ ?(?:다음 날 ?|익일 ?)?\\d?\\d:\\d\\d)', '(?<from>\\d?\\d:\\d\\d(?:부터|~))', '(?<till>(?:다음 날 ?)?\\d?\\d:\\d\\d까지|~(?:새벽 )?\\d?\\d:\\d\\d)',
-    '(?<all>24시간(?: 영업)?)', '(?<off>휴무|휴관|휴점|정기휴일)', '(?<gap>[\\s/,.·]+)',
+    '(?<all>24시간(?: 영업)?)', '(?<off>휴무|휴관|휴점|정기휴일)', '(?<ask>링크에서 확인)', '(?<gap>[\\s/,.·]+)',
   ].join('|'), 'y');
   const minutes = text => { const [h, m] = /(\d+):(\d+)/.exec(text).slice(1).map(Number); return h * 60 + m; };
   const ends = (text, start) => { const end = minutes(text); return end <= start || /다음 날|익일/.test(text) && end < 1440 ? end + 1440 : end; };
@@ -41,7 +41,7 @@
   const cache = new Map();
   function parse(text) {
     if (cache.has(text)) return cache.get(text);
-    const plain = text.replace(/\([^)]*\)/g, ' ');
+    const plain = text.replace(/\([^)]*\)/g, ' ').replace(/([월화수목금토일매말])은 (?=링크에서 확인)/g, '$1 ');
     const rules = [];
     let on = null;
     let rule = null;
@@ -71,6 +71,7 @@
       else if (g.till) { if (!last) { clear = false; break; } add('open').ranges.push([last[0], ends(g.till, last[0])]); }
       else if (g.all || g.always) { last = [0, 1440]; add('open').ranges.push(last); }
       else if (g.off) { if (!on) { clear = false; break; } add('off'); }
+      else if (g.ask) { if (!on) { clear = false; break; } add('ask'); }
     }
     const result = clear && rules.some(one => one.kind === 'open') ? rules : null;
     cache.set(text, result);
@@ -78,9 +79,11 @@
   }
 
   // 나중에 적힌 규칙이 앞의 규칙보다 먼저이고, 휴무가 가장 먼저입니다.
+  // 그 요일을 모른다고 적어 둔 곳은 null을 돌려줍니다.
   const rangesOn = (rules, date) => {
     const fit = rules.filter(one => one.on(date));
     if (fit.some(one => one.kind === 'off')) return [];
+    if (fit.at(-1)?.kind === 'ask') return null;
     return fit.at(-1)?.ranges ?? [];
   };
   const text = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -90,8 +93,9 @@
     const rules = hours ? parse(hours) : null;
     if (!rules) return null;
     const today = rangesOn(rules, date);
+    if (!today) return null;
     if (today.some(([a, b]) => a === 0 && b === 1440)) return { open: true, all: true };
-    const late = rangesOn(rules, before(date)).find(([, b]) => b !== null && b - 1440 > min);
+    const late = rangesOn(rules, before(date))?.find(([, b]) => b !== null && b - 1440 > min);
     if (late) return { open: true, till: text(late[1]), left: late[1] - 1440 - min };
     if (!today.length) return { open: false, closed: true };
     const now = today.find(([a, b]) => min >= a && (b === null || min < b));

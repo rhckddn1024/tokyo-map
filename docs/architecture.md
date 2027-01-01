@@ -23,6 +23,7 @@ app/
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
   plan.js             캘린더와 하루 일정
+  course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
   weather.js          도쿄 날씨 예보. Open-Meteo에서 받고 보내는 정보는 없습니다

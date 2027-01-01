@@ -160,14 +160,31 @@ function drawPostForm(id) {
 
 const drawMissing = (text, back) => el('div', 'blank', el('h2', '', text), link('btn', back, '목록으로'));
 
+/* 글이 여섯 개를 넘으면 위에 검색창을 붙입니다. 검색어는 화면을 다시 그려도 남습니다. */
+const finding = { '': '', group: '' };
+function searchable(rows, textOf, drawList) {
+  const tab = route().tab === 'group' ? 'group' : '';
+  if (rows.length <= 6) { finding[tab] = ''; return drawList(rows); }
+  const box = Object.assign(el('input', 'input'), { type: 'search', placeholder: tab ? '글, 댓글, 일정 검색' : '메모 검색', value: finding[tab], autocomplete: 'off', enterKeyHint: 'search' });
+  box.setAttribute('aria-label', box.placeholder);
+  const pick = () => {
+    const words = finding[tab].toLowerCase().split(/\s+/).filter(Boolean);
+    const found = rows.filter(row => { const text = textOf(row).join(' ').toLowerCase(); return words.every(word => text.includes(word)); });
+    return found.length ? drawList(found) : el('p', 'sub none', '검색 결과가 없어요. 다른 말로 검색해 보세요.');
+  };
+  let list = pick();
+  box.addEventListener('input', () => { finding[tab] = box.value; const next = pick(); list.replaceWith(next); list = next; });
+  return el('div', 'searchable', el('div', 'memo-find', box), list);
+}
+
 function drawNotes() {
   if (!notes) return loading();
   if (!notes.length) return el('div', 'blank', el('h2', '', '적어 둔 메모가 없어요'), el('p', 'sub', '예약 번호나 사고 싶은 물건을 적어 두세요. 다른 사람에게는 보이지 않아요.'));
-  return el('ul', 'notes', ...notes.map(note => el('li', '', link('', `#memo/note/${note.id}`,
+  return searchable(notes, note => [note.body, ...note.places.flatMap(item => [placeName(item), item.text])], list => el('ul', 'notes', ...list.map(note => el('li', '', link('', `#memo/note/${note.id}`,
     el('span', '', el('b', '', titleOf(note)), restOf(note.body) && el('p', '', restOf(note.body)),
       note.places.length > 0 && note.body && el('small', 'at', icon(note.places[0].kind ? 'talk' : 'map'), el('span', '', placeName(note.places[0])), note.places.length > 1 && ` 외 ${note.places.length - 1}개`),
       el('small', '', [progress(note.body), ago(note.at)].filter(Boolean).join(', '))),
-    note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' })))));
+    note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' }))))));
 }
 
 function likeButton(post) {
@@ -235,27 +252,28 @@ function timeline() {
   const list = [];
   for (const row of rows) {
     const last = list.at(-1);
-    if (row.items && last?.items && last.items[0].user === row.items[0].user && new Date(last.items.at(-1).made) - new Date(row.made) < HOUR) last.items.push(...row.items);
+    if (row.items && last?.items && last.items[0].user === row.items[0].user && last.items[0].type === row.items[0].type && new Date(last.items.at(-1).made) - new Date(row.made) < HOUR) last.items.push(...row.items);
     else list.push(row);
   }
   return list;
 }
+const DID = { add: '추가했어요', edit: '바꿨어요', gone: '지웠어요' };
 function drawNews(items) {
   const [first] = items;
-  const line = item => link('spot', `#plan/${item.date}`, el('i', '', icon('calendar')),
+  const line = item => link(item.type === 'gone' ? 'spot gone' : 'spot', `#plan/${item.date}`, el('i', '', icon('calendar')),
     el('span', '', el('b', '', item.title), el('small', '', `${dateText(item.date)} ${item.start ?? '시간 미정'}`)), icon('next'));
   const days = [...items].sort((a, b) => (`${a.date}${a.start ?? '99'}` < `${b.date}${b.start ?? '99'}` ? -1 : 1));
   const rest = days.slice(3);
   const list = el('ul', 'spots', ...days.slice(0, 3).map(item => el('li', '', line(item))));
   const more = rest.length > 0 && button('text', `일정 ${rest.length}개 더 보기`, () => { list.append(...rest.map(item => el('li', '', line(item)))); more.remove(); });
-  return el('li', 'news', el('div', 'by', face(first), el('p', '', el('b', '', first.name), `님이 일정${items.length > 1 ? ` ${items.length}개` : ''}을 추가했어요`), el('small', '', ago(first.made))), list, more);
+  return el('li', 'news', el('div', 'by', face(first), el('p', '', el('b', '', first.name), `님이 일정${items.length > 1 ? ` ${items.length}개` : ''}을 ${DID[first.type]}`), el('small', '', ago(first.made))), list, more);
 }
 
 function drawFeed() {
   if (!posts) return loading();
   if (!posts.length && !news.length) return el('div', 'blank', el('h2', '', '첫 글을 올려 보세요'), el('p', 'sub', `${group().name} 사람들이 보고 댓글을 달 수 있어요.`));
-  return el('ul', 'feed', ...timeline().map(({ post, items }) => (items ? drawNews(items) : el('li', '', ...drawPostBody(post),
-    el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글')))))));
+  return searchable(timeline(), row => (row.items ? row.items.map(item => item.title) : [row.post.body, row.post.name, ...row.post.comments.map(item => item.body), ...row.post.places.flatMap(item => [placeName(item), item.text])]), list => el('ul', 'feed', ...list.map(({ post, items }) => (items ? drawNews(items) : el('li', '', ...drawPostBody(post),
+    el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글'))))))));
 }
 
 function drawPost(id) {
@@ -369,7 +387,7 @@ async function loadPosts(sent) {
     problem = '';
     countNew();
     // 글이나 댓글을 쓰는 중에는 다시 그리지 않습니다.
-    const box = root.querySelector('.reply .input');
+    const box = root.querySelector('.reply .input') ?? root.querySelector('.memo-find .input');
     const busy = root.querySelector('.writer') || (box && !sent && (box.value || box === document.activeElement));
     if (changed && !busy) draw();
   } catch (error) { handle(error); }

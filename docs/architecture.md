@@ -64,7 +64,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `DELETE groups/:id/members/:user` | 나가기, 내보내기 |
 | `GET groups/:id/favs`, `GET groups/:id/visits?date=` | 구성원의 찜, 그날 갔던 곳 |
 | `GET groups/:id/plan?rev=`, `POST·PATCH groups/:id/events` | 일정. 삭제와 되돌리기는 `gone`을 보냅니다 |
-| `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가한 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
+| `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가하고(`add`) 바꾸고(`edit`) 지운(`gone`) 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
 | `PUT groups/:id/posts/:post/check` | 그룹 글의 체크리스트 한 줄을 체크합니다. 줄 앞의 `☐`, `☑`로 저장하고 그룹 사람 누구나 누를 수 있습니다 |
 | `PUT groups/:id/posts/:post/vote` | 투표 항목을 고르거나 뺍니다. 투표는 글의 `places`에 `{kind: 'vote', id, title, options: [{text, users}]}`로 들어가고, `users`는 이 요청으로만 바뀝니다 |
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |

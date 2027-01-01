@@ -377,8 +377,13 @@ test('일정을 추가하면 그룹 글 목록에 소식이 뜨고, 지우면 �
   const { event: edited } = (await call('PATCH', `groups/${grp}/events/${event.id}`, { rev: event.rev, title: '디즈니시' }, bob.cookie)).body;
   const second = (await list()).news.find(item => item.id === event.id);
   assert.deepEqual([second.user, second.title, second.made], [ann.id, '디즈니시', row.made]);
+  const changed = (await list()).news.filter(item => item.id === event.id).map(item => [item.type, item.user]);
+  assert.deepEqual(changed, [['add', ann.id], ['edit', bob.id]]);
   await call('PATCH', `groups/${grp}/events/${event.id}`, { rev: edited.rev, gone: true }, bob.cookie);
-  assert.ok(!(await list()).news.some(item => item.id === event.id));
+  assert.deepEqual((await list()).news.filter(item => item.id === event.id).map(item => [item.type, item.user]), [['gone', bob.id]]);
+  const quick = await add({ title: '오타' });
+  await call('PATCH', `groups/${grp}/events/${quick.id}`, { rev: quick.rev, title: '고침' }, ann.cookie);
+  assert.deepEqual((await list()).news.filter(item => item.id === quick.id).map(item => item.type), ['add']);
 });
 
 test('일정을 추가한 사람은 다른 사람이 고쳐도 그대로다', async () => {

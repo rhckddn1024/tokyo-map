@@ -41,9 +41,12 @@ export async function deleteNote(request, env, user, id) {
   return changed(result, '이미 지운 메모예요');
 }
 
+// 추가하고 10분 안에 본인이 다시 손본 것은 알리지 않습니다.
+const worthTelling = ({ user, owner, made, added }) => user !== owner || !added || new Date(made) - new Date(added) > 6e5;
+
 export async function listPosts(request, env, user, grp) {
   await requireMember(env, user, grp);
-  const [posts, comments, news] = await env.DB.batch([
+  const [posts, comments, news, changes] = await env.DB.batch([
     env.DB.prepare(`
       SELECT posts.id, posts.user, posts.body, posts.photos, posts.places, posts.made, posts.at, users.name, users.color, users.photo,
         (SELECT COUNT(*) FROM likes WHERE post = posts.id) AS likes,
@@ -61,12 +64,19 @@ export async function listPosts(request, env, user, grp) {
       FROM posts JOIN events ON events.id = posts.id AND events.grp = posts.grp JOIN users ON users.id = posts.user
       WHERE posts.grp = ? AND events.gone = 0 ORDER BY posts.made DESC LIMIT 200
     `).bind(grp),
+    // 일정마다 마지막으로 바꾸거나 지운 기록 하나. 추가한 시각을 모르는 예전 일정은 다른 사람이 고쳤거나 지웠을 때만 압니다.
+    env.DB.prepare(`
+      SELECT events.id, events.date, events.start, events.title, events.place, events.gone, events.owner, events.by AS user, events.at AS made, posts.made AS added, users.name, users.color, users.photo
+      FROM events LEFT JOIN posts ON posts.id = events.id JOIN users ON users.id = events.by
+      WHERE events.grp = ? AND (events.at > posts.made OR (posts.made IS NULL AND (events.gone = 1 OR events.by <> events.owner)))
+      ORDER BY events.at DESC LIMIT 100
+    `).bind(grp),
   ]);
   return json({
     posts: posts.results.map(post => ({
       ...open(post), liked: post.liked === 1, comments: comments.results.filter(comment => comment.post === post.id),
     })),
-    news: news.results,
+    news: [...news.results.map(row => ({ ...row, type: 'add' })), ...changes.results.filter(worthTelling).map(({ owner, added, gone, ...row }) => ({ ...row, type: gone ? 'gone' : 'edit' }))],
   });
 }
 

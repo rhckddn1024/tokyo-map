@@ -325,6 +325,30 @@ test('사진이 아닌 파일과 남의 사진은 붙일 수 없다', async () =
   assert.equal((await call('PATCH', 'me', { photo: id }, bob.cookie)).status, 400);
 });
 
+test('후기와 게시물을 메모에 붙이고, 이상한 주소는 받지 않는다', async () => {
+  const note = randomUUID();
+  const clip = { kind: 'review', title: '상등카레', text: '맛있어요', from: '한국어 후기', url: 'https://example.com/a', place: 'p001' };
+  assert.equal((await call('PUT', `notes/${note}`, { body: '', places: [{ ...clip, extra: 1 }] }, ann.cookie)).status, 204);
+  assert.deepEqual((await call('GET', 'notes', null, ann.cookie)).body.notes.find(item => item.id === note).places, [clip]);
+  for (const bad of [{ kind: 'x' }, { url: 'javascript:alert(1)' }, { url: 'http://example.com' }, { title: '', text: '' }, { place: 'x' }]) {
+    assert.equal((await call('PUT', `notes/${note}`, { body: 'x', places: [{ ...clip, ...bad }] }, ann.cookie)).status, 400, JSON.stringify(bad));
+  }
+});
+
+test('일정을 추가하면 그룹 글 목록에 소식이 뜨고, 지우면 빠진다', async () => {
+  const event = await add({ title: '디즈니' });
+  const list = async () => (await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body;
+  const first = await list();
+  const row = first.news.find(item => item.id === event.id);
+  assert.deepEqual([row.user, row.title, row.date], [ann.id, '디즈니', event.date]);
+  assert.ok(!first.posts.some(post => post.id === event.id));
+  const { event: edited } = (await call('PATCH', `groups/${grp}/events/${event.id}`, { rev: event.rev, title: '디즈니시' }, bob.cookie)).body;
+  const second = (await list()).news.find(item => item.id === event.id);
+  assert.deepEqual([second.user, second.title, second.made], [ann.id, '디즈니시', row.made]);
+  await call('PATCH', `groups/${grp}/events/${event.id}`, { rev: edited.rev, gone: true }, bob.cookie);
+  assert.ok(!(await list()).news.some(item => item.id === event.id));
+});
+
 test('일정을 추가한 사람은 다른 사람이 고쳐도 그대로다', async () => {
   const event = await add({ place: null, lat: 35.68, lng: 139.7 });
   assert.deepEqual([event.owner, event.lat, event.lng], [ann.id, 35.68, 139.7]);

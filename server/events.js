@@ -67,13 +67,19 @@ export async function addEvent(request, env, user, grp) {
     lng: checks.lng(body.lng),
     memo: checks.memo(body.memo ?? ''),
   };
+  const at = new Date().toISOString();
   await env.DB.batch([
     bump(env.DB, grp),
     env.DB.prepare(`
       INSERT INTO events (id, grp, date, start, min, title, place, lat, lng, memo, gone, rev, owner, by, at)
       SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ?, 0, rev, ?, ?, ? FROM groups WHERE id = ?
       ON CONFLICT (id) DO NOTHING
-    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.lat, event.lng, event.memo, user.id, user.id, new Date().toISOString(), grp),
+    `).bind(body.id, event.date, event.start, event.min, event.title, event.place, event.lat, event.lng, event.memo, user.id, user.id, at, grp),
+    // 그룹 글 목록에 일정을 추가한 소식을 띄우려고 같은 id로 빈 글을 남깁니다.
+    env.DB.prepare(`
+      INSERT INTO posts (id, grp, user, body, made, at) SELECT id, grp, owner, '', ?1, ?1 FROM events WHERE id = ?2 AND grp = ?3 AND owner = ?4
+      ON CONFLICT (id) DO NOTHING
+    `).bind(at, body.id, grp, user.id),
   ]);
   const saved = await find(env.DB, grp, body.id);
   if (!saved) throw invalid('일정을 다시 추가해 주세요');

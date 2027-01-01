@@ -62,8 +62,8 @@ test/                 서버와 머문 곳 계산 테스트 (npm test)
 | `DELETE groups/:id/members/:user` | 나가기, 내보내기 |
 | `GET groups/:id/favs`, `GET groups/:id/visits?date=` | 구성원의 찜, 그날 갔던 곳 |
 | `GET groups/:id/plan?rev=`, `POST·PATCH groups/:id/events` | 일정. 삭제와 되돌리기는 `gone`을 보냅니다 |
-| `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다 |
-| `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10곳까지)를 붙입니다 |
+| `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가한 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
+| `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |
 

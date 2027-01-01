@@ -1,6 +1,6 @@
 // 메모와 그룹 글에 붙이는 사진과 장소입니다.
 import { photoUrl, savePhoto } from './api.js';
-import { button, el, icon, showToast } from './ui.js';
+import { alertLine, button, el, fill, icon, input, link, openSheet, showToast } from './ui.js';
 
 export const MAX_PHOTOS = 6;
 const MAX_PLACES = 10;
@@ -37,7 +37,21 @@ export function choosePhotos(multiple) {
 }
 
 const placeOf = item => (item.id ? window.app?.place(item.id) : null);
-export const placeName = item => placeOf(item)?.k ?? item.name ?? '지도에 없는 장소';
+export const placeName = item => (item.kind ? item.title || item.text : placeOf(item)?.k ?? item.name ?? '지도에 없는 장소');
+
+/* 후기, 인스타 게시물, 영상, 메뉴 */
+const KINDS = { review: ['talk', '후기'], insta: ['photo', '인스타'], video: ['video', '영상'], menu: ['conv', '메뉴'] };
+const same = (a, b) => (a.kind ? a.kind === b.kind && a.title === b.title && a.text === b.text : a.id ? a.id === b.id : !b.kind && a.lat === b.lat && a.lng === b.lng);
+
+export function clipCard(item, plain) {
+  const [name, label] = KINDS[item.kind] ?? KINDS.review;
+  const place = item.place && window.app?.place(item.place);
+  const out = item.url && Object.assign(link('text', item.url, item.kind === 'menu' ? '출처' : item.kind === 'video' ? '유튜브에서 보기' : '원문 보기'), { target: '_blank', rel: 'noopener' });
+  const go = place && button('text', '지도에서 보기', () => window.app.openPlace(item.place));
+  return el('div', 'clip', el('p', 'clip-by', icon(name), item.kind === 'review' && item.from ? item.from : [label, item.from].filter(Boolean).join(', ')),
+    item.title && el('b', '', item.title), item.text && el('p', 'clip-text', item.text),
+    !plain && (out || go) && el('div', 'clip-go', go, out));
+}
 
 function openItem(item) {
   if (item.id) window.app.openPlace(item.id);
@@ -57,6 +71,7 @@ export function drawAttached({ photos, places = [] }) {
   return [
     photos.length > 0 && el('div', `shots n${Math.min(photos.length, 3)}`, ...photos.map(id => photo(id, photos.length))),
     places.length > 0 && el('ul', 'spots', ...places.map(item => {
+      if (item.kind) return el('li', '', clipCard(item));
       const node = button('spot', '', () => openItem(item));
       const place = placeOf(item);
       node.append(el('i', place?.c ?? '', icon(place?.c ?? 'map')), el('span', '', el('b', '', placeName(item)), el('small', '', place?.w ?? '지도에서 고른 위치')), icon('next'));
@@ -66,7 +81,7 @@ export function drawAttached({ photos, places = [] }) {
 }
 
 // 글쓰기 화면 아래에 붙는 부분. value()로 지금 붙어 있는 것을 읽습니다.
-export function attachBox(first, onlyPhotos = false) {
+export function attachBox(first, onlyPhotos = false, fresh = false) {
   const state = { photos: [...first.photos], places: [...first.places] };
   const before = JSON.stringify(state);
   const strip = el('div', 'strip');
@@ -83,7 +98,7 @@ export function attachBox(first, onlyPhotos = false) {
     strip.replaceChildren(
       ...state.photos.map(id => removable(el('div', 'shot', Object.assign(el('img'), { src: photoUrl(id), alt: '' })), '사진', () => { state.photos = state.photos.filter(other => other !== id); })),
       ...Array.from({ length: busy }, () => el('div', 'shot wait')),
-      ...state.places.map(item => removable(el('div', 'chosen', icon(placeOf(item)?.c ?? 'map'), el('span', '', placeName(item))), placeName(item), () => { state.places = state.places.filter(other => other !== item); })));
+      ...state.places.map(item => removable(el('div', 'chosen', icon(item.kind ? KINDS[item.kind][0] : placeOf(item)?.c ?? 'map'), el('span', '', placeName(item))), placeName(item), () => { state.places = state.places.filter(other => other !== item); })));
     strip.hidden = !strip.children.length;
   };
 
@@ -104,20 +119,48 @@ export function attachBox(first, onlyPhotos = false) {
       draw();
     }
   }
-  async function addPlace() {
-    if (state.places.length >= MAX_PLACES) return showToast(`장소는 ${MAX_PLACES}곳까지 붙일 수 있어요`);
-    const item = await window.app?.pick();
-    if (!item) return;
-    if (!state.places.some(other => (item.id ? other.id === item.id : other.lat === item.lat && other.lng === item.lng))) state.places.push(item);
+  const full = () => state.places.length >= MAX_PLACES && (showToast(`장소와 후기는 ${MAX_PLACES}개까지 붙일 수 있어요`), true);
+  function add(item) {
+    if (!item || full()) return false;
+    if (!state.places.some(other => same(item, other))) state.places.push(item);
     draw();
+    return true;
   }
+  const addPlace = async () => { if (!full()) add(await window.app?.pick()); };
+  const addClip = () => { if (!full()) findClip(add); };
   const tool = (name, text, run) => { const node = button('tool', '', run); node.append(icon(name), text); return node; };
   draw();
   return {
     strip,
-    tools: el('div', 'tools', tool('photo', '사진', addPhotos), !onlyPhotos && tool('map', '장소', addPlace)),
+    tools: el('div', 'tools', tool('photo', '사진', addPhotos), !onlyPhotos && tool('map', '장소', addPlace), !onlyPhotos && tool('talk', '후기·게시물', addClip)),
+    add,
     value: () => ({ photos: [...state.photos], places: [...state.places] }),
-    changed: () => JSON.stringify(state) !== before,
+    changed: () => fresh || JSON.stringify(state) !== before,
     waiting: () => busy > 0,
   };
+}
+
+/* 글을 쓰다가 후기, 게시물, 영상, 메뉴를 검색해서 붙이는 창 */
+function findClip(onPick) {
+  const dialog = openSheet();
+  const list = el('ul', 'clip-list');
+  const note = alertLine();
+  note.className = 'sub';
+  const box = input({ type: 'search', placeholder: '가게 이름, 메뉴, 지역', enterKeyHint: 'search' });
+  box.setAttribute('aria-label', '후기와 게시물 검색');
+  const draw = () => {
+    const word = box.value.trim();
+    const found = word ? window.app.findClips(word) : [];
+    note.textContent = !word ? '장소 후기, 인스타 게시물, 유튜브 영상, 편의점 메뉴를 찾아서 붙일 수 있어요.' : found.length ? '' : '검색 결과가 없어요. 다른 이름으로 검색해 보세요.';
+    note.hidden = !note.textContent;
+    list.replaceChildren(...found.map(item => {
+      const node = button('clip-pick', '', () => { dialog.close(); onPick(item); });
+      node.append(clipCard(item, true));
+      return el('li', '', node);
+    }));
+  };
+  box.addEventListener('input', draw);
+  fill(dialog, '후기·게시물 붙이기', () => dialog.close(), box, note, list);
+  draw();
+  box.focus();
 }

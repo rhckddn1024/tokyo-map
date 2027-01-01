@@ -43,23 +43,30 @@ export async function deleteNote(request, env, user, id) {
 
 export async function listPosts(request, env, user, grp) {
   await requireMember(env, user, grp);
-  const [posts, comments] = await env.DB.batch([
+  const [posts, comments, news] = await env.DB.batch([
     env.DB.prepare(`
       SELECT posts.id, posts.user, posts.body, posts.photos, posts.places, posts.made, posts.at, users.name, users.color, users.photo,
         (SELECT COUNT(*) FROM likes WHERE post = posts.id) AS likes,
         EXISTS (SELECT 1 FROM likes WHERE post = posts.id AND user = ?1) AS liked
-      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 ORDER BY posts.made DESC LIMIT 200
+      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 AND NOT EXISTS (SELECT 1 FROM events WHERE events.id = posts.id) ORDER BY posts.made DESC LIMIT 200
     `).bind(user.id, grp),
     env.DB.prepare(`
       SELECT comments.id, comments.post, comments.user, comments.body, comments.made, users.name, users.color, users.photo
       FROM comments JOIN users ON users.id = comments.user JOIN posts ON posts.id = comments.post
       WHERE posts.grp = ? ORDER BY comments.made
     `).bind(grp),
+    // 일정을 추가한 시각은 같은 id로 만든 빈 글의 made에 있습니다. 지운 일정은 빼고, 내용은 지금 일정에서 읽습니다.
+    env.DB.prepare(`
+      SELECT events.id, events.date, events.start, events.title, events.place, posts.user, posts.made, users.name, users.color, users.photo
+      FROM posts JOIN events ON events.id = posts.id AND events.grp = posts.grp JOIN users ON users.id = posts.user
+      WHERE posts.grp = ? AND events.gone = 0 ORDER BY posts.made DESC LIMIT 200
+    `).bind(grp),
   ]);
   return json({
     posts: posts.results.map(post => ({
       ...open(post), liked: post.liked === 1, comments: comments.results.filter(comment => comment.post === post.id),
     })),
+    news: news.results,
   });
 }
 

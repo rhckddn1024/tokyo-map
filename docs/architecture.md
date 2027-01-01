@@ -23,6 +23,7 @@ app/
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
   home.js  scene.js   홈. 오늘 일정, 날씨와 날씨 그림, 자주 쓰는 도구
+  hot.js              행사 기간을 읽고 그날 갈 만한 곳을 고릅니다
   wanted.js           지도에 없는 곳 조사 요청. 결과는 asked.json에 적습니다
   plan.js             캘린더와 하루 일정, 홈에 보이는 일정
   saved.js            지도와 사진을 미리 받아 두기

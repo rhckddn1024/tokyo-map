@@ -433,6 +433,16 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .home-cards b{display:-webkit-box;overflow:hidden;font-size:16px;font-weight:700;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .wanted-box .sub{text-wrap:balance}
 .home-cards small{display:block;overflow:hidden;font-size:14px;color:var(--sub);white-space:nowrap;text-overflow:ellipsis}
+.hot-cards button{width:176px}
+.hot-pic{position:relative;display:block;margin-bottom:8px}
+.hot-pic img,.hot-face{display:grid;place-items:center;width:176px;height:120px;margin:0!important;border-radius:16px}
+.hot-face{background:color-mix(in srgb,var(--c) 20%,var(--panel));color:var(--c)}
+.hot-face .ic{width:40px;height:40px}
+.hot-pic em{position:absolute;left:8px;bottom:8px;padding:4px 9px;border-radius:10px;background:var(--key);color:var(--onkey);font-size:13px;font-style:normal;font-weight:700}
+.home-cards .hot-why{display:-webkit-box;margin:2px 0;line-height:1.4;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.hot-all h3{margin:20px 0 0}
+.hot-list{margin:0;padding:0;list-style:none}
+.hot-list li+li{border-top:1px solid var(--line)}
 .home-row{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 20px;border-top:8px solid var(--soft)}
 .home-part .home-row{margin-top:8px;padding:10px 0;border-top:1px solid var(--line)}
 .home-row>.ic{flex:none;width:22px;height:22px}.home-row>.ic:last-child{width:16px;height:16px;color:var(--sub)}

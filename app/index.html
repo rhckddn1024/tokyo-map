@@ -1110,6 +1110,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   const places=new Map([...P,...D].map(p=>[p.id,p]));
   window.app={
     place:id=>places.get(id),
+    home:()=>home,
     all:()=>P,
     pick:pickPlace,
     findClips,

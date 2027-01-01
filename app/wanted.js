@@ -68,8 +68,8 @@ export function openWanted(known = {}) {
 
 export function wantedBox() {
   const current = group()?.id === of ? list : [];
-  return el('section', 'home-part wanted-box', el('h2', '', '지도에 없는 곳이 있나요?'), el('p', 'sub', '이름만 알려 주면 위치와 영업시간, 후기를 찾아서 지도에 추가해요.'),
-    current.length > 0 && el('ul', 'wanted', ...current.slice(0, 3).map(item => row(item))), button('btn wide', '조사하기', () => openWanted()));
+  return el('section', 'home-part wanted-box', el('h2', '', '지도에 없는 곳이 있나요?'), el('p', 'sub', '이름을 알려 주거나 구글 지도, 유튜브, 인스타그램 주소를 넣으면 찾아서 지도에 추가해요.'),
+    current.length > 0 && el('ul', 'wanted', ...current.slice(0, 3).map(item => row(item))), el('div', 'actions', button('btn', '이름으로 조사하기', () => openWanted()), button('btn', '주소로 찾기', () => document.dispatchEvent(new Event('open-paste')))));
 }
 
 document.addEventListener('want', event => openWanted(event.detail));

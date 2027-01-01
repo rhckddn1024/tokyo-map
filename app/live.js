@@ -15,9 +15,10 @@ const changed = () => document.dispatchEvent(new CustomEvent('live-change'));
 export const sharing = () => Boolean(group() && groups?.includes(group().id));
 export const liveOf = id => people?.find(row => row.user === id) ?? null;
 // 설치 앱의 새 버전이 나오면 숫자를 android/…/MainActivity.java의 version()과 같이 올립니다. 앱 안에서는 내려받을 수 없어서 브라우저로 엽니다.
-const APP = 3;
+const APP = 4;
+export const APK = 'https://github.com/rhckddn1024/tokyo-map/raw/main/android/tokyo-map.apk';
 const oldApp = () => Boolean(window.StayNative) && !window.StayNative.live;
-export const updateRow = () => Boolean(window.StayNative) && (window.StayNative.version?.() ?? 2) < APP && link('home-row live-row', 'https://github.com/rhckddn1024/tokyo-map/raw/main/app/tokyo-map.apk', icon('down'), el('span', '', el('b', '', '새 버전 앱 받기'), el('small', '', '받은 파일을 열면 지금 앱 위에 설치돼요')), icon('next'));
+export const updateRow = () => Boolean(window.StayNative) && (window.StayNative.version?.() ?? 2) < APP && link('home-row live-row', APK, icon('down'), el('span', '', el('b', '', '새 버전 앱 받기'), el('small', '', '받은 파일을 열면 지금 앱 위에 설치돼요')), icon('next'));
 const isPhone = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = () => navigator.standalone || matchMedia('(display-mode:standalone)').matches;
 

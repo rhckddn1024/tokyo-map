@@ -26,6 +26,7 @@ app/
   wanted.js           지도에 없는 곳 조사 요청. 결과는 asked.json에 적습니다
   plan.js             캘린더와 하루 일정, 홈에 보이는 일정
   saved.js            지도와 사진을 미리 받아 두기
+  add.js  links.js    다른 앱에서 공유받기, 구글 지도 저장 목록 가져오기
   trip.js             여행 코스 만들기와 보기. courses.json은 유튜버 영상에 나온 코스
   course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
@@ -84,6 +85,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `PUT here` `{lat, lng, acc, battery, line}` | 휴대폰이 보내는 지금 위치와 지나온 길. 답에 나에게 온 알람(`ring`)이 들어 있습니다 |
 | `GET groups/:id/trail/:user?date=` | 그날 지나온 길 `[초, 위도, 경도]` |
 | `POST groups/:id/ring/:user`, `GET ring`, `POST ring/heard` | 알람 보내기, 나에게 온 알람, 확인 |
+| `GET link?url=` | 구글 지도 짧은 주소가 가리키는 긴 주소. 구글 주소만 따라갑니다 |
 | `GET·PUT·DELETE push` | 웹 알림 열쇠, 이 기기에서 알림 받기와 끄기 |
 
 실패하면 `{error, message}`로 답하고, `message`는 화면에 그대로 보여 주는 해요체 문장입니다.
@@ -102,7 +104,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - 웹에서는 앱을 켜 둔 동안만 위치를 받습니다. 아이폰은 이 방식만 됩니다.
 - 안드로이드 설치 앱(`android/`)은 웹 주소를 그대로 띄우고, 화면이 꺼져도 기록합니다. `window.StayNative`(`isOn()`, `start(origin)`, `stop()`, `places(json)`, `share(text)`, `save(name, text)`)로 화면과 연결하고 결과는 `window.stayAnswer(ok)`로 받습니다. 가게에서 나오면 별점 알림을 보내고, 누르면 `#group/review/:visit`이 열립니다.
 - 앱 1.2부터는 `version()`, `askLive()`, `live(on)`, `testRing()`, `speak(text)`도 있습니다. 다른 앱에서 공유한 글은 `#add=글` 주소로 화면에 넘깁니다.
-- 앱은 `bash android/build.sh`로 만들고 `app/tokyo-map.apk`에 넣어 배포합니다. 머문 곳 계산을 고치면 `app/stay.js`와 `android/src/tokyomap/Stay.java`를 같이 고칩니다.
+- 앱은 `bash android/build.sh`로 만들고 `android/tokyo-map.apk`에 넣어 올립니다. 크기가 커서 Workers에는 올리지 않고, `/tokyo-map.apk` 주소는 `app/_redirects`가 GitHub의 이 파일로 보냅니다. 앱에는 지도 칸, 가게 목록, 사진, 소리가 들어 있고 `Pack.java`가 인터넷 대신 내줍니다. `app/sw.js`의 `TILES`나 `PHOTOS` 버전이 앱을 만들 때와 달라지면 앱은 그 종류를 인터넷에서 받습니다. 머문 곳 계산을 고치면 `app/stay.js`와 `android/src/tokyomap/Stay.java`를 같이 고칩니다.
 
 - 기록을 켜 두면 25m 넘게 움직일 때마다 점을 하나씩 남겨 지나온 길로 저장합니다. 공개 범위는 갔던 곳과 같고, 나만 보기로 숨긴 곳에 있던 시간과 그 둘레 150m 안의 길은 서버에서 뺍니다.
 

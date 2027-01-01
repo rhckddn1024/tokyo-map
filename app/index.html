@@ -1210,7 +1210,7 @@ $('gohome').onclick=()=>{closeDetail();if(pos==='full')snap('half');focus(home,1
 $('sort').onchange=()=>apply();
 $('rfx').onclick=$('rfo').onclick=()=>$('rf').close();$('rf').onclick=e=>{if(e.target===$('rf'))$('rf').close()};$('rf').onclose=()=>{if((rfOn()||onlyOpen))see()};
 $('rfc').onclick=()=>{onlyOpen=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});apply();drawRf()};
-let seeing;$('q').oninput=()=>{closeDetail();apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
+let seeing;$('q').oninput=()=>{closeDetail();/* 검색은 고른 종류와 상관없이 모든 가게에서 한다 */if($('q').value.trim()&&cat&&!isStore(cat)){cat=tag=''}if($('q').value.trim())every=false;apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
 $('qx').onclick=()=>{$('q').value='';apply();$('q').focus()};
 $('clear').onclick=()=>{reset();chips();apply()};
 $('ask-new').onclick=()=>document.dispatchEvent(new CustomEvent('want',{detail:{name:$('q').value.trim(),hint:''}}));
@@ -1265,6 +1265,10 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     openSpot,
     showDay(d){showMap();endWay();endDay();showDay(d)},
     moveDay,
+    openPoi,
+    find(text){showMap();closeDetail();endDay();endWay();cat=tag='';every=false;$('q').value=text;snap('half');apply()},
+    async shopsNear(g){await loadRaw();return raw?raw.near(g,120):[]},
+    byPost(id){const has=u=>typeof u==='string'&&u.includes(id),places=P.filter(p=>p.r.some(r=>has(r[4]))||p.v.some(v=>has(v[0]))),post=insta.find(x=>has(x.u));for(const x of post?.p||[]){const p=places.find(y=>y.id===x)||window.app.place(x);if(p&&!places.includes(p))places.push(p)}for(const c of tubes)if(has(c.url))for(const s of c.stops){const p=s.id&&window.app.place(s.id);if(p&&!places.includes(p))places.push(p)}return{places,item:post?clip.ig(post):null}},
     way:wayBetween,
     focus:g=>focus(g,17),
     openWay,

@@ -55,5 +55,12 @@ export function build({ kinds, kind, lat, lng, hours, names }) {
     }
     return { total: found.length, list: found.sort((a, b) => a[1] - b[1]).slice(0, most).map(([i]) => open(i)) };
   }
-  return { count, search };
+  // 한 지점 둘레의 가게. 공유받은 위치가 어느 가게인지 찾을 때 씁니다.
+  function near(at, meters) {
+    const [y, x, far] = [at[0] * 1e5, at[1] * 1e5, meters * 0.9];
+    const found = [];
+    for (let i = 0; i < count; i++) if (Math.abs(lats[i] - y) < far && Math.abs(lngs[i] - x) < far * 1.25) found.push(open(i));
+    return found;
+  }
+  return { count, search, near };
 }

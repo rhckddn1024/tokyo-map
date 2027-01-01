@@ -22,7 +22,7 @@ export async function loadMe() {
   try {
     const next = await api.getMe();
     Object.assign(me, { state: 'in', user: next.user, groups: next.groups, problem: '' });
-    syncFavs(next.favs);
+    if (!api.offlineSince()) syncFavs(next.favs);
   } catch (error) {
     if (error.status === 401) signedOut();
     else {
@@ -44,6 +44,7 @@ export async function checkGroups() {
 export function signedOut() {
   Object.assign(me, { state: 'out', user: null, groups: [], problem: '' });
   write('stay-synced', null);
+  api.clearSaved();
 }
 
 // 이 기기에 있던 찜은 처음 로그인할 때 계정에 합치고, 그 뒤로는 계정을 기준으로 맞춥니다.
@@ -75,6 +76,8 @@ document.addEventListener('favs-change', ({ detail: { add = [], remove = [] } })
     } else write('stay-synced', null);
   });
 });
+
+addEventListener('online', () => { if (api.offlineSince() || me.state === 'off') loadMe(); });
 
 export async function leave() {
   await api.logout().catch(error => { if (error.status !== 401) throw error; });

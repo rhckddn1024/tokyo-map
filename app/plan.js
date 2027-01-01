@@ -1,4 +1,4 @@
-import { addEvent, editEvent, getPlan, groupFavs } from './api.js';
+import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
 import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
@@ -634,7 +634,7 @@ async function load() {
       draw();
       return;
     }
-    failed = error.message;
+    failed = offlineSince() ? '' : error.message;
   }
   if (mine !== turn) return;
   const changed = next || failed !== problem;

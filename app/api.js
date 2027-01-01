@@ -7,6 +7,25 @@ export class ApiError extends Error {
   }
 }
 
+// 인터넷이 끊겨도 일정과 메모를 볼 수 있게, 마지막으로 받은 내용을 이 기기에만 저장합니다. 로그아웃하면 지웁니다.
+const SAVED = 'stay-offline:';
+const KEEP = /^(me|notes|groups\/[\w-]+\/(plan|posts))$/;
+let savedAt = null;
+const mark = at => { savedAt = at; document.body.toggleAttribute('data-offline', at !== null); };
+export const offlineSince = () => savedAt;
+export function clearSaved() {
+  mark(null);
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith(SAVED)) localStorage.removeItem(key); } catch { /* 저장소를 쓸 수 없으면 지울 것도 없습니다. */ }
+}
+function savedCopy(path) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED + path));
+    if (!saved) return null;
+    mark(saved.at);
+    return saved.data;
+  } catch { return null; }
+}
+
 async function call(method, path, body) {
   let response;
   try {
@@ -17,11 +36,16 @@ async function call(method, path, body) {
       signal: AbortSignal.timeout(body instanceof Blob ? 60_000 : 15_000),
     });
   } catch {
+    const copy = method === 'GET' && KEEP.test(path) && savedCopy(path);
+    if (copy) return copy;
     throw new ApiError(0, { message: '인터넷 연결을 확인해 주세요' });
   }
+  if (response.status < 500) mark(null);
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new ApiError(response.status, data);
+  const name = path.split('?')[0];
+  if (method === 'GET' && KEEP.test(name)) try { localStorage.setItem(SAVED + name, JSON.stringify({ at: Date.now(), data })); } catch { /* 자리가 없으면 저장하지 않습니다. */ }
   return data;
 }
 

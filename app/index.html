@@ -112,6 +112,7 @@ button:active{transform:scale(.97)}
 .chips button::before{content:"";position:absolute;inset:-4px 0}
 .chips button{position:relative}
 #tags{padding-top:0}
+#tags .tag-cut{flex:none;width:1px;height:20px;margin:8px 2px;background:var(--line)}
 #tags button{height:36px;padding:0 11px;font-size:14px}
 #tags span{opacity:.6;font-weight:500;font-variant-numeric:tabular-nums}
 .chips .ic{width:18px;height:18px;color:var(--c,var(--sub))}
@@ -595,7 +596,7 @@ const pins=new Pins().addTo(map);pins.keep=[home];document.fonts?.ready.then(()=
 get('stations.json').then(a=>{const known=new Set(a.map(x=>x[0]));pins.stations=[...a,...OUTER.filter(x=>!known.has(x[0]))].map(([n,la,lo,z])=>[n,la,lo,EARLY.has(n)?10:z]).sort((x,y)=>x[3]-y[3]);pins.later()}).catch(()=>{});
 
 /* 자료와 상태 */
-let ours=new Map(),onlyOurs=false;let P=[],D=[],cat='',tag='',onlyFav=false,onlyOpen=false,sel=null,shown=[],pos='half';
+let ours=new Map(),onlyOurs=false,said={},tuber='';let P=[],D=[],cat='',tag='',onlyFav=false,onlyOpen=false,sel=null,shown=[],pos='half';
 /* 지금 열어 둔 곳만 크게 표시한다. 나머지는 pins.js가 그린다. */
 let pinOn=null;
 const light=p=>{pinOn?.remove();pinOn=null;pins.hidden=p;pins.later();if(!p)return;const h=el('b','',p.k);pinOn=L.marker(p.g,{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:'pin on '+p.c,html:brandMark(p,'').outerHTML+h.outerHTML,iconSize:[34,34]})}).addTo(map)};
@@ -687,8 +688,8 @@ let moreAll=0;
 const findMore=(q,ok)=>{moreAll=0;if(!raw)return[];const v=map.getBounds(),from=mine||home,c=map.containerPointToLatLng([map.getSize().x/2,mid()]);
   const {list,total}=raw.search(q,{at:[c.lat,c.lng],box:[v.getSouth(),v.getWest(),v.getNorth(),v.getEast()],ok:c=>!isStore(c)&&(!cat||c===cat||cat==='food'&&c==='pub'),most:300});moreAll=total;
   return list.filter(p=>!isKnown(p)&&ok(p)).map(p=>{p.d=hv(from,p.g);p.min=Math.max(1,Math.round(p.d*1.3/75));p.mark=BR[p.k];return p})};
-const reset=()=>{cat=tag='';every=false;hood=null;onlyOpen=onlyFav=onlyOurs=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});$('q').value=''};
-const pickCat=k=>{closeDetail();cat=cat===k?'':k;tag='';every=false;apply();see()};
+const reset=()=>{cat=tag='';every=false;tuber='';hood=null;onlyOpen=onlyFav=onlyOurs=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});$('q').value=''};
+const pickCat=k=>{closeDetail();cat=cat===k&&!tuber?'':k;tag=tuber='';every=false;apply();see()};
 const chips=()=>{
   const mkb=(label,icon,on,fn,cls)=>{const b=el('button',cls);b.type='button';b.setAttribute('aria-pressed',on);if(icon)b.append(ic(icon));b.append(label);b.onclick=fn;return b};
   $('chips').replaceChildren(
@@ -696,15 +697,21 @@ const chips=()=>{
     mkb('전체','',every,()=>{closeDetail();const on=!every;reset();every=on;chips();apply();if(on)see()}),
     mkb(hood?hood[0]:'동네','',!!hood,()=>openHood()),
     ...Object.keys(CAT).filter(has).map(k=>mkb(CAT[k],k,cat===k,()=>pickCat(k),k)),
+    ...(Object.keys(said).length?[mkb('유튜버 추천','video',!!tuber,()=>openTuber(tuber?'':'전체'))]:[]),
     ...(insta.length?[mkb('인스타 추천','hot',false,()=>openInsta())]:[]),
     mkb('여행 코스','walk',false,()=>toCourses('ours')));
 };
 /* 조건 단추에 고른 개수를 붙인다 */
 const filters=()=>{const n=rfOn()+(onlyOpen?1:0);n?$('rf-open').dataset.n=n:delete $('rf-open').dataset.n;$('rf-open').setAttribute('aria-label',n?`조건 ${n}개 선택`:'조건 검색')};
 /* 찜: 내 찜과 가족 찜을 한 단추에서 본다 */
-$('fav-open').onclick=()=>{closeDetail();const on=onlyFav||onlyOurs;cat=tag='';hood=null;every=false;onlyFav=!on;onlyOurs=false;chips();apply();if(!on){if(!shown.length&&ours.size){onlyFav=false;onlyOurs=true;apply()}see();if(pos==='peek'||pos==='min')snap('half')}};
+$('fav-open').onclick=()=>{closeDetail();const on=onlyFav||onlyOurs;cat=tag=tuber='';hood=null;every=false;onlyFav=!on;onlyOurs=false;chips();apply();if(!on){if(!shown.length&&ours.size){onlyFav=false;onlyOurs=true;apply()}see();if(pos==='peek'||pos==='min')snap('half')}};
 const favTabs=()=>{const b=(t,n,on,fn)=>{const x=el('button','',t+' ');x.type='button';x.append(el('span','',n));x.setAttribute('aria-pressed',on);x.onclick=fn;return x},go=(f,o)=>()=>{onlyFav=f;onlyOurs=o;apply();see()};
   $('tags').hidden=!!day;$('tags').replaceChildren(b('내 찜',favs.size,onlyFav,go(true,false)),...(ours.size?[b('가족 찜',ours.size,onlyOurs,go(false,true))]:[]))};
+/* 유튜버 영상에 나온 가게와 건물. said는 장소 번호마다 [누구, 메모, 주소, 제목, 날짜]를 담는다. */
+const TUBERS=['셜록현준','정세월드'],byTuber=(p,who)=>who==='전체'?!!said[p.id]:!!said[p.id]?.some(x=>x[0]===who);
+const openTuber=who=>{closeDetail();reset();tuber=who;chips();apply();if(who)see()};
+const tubeTabs=()=>{const b=(t,n,on,fn,c)=>{const x=el('button',c||'',t+' ');x.type='button';x.append(el('span','',n));x.setAttribute('aria-pressed',on);x.onclick=()=>{closeDetail();fn();apply();see()};return x},all=P.filter(p=>!gone(p)&&byTuber(p,tuber)),n=k=>all.filter(p=>p.c===k).length;
+  $('tags').hidden=!!day;$('tags').replaceChildren(...['전체',...TUBERS].map(t=>b(t,P.filter(p=>!gone(p)&&byTuber(p,t)).length,tuber===t,()=>{tuber=t;if(cat&&!P.some(p=>p.c===cat&&byTuber(p,t)))cat=''})),el('i','tag-cut'),...Object.keys(CAT).filter(k=>n(k)||cat===k).map(k=>b(CAT[k],n(k),cat===k,()=>{cat=cat===k?'':k})))};
 /* 고른 분류에 있는 해시태그를 많은 순서로 보여 준다 */
 const pickTag=t=>{closeDetail();tag=tag===t?'':t;apply();see()};
 const BIG='대형 마트';
@@ -712,8 +719,8 @@ const drawTags=()=>{const n=new Map();if(cat)for(const p of isStore(cat)?D:P)if(
   const list=[...n].filter(e=>e[1]>1||e[0]===tag).sort((a,b)=>(b[0]===BIG)-(a[0]===BIG)||b[1]-a[1]);if(tag&&!n.has(tag)&&!isStore(cat))list.unshift([tag,P.filter(p=>p.tg?.includes(tag)).length]);
   $('tags').hidden=!list.length||!!day;$('tags').replaceChildren(...list.map(([t,c])=>{const b=el('button');b.type='button';if(BR[t]&&isStore(cat)){const i=el('i','dot-br',BR[t][1].slice(0,1));i.style.setProperty('--b',BR[t][0]);i.setAttribute('aria-hidden','true');b.append(i,t+' ')}else b.append((isStore(cat)?'':'#')+t+' ');b.append(el('span','',c));b.setAttribute('aria-pressed',tag===t);b.onclick=()=>pickTag(t);return b}))};
 const setPressed=()=>{$('fav-open').setAttribute('aria-pressed',onlyFav||onlyOurs);filters();
-  const on=[idle(),every,!!hood,...Object.keys(CAT).filter(has).map(k=>cat===k),...(insta.length?[false]:[]),false];[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
-  const at=$('tags').scrollLeft;onlyFav||onlyOurs?favTabs():drawTags();$('tags').scrollLeft=at};
+  const on=[idle(),every,!!hood,...Object.keys(CAT).filter(has).map(k=>cat===k&&!tuber),...(Object.keys(said).length?[!!tuber]:[]),...(insta.length?[false]:[]),false];[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
+  const at=$('tags').scrollLeft;onlyFav||onlyOurs?favTabs():tuber?tubeTabs():drawTags();$('tags').scrollLeft=at};
 $('rf-open').onclick=()=>{closeDetail();drawRf();$('rf').showModal()};
 
 /* 도쿄 시각으로 지금 영업 중인지 본다. 영업시간을 모르면 아무것도 표시하지 않는다. */
@@ -751,13 +758,13 @@ const fillList=(f,keep,tail)=>{rest?.disconnect();let at=0;const ul=$('ul'),end=
   const top=$('list').scrollTop;f.append(end);ul.replaceChildren(f);rest=new IntersectionObserver(l=>l.some(x=>x.isIntersecting)&&step(),{root:$('list'),rootMargin:'900px'});
   step();while(keep&&at<shown.length&&$('list').scrollHeight<top+$('list').clientHeight)step();if(at<shown.length)rest.observe(end);$('list').scrollTop=keep?top:0};
 const words_=()=>$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-const idle=()=>!cat&&!tag&&!hood&&!every&&!onlyFav&&!onlyOurs&&!onlyOpen&&!rfOn()&&!$('q').value.trim();
+const idle=()=>!cat&&!tag&&!tuber&&!hood&&!every&&!onlyFav&&!onlyOurs&&!onlyOpen&&!rfOn()&&!$('q').value.trim();
 /* 아무것도 고르지 않았을 때 목록 자리 */
 const starter=()=>{const li=el('li','starter');
   const more=(t,w,fn)=>{const x=el('button','it food-link plain'),y=el('span','tx');x.type='button';y.append(el('strong','',t),el('span','w',w));x.append(y,ic('next'));x.onclick=fn;return x};
   li.append(...starterRows(more));return li};
 let tubes=[];const toCourses=(kind,who='')=>document.dispatchEvent(new CustomEvent('open-courses',{detail:{kind,who}}));
-const starterRows=more=>[more('여행 코스','갈 곳을 묶어 시간과 길까지 계산',()=>toCourses('ours')),...[...new Set(tubes.map(c=>c.who))].map(who=>more(`${who} 도쿄 영상`,`영상 ${tubes.filter(c=>c.who===who).length}개에 나온 곳`,()=>toCourses('tube',who))),...insta.length?[more('인스타 추천',`게시물 ${insta.length}개`,()=>openInsta())]:[]];
+const starterRows=more=>[more('여행 코스','갈 곳을 묶어 시간과 길까지 계산',()=>toCourses('ours')),...[...new Set(tubes.map(c=>c.who))].map(who=>more(`${who} 도쿄 영상`,`영상에 나온 가게와 건물 ${P.filter(p=>byTuber(p,who)).length}곳`,()=>openTuber(who))),...insta.length?[more('인스타 추천',`게시물 ${insta.length}개`,()=>openInsta())]:[]];
 document.addEventListener('courses-ready',e=>{tubes=e.detail;if(idle())apply(true)});
 /* 지도에 찍을 곳. 앞에 있을수록 먼저 자리를 잡는다. */
 const marks=()=>day||way?[]:sel&&!sel.poi&&!shown.includes(sel)?[...shown,sel]:shown;
@@ -765,15 +772,15 @@ const apply=keep=>{
   setPressed();const q=words_();$('qx').hidden=!$('q').value;
   if(q.length)loadRaw();
   if(P.length&&idle()){shown=[];$('sort').hidden=true;$('empty').hidden=true;$('cnt').textContent='위에서 종류를 고르거나 검색하세요';$('ul').replaceChildren(starter());if(!keep)$('list').scrollTop=0;pins.show(marks());return}
-  shown=P.filter(p=>!gone(p)&&inHood(p)&&(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!rfOn()||fits(p))&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
+  shown=P.filter(p=>!gone(p)&&inHood(p)&&(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!tuber||byTuber(p,tuber))&&(!onlyFav||favs.has(p.id))&&(!rfOn()||fits(p))&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
   let far=false;
   if(isStore(cat)){const ok=p=>p.c===cat&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w));shown=tag===BIG?D.filter(p=>p.big&&ok(p)).sort((x,y)=>x.d-y.d):inView(ok);
     /* 보이는 지도에 없으면 지도 가운데에서 가까운 곳을 알려 준다 */
     if(!shown.length){const c=map.getCenter(),g=[c.lat,c.lng];shown=D.filter(ok).sort((x,y)=>hv(g,x.g)-hv(g,y.g)).slice(0,10);far=!!shown.length}}
-  else if(!cat&&!tag&&!rfOn()&&(q.length||onlyFav||onlyOurs))shown=shown.concat(D.filter(p=>(!onlyOurs||ours.has(p.id))&&(!onlyFav||favs.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&inHood(p)&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,80));
+  else if(!cat&&!tag&&!tuber&&!rfOn()&&(q.length||onlyFav||onlyOurs))shown=shown.concat(D.filter(p=>(!onlyOurs||ours.has(p.id))&&(!onlyFav||favs.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&inHood(p)&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,80));
   $('sort').hidden=isStore(cat);const so=$('sort').value;if(!isStore(cat))shown.sort(so==='s'?(a,b)=>b.wr-a.wr||a.d-b.d:so==='n'?(a,b)=>((b.gn||0)+(b.n||0))-((a.gn||0)+(a.n||0)):hood?(a,b)=>hv([hood[2],hood[3]],a.g)-hv([hood[2],hood[3]],b.g):(a,b)=>a.d-b.d);
   /* 검색하면 조사한 곳 아래에 나머지 가게도 모두 보여 준다 */
-  const more=q.length&&!tag&&!rfOn()&&!onlyFav&&!onlyOurs&&!isStore(cat)?findMore(q,p=>inHood(p)&&(!onlyOpen||nowOpen(p)?.open)):[],known=shown.length;shown=shown.concat(more);
+  const more=q.length&&!tag&&!tuber&&!rfOn()&&!onlyFav&&!onlyOurs&&!isStore(cat)?findMore(q,p=>inHood(p)&&(!onlyOpen||nowOpen(p)?.open)):[],known=shown.length;shown=shown.concat(more);
   $('cnt').textContent=isStore(cat)?tag===BIG?`도쿄 전체 ${shown.length}곳, 가까운 순서`:far?`가장 가까운 ${shown.length}곳`:`이 지도에 ${shown.length}곳`:q.length&&!raw?`${shown.length}곳, 더 찾는 중`:more.length?`검색 결과 ${num(Math.max(known+moreAll,shown.length))}곳`:`${shown.length}곳`;$('empty').hidden=!!shown.length;$('empty').firstChild.textContent=onlyFav?'아직 찜한 곳이 없어요. 장소를 열고 "찜"을 눌러 보세요.':onlyOurs?'가족이 찜한 곳이 아직 없어요.':q.length&&!raw?'가게를 찾고 있어요.':q.length?`"${$('q').value.trim()}" 검색 결과가 없어요. 조사하기를 누르면 찾아서 지도에 넣어요.`:'조건에 맞는 곳이 없어요. 필터를 초기화해 보세요.';$('ask-new').hidden=$('ask-google').hidden=!q.length||!raw||onlyFav||onlyOurs;$('ask-google').href='https://www.google.com/maps/search/'+encodeURIComponent($('q').value.trim()+' 도쿄');$('clear').textContent=onlyFav||onlyOurs?'장소 둘러보기':q.length?'검색어 지우기':'필터 초기화';
   const f=document.createDocumentFragment();
   const tip=isStore(cat)&&foods&&(cat==='conv'?[tag&&foods.items.some(f=>f.s===tag)?tag:'','편의점에서 꼭 먹어 볼 음식']:cat==='mart'?['마트','마트에서 살 만한 것']:null);
@@ -785,7 +792,8 @@ const apply=keep=>{
     if(menu.length>4)linkRow(`메뉴 ${menu.length}개 모두 보기`,'편의점과 마트에서 파는 상품',()=>openFoods('',"",menu),'conv');
     if(post.length)linkRow(`인스타 게시물 ${post.length}개`,post.slice(0,2).map(x=>x.t).join(', '),()=>openInsta('',post,$('q').value.trim()))}
   if(extra){$('empty').hidden=true;if(!shown.length)$('cnt').textContent='메뉴와 게시물 '+extra+'개'}
-  if(!few)f.append(ex);
+  if(tuber&&tubes.length)linkRow('영상 순서대로 코스 보기',`${tuber==='전체'?'셜록현준, 정세월드':tuber} 영상 ${tubes.filter(c=>tuber==='전체'||c.who===tuber).length}개`,()=>toCourses('tube',tuber==='전체'?'':tuber));
+  if(!few||tuber)f.append(ex);
   fillList(f,keep,ex);
   pins.show(marks());
 };
@@ -886,7 +894,7 @@ function open(p){
   if(p.ev){const [day0]=clock(),say=hot.label(p.ev,day0),b=el('div','ev-box');if(say!=='끝난 행사'||!p.ev.keep){b.append(el('b','',say),el('span','',hot.dates(p.ev)),el('p','',p.ev.why));d.append(b)}}
   if(wishOf(p.id)){const o=el('p','by-us');o.append(ic('heart'),`${wishOf(p.id).join(', ')} 찜`);d.append(o)}
   const zn=zoneAt(p.g);if(zn){const b=el('button','warn-line');b.type='button';b.append(ic('warn'),el('span','',`${zn.k} 안에 있어요. ${zn.when} 조심하세요.`));b.onclick=()=>openZone(zn);d.append(b)}
-  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','',(isStore(p.c)?'':'#')+k);b.type='button';b.onclick=()=>{cat=isStore(p.c)?p.c:'';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
+  if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','',(isStore(p.c)?'':'#')+k);b.type='button';b.onclick=()=>{cat=isStore(p.c)?p.c:'';(pos==='peek'||pos==='min')&&snap('half');tag=tuber='';pickTag(k)};return b}));d.append(t)}
   const e=encodeURIComponent,name=p.a?p.j+' '+p.a:p.g.join(','),go=el('div','row act');
   go.append(wayBtn(p.g,p.k,()=>window.app.openPlace(p.id)),a('btn',isStore(p.c)?'구글 지도':p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',isStore(p.c)?'https://www.google.com/maps/search/'+e(p.j)+'/@'+p.g.join(',')+',18z':p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(isStore(p.c)?' 구글 지도에서 보기':(p.f?' 타베로그':' 구글 지도')+' 사진 보기')));
   if(p.a&&p.j){const j=el('button','btn','일본어로 보기');j.type='button';j.onclick=()=>showJa(p);go.append(j)}
@@ -897,12 +905,14 @@ function open(p){
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
   const ours=el('section','ours');
-  row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
+  row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)||said[p.id]&&/^(food|cafe|shop)$/.test(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
   {const r=rideTo(p);if(r)dl.querySelector('dd').append(el('br'),el('span','',`전철로 약 ${r.min}분`))}
   {const w=wonText(p.p);if(w)dl.querySelectorAll('dt').forEach(t=>{if(/^(가격|요금)$/.test(t.textContent)){const b=el('button','won',w);b.type='button';b.setAttribute('aria-label',w+', 환율 계산 열기');b.onclick=()=>openWon(/(\d[\d,]*)(?:엔|~)/.exec(p.p)[1].replace(/,/g,''));t.nextSibling.append(el('br'),b)}})}
   const st=nowOpen(p)?.all?null:openMark(p,true);if(st)dl.querySelectorAll('dt').forEach(t=>{if(/시간$/.test(t.textContent))t.nextSibling.prepend(st,el('br'))});
-  d.append(dl);{const r=rideTo(p);if(r)d.append(el('h3','',(mine?'내 위치':'숙소')+'에서 전철로 가는 방법'),rideBox(r))}d.append(ours);
+  d.append(dl);
+  if(said[p.id]){d.append(el('h3','','유튜버 영상'));for(const [who,memo,u,t,day] of said[p.id]){const b=el('div','vid'),q=el('p','',t),w=el('div','row'),[y,m]=day.split('-');q.append(el('em','',`${who}, ${y}년 ${+m}월 영상`));w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',memo||'이 영상에서 지나가며 들른 곳이에요.'),w);d.append(b)}}
+  {const r=rideTo(p);if(r)d.append(el('h3','',(mine?'내 위치':'숙소')+'에서 전철로 가는 방법'),rideBox(r))}d.append(ours);
   if(isStore(p.c)){
     if(p.b.d.length){const u=el('ul','know');u.append(...p.b.d.map(t=>el('li','',t)));d.append(el('h3','','알아 두면 좋은 점'),u)}
     const l=[...(p.c==='conv'?[]:buyOf(p.chain,p.b)),...(foods?foods.items.filter(f=>f.s===(p.c==='mart'?'마트':p.k)):[])];
@@ -1217,7 +1227,7 @@ $('gohome').onclick=()=>{closeDetail();if(pos==='full')snap('half');focus(home,1
 $('sort').onchange=()=>apply();
 $('rfx').onclick=$('rfo').onclick=()=>$('rf').close();$('rf').onclick=e=>{if(e.target===$('rf'))$('rf').close()};$('rf').onclose=()=>{if((rfOn()||onlyOpen))see()};
 $('rfc').onclick=()=>{onlyOpen=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});apply();drawRf()};
-let seeing;$('q').oninput=()=>{closeDetail();/* 검색은 고른 종류와 상관없이 모든 가게에서 한다 */if($('q').value.trim()&&cat&&!isStore(cat)){cat=tag=''}if($('q').value.trim())every=false;apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
+let seeing;$('q').oninput=()=>{closeDetail();/* 검색은 고른 종류와 상관없이 모든 가게에서 한다 */if($('q').value.trim()&&(tuber||cat&&!isStore(cat))){cat=tag=tuber=''}if($('q').value.trim())every=false;apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
 $('qx').onclick=()=>{$('q').value='';apply();$('q').focus()};
 $('clear').onclick=()=>{reset();chips();apply()};
 $('ask-new').onclick=()=>document.dispatchEvent(new CustomEvent('want',{detail:{name:$('q').value.trim(),hint:''}}));
@@ -1250,7 +1260,8 @@ function showMap(){
 addEventListener('hashchange',()=>{pickEnd(null);syncTabs()});
 wide.addEventListener('change',syncTabs);
 chips();place();syncTabs();
-Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({})),get('insta.json').catch(()=>[]),get('marts.json').catch(()=>({}))]).then(([d,shops,list,care,brand,posts,marts])=>{
+Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({})),get('insta.json').catch(()=>[]),get('marts.json').catch(()=>({})),get('tubes.json').catch(()=>({places:[],said:{}}))]).then(([d,shops,list,care,brand,posts,marts,star])=>{
+  d=d.concat(star.places);said=star.said;
   insta=posts.sort((x,y)=>(x.o||0)-(y.o||0)||y.n-x.n);const gs=['편의점','마트·쇼핑','맛집','카페·디저트','놀거리','여행 코스'];insta.sort((x,y)=>gs.indexOf(x.g)-gs.indexOf(y.g));
   zones=care;
   foods=list;if(foods){const conv=new Set(shops.filter(x=>x[2]==='편의점').map(x=>x[1])),chains=new Set(shops.filter(x=>/^(슈퍼마켓|할인점)$/.test(x[2])).map(x=>x[1]));
@@ -1258,7 +1269,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   const none={w:'',d:[],r:[],v:[],l:[],s:[],i:[]};
   D=shops.map(([id,k,kind,j,la,lo,h])=>{const c=STORE[kind],big=marts[id],own=k!==kind;let b=brand[k]||brand[c==='mart'?'마트':kind]||none;if(big)b={...b,w:big.w,d:[...big.d,...b.d]};
     return {id,c,low:true,big:!!big,chain:k,mark:BR[own?k:j],kind:big?'대형 마트':c==='mart'?'마트':kind,k:big?big.k:own?k:j,j,w:big?big.w:own?j:kind,h,b,o:'',a:'',g:[la,lo],tg:[...(big?['대형 마트']:[]),...(c==='drug'?[kind]:[]),...(own?[k]:c==='mart'?['동네 마트']:[]),...(h==='24시간 영업'?['24시간']:[])],s:0,n:0,src:'',p:'',kid:0,r:b.r,v:b.v,l:b.l.map(([n,u])=>['ko',n,u]),i:b.i,ig:insta.filter(x=>x.s.includes(k)||(k!==kind&&kind==='드럭스토어'&&x.s.includes('드럭스토어'))),e:[],gs:0,gn:0,t:[k,big?.k,big?.w,big&&'대형 마트 대형마트',j,kind,CAT[c]].filter(Boolean).join(' ').toLowerCase()}});
-  P=d;for(const p of P)p.ig=insta.filter(x=>x.p.includes(p.id));rank();for(const p of P){Object.defineProperty(p,'ride',{get:()=>rideOf(p)});p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...(p.tg||[]).map(t=>'#'+t),...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘'}
+  P=d;for(const p of P)p.ig=insta.filter(x=>x.p.includes(p.id));rank();for(const p of P){Object.defineProperty(p,'ride',{get:()=>rideOf(p)});p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...(p.tg||[]).map(t=>'#'+t),...new Set((said[p.id]||[]).map(x=>x[0])),...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘'}
   chips();dist();apply();drawZones();$('backup-open').disabled=false;focus(home,16);
   const places=new Map([...P,...D].map(p=>[p.id,p]));
   window.app={
@@ -1273,7 +1284,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     showDay(d){showMap();endWay();endDay();showDay(d)},
     moveDay,
     openPoi,
-    find(text){showMap();closeDetail();endDay();endWay();cat=tag='';every=false;$('q').value=text;snap('half');apply()},
+    find(text){showMap();closeDetail();endDay();endWay();cat=tag=tuber='';every=false;$('q').value=text;snap('half');apply()},
     async shopsNear(g){await loadRaw();return raw?raw.near(g,120):[]},
     byPost(id){const has=u=>typeof u==='string'&&u.includes(id),places=P.filter(p=>p.r.some(r=>has(r[4]))||p.v.some(v=>has(v[0]))),post=insta.find(x=>has(x.u));for(const x of post?.p||[]){const p=places.find(y=>y.id===x)||window.app.place(x);if(p&&!places.includes(p))places.push(p)}for(const c of tubes)if(has(c.url))for(const s of c.stops){const p=s.id&&window.app.place(s.id);if(p&&!places.includes(p))places.push(p)}return{places,item:post?clip.ig(post):null}},
     way:wayBetween,
@@ -1284,7 +1295,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     hotOn:day=>{const shut=(p,d)=>p.h&&openAt(p.h,d,720)?.closed===true;return{list:hot.pick(P,day,shut),all:hot.ahead(P,day)}},
     openWon,
     openTalk,
-    findStore(kind){showMap();closeDetail();endDay();endWay();every=false;hood=null;$('q').value='';cat=kind;tag='';chips();focus(mine||home,16);snap('half');apply()},
+    findStore(kind){showMap();closeDetail();endDay();endWay();every=false;hood=null;$('q').value='';cat=kind;tag=tuber='';chips();focus(mine||home,16);snap('half');apply()},
     showPhoto(src){$('bigimg').src=src;$('bigimg').alt='';$('bigtag').hidden=true;$('big').showModal()},
     home:()=>home,
     rideBox,

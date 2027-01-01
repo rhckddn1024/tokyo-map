@@ -37,6 +37,7 @@ python3 -m http.server 8000 -d app
 | docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
 | data/courses.py | 유튜버 영상 코스를 적고 app/courses.json을 만드는 스크립트 |
+| data/tubes.py | courses.py 다음에 실행합니다. 영상에 나온 가게와 건물을 app/tubes.json으로 모아 지도의 유튜버 추천 탭에 넣는 스크립트 |
 | data/tags.py | 이름과 소개에서 해시태그를 뽑는 규칙. 틀리면 원본에 `tg`를 직접 적습니다 |
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.

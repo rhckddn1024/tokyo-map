@@ -310,7 +310,7 @@ function drawSave() {
   const check = async () => {
     const left = await missing().catch(() => null);
     go.hidden = left?.length === 0;
-    state.textContent = left?.length === 0 ? '지도와 장소 사진을 모두 받았어요. 인터넷이 없어도 볼 수 있어요.' : '와이파이에서 받아 두면 인터넷이 없어도 지도와 장소 사진을 볼 수 있어요. 전체 용량은 약 22MB예요.';
+    state.textContent = left?.length === 0 ? '지도와 장소 사진을 모두 받았어요. 인터넷이 없어도 볼 수 있어요.' : '와이파이에서 받아 두면 인터넷이 없어도 지도와 장소 사진을 볼 수 있어요. 전체 용량은 약 33MB예요.';
   };
   check();
   return [el('h2', 'part', '인터넷 없이 보기'), state, go];

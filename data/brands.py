@@ -4,7 +4,7 @@
 import json, pathlib, sys
 root = pathlib.Path(__file__).parents[1]
 sys.path.insert(0, str(root / 'data'))
-from store_menus import MENU, VIDEO, INSTA, ACCOUNT
+from store_menus import MENU, VIDEO, ACCOUNT
 YT = 'https://www.youtube.com/watch?v='
 LOOP = 'https://loop.day/magazine/japan-conbini-complete-guide-seven-lawson-familymart-must-buy-2026'
 DOG = 'https://www.dogdrip.net/719178590'; MOD = 'https://hahakuku.com/4074/'; GLT = 'https://www.gltjp.com/ko/article/item/20784/'
@@ -111,7 +111,6 @@ for name, b in BRANDS.items():
     b['v'] = [[YT + y, lang, title, text, on[name]] for y, lang, title, text, on in VIDEO if name in on]
     if name in DRUGS and name != '드럭스토어': b['v'] += BRANDS_DRUG if (BRANDS_DRUG := [[YT + y, lang, title, text, on['드럭스토어']] for y, lang, title, text, on in VIDEO if '드럭스토어' in on]) else []
     if name in MENU: b['buy'] = b.get('buy', []) + MENU[name]
-    b['g'] = [['https://www.instagram.com/' + u, *rest] for u, *rest in INSTA.get(name, [])]
     b['s'] = [x for x in b['s'] if 'instagram' not in x[1]] + ([['공식 인스타그램', f'https://www.instagram.com/{ACCOUNT[name]}/']] if name in ACCOUNT else [])
 file = root / 'data/brand-photos.json'; photos = json.loads(file.read_text(encoding='utf8')) if file.exists() else {}
 out = {name: {**b, 'i': photos.get(name, [])} for name, b in BRANDS.items()}

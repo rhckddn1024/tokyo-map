@@ -210,6 +210,8 @@ h3+.vid{border-top:0;padding-top:2px}
 .pts{list-style:none;margin:0 0 12px;padding:0}.pts li{display:grid;grid-template-columns:48px 1fr;align-items:start;line-height:1.5}
 .pts a{display:block;padding:7px 0;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums;text-underline-offset:3px}.pts span{padding:6px 0}.pts b{font-weight:600}.pts b::after{content:","}
 .jump{display:flex;gap:8px;margin:16px -20px 0;padding:2px 20px;overflow-x:auto;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}.jump .btn{flex:none}
+#insta .vid p{font-size:16px;color:var(--ink);font-weight:600}#insta .vid:first-child{border-top:0}#insta-tabs{margin:8px 0 4px}.igf{display:block;width:100%;height:560px;margin:0 0 12px;border:0;border-radius:12px;background:#fff}
+.igx{margin:0 0 12px;padding-left:18px;line-height:1.5}.igx li{padding:4px 0}.igx b{font-weight:600}.igx b::after{content:","}.vid .row{flex-wrap:wrap}
 .vid em{font-style:normal;font-weight:400;font-size:13px;color:var(--sub);display:block}
 .cred{margin:24px 0 0;font-size:13px;color:var(--sub);line-height:1.6}
 .cred a{color:inherit}
@@ -229,22 +231,22 @@ h3+.vid{border-top:0;padding-top:2px}
 #backup .row button{flex:1}
 #home-choice{display:flex;align-items:center;gap:8px;min-height:44px}
 #use-home{width:20px;height:20px;accent-color:var(--ink)}
-:is(#rf,#backup,#foods){border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88%;background:var(--panel);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto}
-:is(#rf,#backup,#foods)[open]{transform:none;transition:transform .32s var(--drawer)}
-@starting-style{:is(#rf,#backup,#foods)[open]{transform:translateY(100%)}}
-:is(#rf,#backup,#foods)::backdrop{background:rgba(8,12,11,.45)}
-:is(#rf,#backup,#foods)>div{padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
-:is(#rf,#backup,#foods) header{display:flex;align-items:center;justify-content:space-between}
-:is(#rf,#backup,#foods) h2{font-size:20px;font-weight:700;margin:0}
+:is(#rf,#backup,#foods,#insta){border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88%;background:var(--panel);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto}
+:is(#rf,#backup,#foods,#insta)[open]{transform:none;transition:transform .32s var(--drawer)}
+@starting-style{:is(#rf,#backup,#foods,#insta)[open]{transform:translateY(100%)}}
+:is(#rf,#backup,#foods,#insta)::backdrop{background:rgba(8,12,11,.45)}
+:is(#rf,#backup,#foods,#insta)>div{padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
+:is(#rf,#backup,#foods,#insta) header{display:flex;align-items:center;justify-content:space-between}
+:is(#rf,#backup,#foods,#insta) h2{font-size:20px;font-weight:700;margin:0}
 #rf h3{font-size:15px;margin:16px 0 8px}
-:is(#rf,#backup,#foods) p{margin:0;font-size:14px;color:var(--sub)}
+:is(#rf,#backup,#foods,#insta) p{margin:0;font-size:14px;color:var(--sub)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px;font-weight:600}
 .opts button span{color:var(--sub);font-weight:400;font-variant-numeric:tabular-nums}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .opts button[aria-pressed=true] span{color:inherit}
 #rf .row{margin-top:20px;flex-wrap:nowrap}#rf .row .key{flex:1}
-@media (min-width:860px){:is(#rf,#backup,#foods){margin:auto;border-radius:16px}}
+@media (min-width:860px){:is(#rf,#backup,#foods,#insta){margin:auto;border-radius:16px}}
 .act{margin:12px 0 4px}
 .langs{display:flex;gap:4px;margin:0 0 4px;overflow-x:auto;scrollbar-width:none}
 .langs button{flex:none;height:44px;padding:0 12px;border-bottom:3px solid transparent;color:var(--sub);font-size:15px;font-weight:500;white-space:nowrap}
@@ -311,7 +313,7 @@ h3+.vid{border-top:0;padding-top:2px}
   .pics img{max-width:340px}
 }
 @media (hover:hover){.it:hover{background:var(--soft)}.btn:hover{filter:brightness(.96)}}
-@media (prefers-reduced-motion:reduce){#sheet,:is(#rf,#backup,#foods)[open]{transition:none}button:active,.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){#sheet,:is(#rf,#backup,#foods,#insta)[open]{transition:none}button:active,.btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -422,6 +424,9 @@ h3+.vid{border-top:0;padding-top:2px}
 
 <dialog id="foods" aria-labelledby="foods-h"><div><header><h2 id="foods-h">편의점에서 꼭 먹어 볼 음식</h2><button class="sq" id="foods-x" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="opts" id="food-tabs"></div><div id="food-list"></div><div id="food-tips"></div></div></dialog>
+
+<dialog id="insta" aria-labelledby="insta-h"><div><header><h2 id="insta-h">인스타 추천</h2><button class="sq" id="insta-x" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div class="opts" id="insta-tabs"></div><div id="insta-list"></div><p>해시태그로 찾은 게시물을 읽고 내용을 줄여 적었어요. 좋아요 수는 2027년 1월 1일 기준이고, 가격과 영업시간은 바뀔 수 있어요. 광고나 협찬이 섞여 있을 수 있어요.</p></div></dialog>
 
 <dialog id="big" aria-label="사진 크게 보기"><div><img id="bigimg" alt=""><span id="bigtag" hidden>다른 지점 사진</span><button id="bigx" aria-label="사진 닫기"><svg class="ic"><use href="#i-x"/></svg></button></div></dialog>
 
@@ -556,9 +561,11 @@ function openZone(z){
   $('list').hidden=$('bar').hidden=true;d.hidden=false;d.scrollTop=0;if(pos!=='half')snap('half');z.shape?.getElement()?.classList.add('on');focus(z.c,15);
 }
 const has=k=>(isStore(k)?D:P).some(p=>p.c===k);
+let insta=[];
 const chips=()=>{
   const mkb=(label,icon,on,fn,cls)=>{const b=el('button',cls);b.type='button';b.setAttribute('aria-pressed',on);if(icon)b.append(ic(icon));b.append(label);b.onclick=fn;return b};
   $('chips').replaceChildren(
+    ...(insta.length?[mkb('인스타 추천','hot',false,()=>openInsta())]:[]),
     ...Object.keys(CAT).filter(has).map(k=>mkb(CAT[k],k,cat===k,()=>{closeDetail();cat=cat===k?'':k;tag='';apply();see()},k)),
     mkb('요즘 핫플','hot',onlyHot,()=>{closeDetail();onlyHot=!onlyHot;apply();see()}),
     mkb('찜','heart',onlyFav,()=>{onlyFav=!onlyFav;apply()}),
@@ -570,7 +577,7 @@ const pickTag=t=>{closeDetail();tag=tag===t?'':t;apply();see()};
 const drawTags=()=>{const n=new Map();if(cat)for(const p of isStore(cat)?D:P)if(p.c===cat)for(const t of p.tg||[])n.set(t,(n.get(t)||0)+1);
   const list=[...n].filter(e=>e[1]>1||e[0]===tag).sort((a,b)=>b[1]-a[1]);if(tag&&!n.has(tag)&&!isStore(cat))list.unshift([tag,P.filter(p=>p.tg?.includes(tag)).length]);
   $('tags').hidden=!list.length||!!day;$('tags').replaceChildren(...list.map(([t,c])=>{const b=el('button');b.type='button';if(BR[t]&&isStore(cat)){const i=el('i','dot-br',BR[t][1].slice(0,1));i.style.setProperty('--b',BR[t][0]);i.setAttribute('aria-hidden','true');b.append(i,t+' ')}else b.append((isStore(cat)?'':'#')+t+' ');b.append(el('span','',c));b.setAttribute('aria-pressed',tag===t);b.onclick=()=>pickTag(t);return b}))};
-const setPressed=()=>{const on=[...Object.keys(CAT).filter(has).map(k=>cat===k),onlyHot,onlyFav,onlyKid,zonesOn];[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
+const setPressed=()=>{const on=[...Object.keys(CAT).filter(has).map(k=>cat===k),onlyHot,onlyFav,onlyKid,zonesOn];if(insta.length)on.unshift(false);[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
   rfOn()?$('rf-open').dataset.n=rfOn():delete $('rf-open').dataset.n;$('rf-open').setAttribute('aria-label',rfOn()?`후기 필터 ${rfOn()}개 선택`:'후기 필터');
   const at=$('tags').scrollLeft;drawTags();$('tags').scrollLeft=at};
 $('rf-open').onclick=()=>{closeDetail();drawRf();$('rf').showModal()};
@@ -716,7 +723,7 @@ function open(p){
     if(gs.length>1||hit.length){const bx=el('div','langs');bx.setAttribute('role','group');bx.setAttribute('aria-label','후기 언어');const st0=hit.length?'hit':'';for(const g of [...(hit.length?['hit']:[]),'',...gs]){const b=el('button','',(g==='hit'?'선택한 후기 '+hit.length:(g?LANG[g].slice(0,-3):'전체')+' '+(g?p.r.filter(r=>r[0]===g).length:p.r.length)));b.type='button';b.setAttribute('aria-pressed',g===st0);b.onclick=()=>{for(const c of bx.children)c.setAttribute('aria-pressed',c===b);draw(g)};bx.append(b)}d.append(bx)}
     draw(hit.length?'hit':'');d.append(ul)}
   if(p.v.length){d.append(el('h3','',isStore(p.c)?'유튜브 영상':'유튜브 영상 후기'));for(const [u,g,t,s,pts] of p.v){const b=el('div','vid'),q=el('p','',t);q.append(el('em','',g+' 영상'));const w=el('div','row');w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',s));if(pts?.length){const o=el('ul','pts');for(const [sec,x] of pts){const m=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),i=x.indexOf(': '),li=el('li'),tx=el('span');if(i>0)tx.append(el('b','',x.slice(0,i)),' '+x.slice(i+2));else tx.append(x);li.append(a('',m,u+'&t='+sec,`${t} ${m}부터 보기`),tx);o.append(li)}b.append(o)}b.append(w);d.append(b)}}
-  if(p.ig?.length){const h=el('h3','','인스타그램 게시물');d.append(h);for(const [u,day,t,s] of p.ig){const b=el('div','vid'),q=el('p','',t),w=el('div','row');q.append(el('em','','공식 계정, '+day));w.append(a('btn','게시물 열기',u,t+' 인스타그램에서 열기'));b.append(q,el('p','',s),w);d.append(b)}}
+  if(p.ig?.length)d.append(el('h3','','인스타그램 게시물'),...igList(p.ig,isStore(p.c)?6:4));
   if(p.l.length)d.append(el('h3','',isStore(p.c)?'더 읽어 볼 글':'후기 사이트'));
   for(const [k,name,ko,org] of p.l){const b=el('div','src'),q=el('p','',name);b.append(q);const r=el('div','row');
     if(k==='ja'){q.append(el('em','','자동 번역을 지원하지 않는 사이트예요. 브라우저의 번역 기능을 이용하세요.'));r.append(a('btn','일본어 원문',org,name+' 일본어 원문'))}
@@ -739,6 +746,20 @@ function open(p){
   pickSync();document.dispatchEvent(new CustomEvent('place-open',{detail:{id:p.id,slot,ours}}));
 }
 /* 편의점 추천 음식 */
+/* 인스타그램 게시물: 누르지 않아도 내용을 알 수 있게 항목을 적는다 */
+const likes=n=>n>=1e4?(n%1e4?Math.floor(n/1e3)/10:n/1e4)+'만':n.toLocaleString();
+const igCard=(x,go)=>{const b=el('div','vid'),q=el('p','',x.t),w=el('div','row'),o=el('ul','igx'),[y,m]=x.d.split('.');
+  q.append(el('em','',['@'+x.a+(x.o?' (공식)':''),`${y}년 ${m}월`,x.n>=10?'좋아요 '+likes(x.n):''].filter(Boolean).join(', ')));
+  for(const t of x.x){const li=el('li'),i=t.indexOf(': ');if(i>0)li.append(el('b','',t.slice(0,i)),' '+t.slice(i+2));else li.append(t);o.append(li)}
+  const v=el('button','btn','여기서 보기');v.type='button';v.setAttribute('aria-expanded','false');
+  v.onclick=()=>{const old=b.querySelector('.igf');if(old)old.remove();else{const f=el('iframe','igf');f.src='https://www.instagram.com/p/'+x.u.split('/').filter(Boolean).pop()+'/embed/';f.title=x.t;f.loading='lazy';f.allow='encrypted-media; fullscreen';w.before(f)}v.textContent=old?'여기서 보기':'접기';v.setAttribute('aria-expanded',String(!old))};
+  w.append(v,a('btn','인스타에서 열기',x.u,x.t+' 인스타그램에서 열기'));
+  if(go)for(const id of x.p){const p=window.app?.place(id);if(!p)continue;const g=el('button','btn',p.k);g.type='button';g.setAttribute('aria-label',p.k+' 지도에서 보기');g.onclick=()=>{$('insta').close();window.app.openPlace(id)};w.append(g)}
+  b.append(q,o,w);return b};
+const igList=(l,n)=>{const c=l.map(x=>igCard(x));if(l.length<=n)return c;const r=el('div'),m=el('button','btn wide',`게시물 ${l.length}개 모두 보기`);m.type='button';r.append(...c.slice(0,n));m.onclick=()=>{r.append(...c.slice(n));m.remove()};return [r,m]};
+const openInsta=g=>{const names=[...new Set(insta.map(x=>x.g))],draw=n=>{for(const b of $('insta-tabs').children)b.setAttribute('aria-pressed',b.textContent===n);$('insta-list').replaceChildren(...insta.filter(x=>x.g===n).map(x=>igCard(x,1)));$('insta').scrollTop=0};
+  $('insta-tabs').replaceChildren(...names.map(n=>{const b=el('button','',n);b.type='button';b.onclick=()=>draw(n);return b}));draw(g||names[0]);$('insta').showModal()};
+$('insta-x').onclick=()=>$('insta').close();$('insta').onclick=e=>{if(e.target===$('insta'))$('insta').close()};
 let foods=null;
 const buyOf=(s,b)=>(b.buy||[]).map(([k,j,p,w,a,u])=>({s,k,j,p,w,a,u}));
 const foodList=l=>{const u=el('ul','foods');for(const f of l){const li=el('li'),h=el('div','fh'),jp=el('span','jp',f.j);jp.lang='ja';h.append(el('b','',f.k),el('span','pr',f.p||''));const q=a('','출처',f.u,f.k+' 출처');li.append(h,jp,el('p','',f.w),el('small','',f.a),q);u.append(li)}return u};
@@ -905,14 +926,15 @@ addEventListener('hashchange',()=>{pickEnd(null);syncTabs()});
 wide.addEventListener('change',syncTabs);
 chips();place();syncTabs();
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
-Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({}))]).then(([d,shops,list,care,brand])=>{
+Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({})),get('insta.json').catch(()=>[])]).then(([d,shops,list,care,brand,posts])=>{
+  insta=posts.sort((x,y)=>(x.o||0)-(y.o||0)||y.n-x.n);const gs=['편의점','마트·쇼핑','맛집','카페·디저트','놀거리','여행 코스'];insta.sort((x,y)=>gs.indexOf(x.g)-gs.indexOf(y.g));
   zones=care;
   foods=list;if(foods){const conv=new Set(shops.filter(x=>x[2]==='편의점').map(x=>x[1]));
     foods.items=[...foods.items,...Object.entries(brand).flatMap(([k,b])=>conv.has(k)&&k!=='편의점'?buyOf(k,b):[])].sort((x,y)=>(x.s==='마트')-(y.s==='마트'))}
   const none={w:'',d:[],r:[],v:[],l:[],s:[],i:[]};
   D=shops.map(([id,k,kind,j,la,lo,h])=>{const c=STORE[kind],b=brand[k]||brand[c==='mart'?'마트':kind]||none,own=k!==kind;
-    return {id,c,kind:c==='mart'?'마트':kind,k:own?k:j,j,w:own?j:kind,h,b,o:'',a:'',g:[la,lo],tg:[...(c==='drug'?[kind]:[]),...(own?[k]:c==='mart'?['동네 마트']:[]),...(h==='24시간 영업'?['24시간']:[])],s:0,n:0,src:'',p:'',kid:0,r:b.r,v:b.v,l:b.l.map(([n,u])=>['ko',n,u]),i:b.i,ig:b.g||[],e:[],gs:0,gn:0,t:[k,j,kind,CAT[c]].join(' ').toLowerCase()}});
-  P=d;rank();for(const p of P){p.e=[...p.r.map(r=>[r[0],from(p,r)]),...p.v.map(v=>[Object.keys(FL).find(k=>FL[k]===v[1]),'yt'])];p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...(p.tg||[]).map(t=>'#'+t),...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘';
+    return {id,c,kind:c==='mart'?'마트':kind,k:own?k:j,j,w:own?j:kind,h,b,o:'',a:'',g:[la,lo],tg:[...(c==='drug'?[kind]:[]),...(own?[k]:c==='mart'?['동네 마트']:[]),...(h==='24시간 영업'?['24시간']:[])],s:0,n:0,src:'',p:'',kid:0,r:b.r,v:b.v,l:b.l.map(([n,u])=>['ko',n,u]),i:b.i,ig:insta.filter(x=>x.s.includes(k)||(k!==kind&&kind==='드럭스토어'&&x.s.includes('드럭스토어'))),e:[],gs:0,gn:0,t:[k,j,kind,CAT[c]].join(' ').toLowerCase()}});
+  P=d;for(const p of P)p.ig=insta.filter(x=>x.p.includes(p.id));rank();for(const p of P){p.e=[...p.r.map(r=>[r[0],from(p,r)]),...p.v.map(v=>[Object.keys(FL).find(k=>FL[k]===v[1]),'yt'])];p.t=[p.k,p.j,p.w,p.o,p.a,CAT[p.c],...(p.tg||[]).map(t=>'#'+t),...p.r.map(r=>r[2]),...p.v.map(v=>v[2])].join(' ').toLowerCase();if(p.t.includes('츠케멘'))p.t+=' 라멘';
     pinOf(p)}
   chips();dist();apply();drawZones();$('backup-open').disabled=false;focus(home,16);document.fonts?.ready.then(labels);
   const places=new Map([...P,...D].map(p=>[p.id,p]));

@@ -396,3 +396,4 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .cost-people label:has(:checked){border-color:var(--ink);background:var(--soft)}
 .cost-people label:not(:has(:checked)){color:var(--sub)}
 .cost-people label:has(:focus-visible){outline:3px solid var(--key);outline-offset:2px}
+.save-map{margin-top:12px}

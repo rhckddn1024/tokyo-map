@@ -212,6 +212,8 @@ h3+.vid{border-top:0;padding-top:2px}
 .jump{display:flex;gap:8px;margin:16px -20px 0;padding:2px 20px;overflow-x:auto;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}.jump .btn{flex:none}
 #insta .vid p{font-size:16px;color:var(--ink);font-weight:600}#insta .vid:first-child{border-top:0}#insta-tabs{margin:8px 0 4px}.igf{display:block;width:100%;height:560px;margin:0 0 12px;border:0;border-radius:12px;background:#fff}
 .igx{margin:0 0 12px;padding-left:18px;line-height:1.5}.igx li{padding:4px 0}.igx b{font-weight:600}.igx b::after{content:","}.vid .row{flex-wrap:wrap}
+.shop-tags{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px}.vid p+div>.shop-tags{margin-top:12px}.shop-tag{display:inline-flex;align-items:center;font-size:15px;font-weight:700}.shop-tag .dot-br{vertical-align:0}#insta .vid .shop-none,.vid .shop-none{margin:12px 0 4px;font-size:15px;font-weight:700;color:var(--sub)}
+#insta-shops{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px -20px 4px;padding:4px 20px}#insta-shops[hidden]{display:none}#insta-shops::-webkit-scrollbar{display:none}#insta-shops button{flex:none;display:inline-flex;align-items:center;white-space:nowrap}#insta-shops .shop-tag{font-weight:600}#insta-shops small{margin-left:5px;font-size:14px;color:inherit;opacity:.75}
 .vid em{font-style:normal;font-weight:400;font-size:13px;color:var(--sub);display:block}
 .cred{margin:24px 0 0;font-size:13px;color:var(--sub);line-height:1.6}
 .cred a{color:inherit}
@@ -426,7 +428,7 @@ h3+.vid{border-top:0;padding-top:2px}
   <div class="opts" id="food-tabs"></div><div id="food-list"></div><div id="food-tips"></div></div></dialog>
 
 <dialog id="insta" aria-labelledby="insta-h"><div><header><h2 id="insta-h">인스타 추천</h2><button class="sq" id="insta-x" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
-  <div class="opts" id="insta-tabs"></div><div id="insta-list"></div><p>해시태그로 찾은 게시물을 읽고 내용을 줄여 적었어요. 좋아요 수는 2027년 1월 1일 기준이고, 가격과 영업시간은 바뀔 수 있어요. 광고나 협찬이 섞여 있을 수 있어요.</p></div></dialog>
+  <div class="opts" id="insta-tabs"></div><div class="opts" id="insta-shops" role="group" aria-label="편의점 선택" hidden></div><div id="insta-list"></div><p>해시태그로 찾은 게시물을 읽고 내용을 줄여 적었어요. 좋아요 수는 2027년 1월 1일 기준이고, 가격과 영업시간은 바뀔 수 있어요. 광고나 협찬이 섞여 있을 수 있어요.</p></div></dialog>
 
 <dialog id="big" aria-label="사진 크게 보기"><div><img id="bigimg" alt=""><span id="bigtag" hidden>다른 지점 사진</span><button id="bigx" aria-label="사진 닫기"><svg class="ic"><use href="#i-x"/></svg></button></div></dialog>
 
@@ -722,8 +724,8 @@ function open(p){
     const hit=rfOn()?p.r.filter(r=>ok2([r[0],from(p,r)])):[],draw=g=>{ul.textContent='';for(const [l,w,r,s,u] of g==='hit'?hit:p.r){if(g&&g!=='hit'&&l!==g)continue;const li=el('li'),m=el('span','',[LANG[l],s,w.replace(/^(\d+)\.(\d+)$/,'$1년 $2월').replace(/^(\d+)$/,'$1년')].filter(Boolean).join(', '));li.append(m,r);if(u){const q=el('div');q.append(a('',s==='인스타그램'?'인스타그램에서 보기':'원문 보기',u,p.k+' '+(s||'')+' 원문 보기'));li.append(q)}ul.append(li)}};
     if(gs.length>1||hit.length){const bx=el('div','langs');bx.setAttribute('role','group');bx.setAttribute('aria-label','후기 언어');const st0=hit.length?'hit':'';for(const g of [...(hit.length?['hit']:[]),'',...gs]){const b=el('button','',(g==='hit'?'선택한 후기 '+hit.length:(g?LANG[g].slice(0,-3):'전체')+' '+(g?p.r.filter(r=>r[0]===g).length:p.r.length)));b.type='button';b.setAttribute('aria-pressed',g===st0);b.onclick=()=>{for(const c of bx.children)c.setAttribute('aria-pressed',c===b);draw(g)};bx.append(b)}d.append(bx)}
     draw(hit.length?'hit':'');d.append(ul)}
-  if(p.v.length){d.append(el('h3','',isStore(p.c)?'유튜브 영상':'유튜브 영상 후기'));for(const [u,g,t,s,pts] of p.v){const b=el('div','vid'),q=el('p','',t);q.append(el('em','',g+' 영상'));const w=el('div','row');w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',s));if(pts?.length){const o=el('ul','pts');for(const [sec,x] of pts){const m=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),i=x.indexOf(': '),li=el('li'),tx=el('span');if(i>0)tx.append(el('b','',x.slice(0,i)),' '+x.slice(i+2));else tx.append(x);li.append(a('',m,u+'&t='+sec,`${t} ${m}부터 보기`),tx);o.append(li)}b.append(o)}b.append(w);d.append(b)}}
-  if(p.ig?.length)d.append(el('h3','','인스타그램 게시물'),...igList(p.ig,isStore(p.c)?6:4));
+  if(p.v.length){d.append(el('h3','',isStore(p.c)?'유튜브 영상':'유튜브 영상 후기'));for(const [u,g,t,s,pts] of p.v){const b=el('div','vid'),q=el('p','',t),shop=p.c==='conv'&&BR[p.k];if(shop)b.append(shopTags([p.k]));q.append(el('em','',g+' 영상'+(shop&&pts?.length?`, ${p.k} 메뉴만 정리`:'')));const w=el('div','row');w.append(a('btn','영상 열기',u,t+' 유튜브에서 열기'));b.append(q,el('p','',s));if(pts?.length){const o=el('ul','pts');for(const [sec,x] of pts){const m=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),i=x.indexOf(': '),li=el('li'),tx=el('span');if(i>0)tx.append(el('b','',x.slice(0,i)),' '+x.slice(i+2));else tx.append(x);li.append(a('',m,u+'&t='+sec,`${t} ${m}부터 보기`),tx);o.append(li)}b.append(o)}b.append(w);d.append(b)}}
+  if(p.ig?.length)d.append(el('h3','','인스타그램 게시물'),...igList(p.ig,isStore(p.c)?6:4,isStore(p.c)?p.k:''));
   if(p.l.length)d.append(el('h3','',isStore(p.c)?'더 읽어 볼 글':'후기 사이트'));
   for(const [k,name,ko,org] of p.l){const b=el('div','src'),q=el('p','',name);b.append(q);const r=el('div','row');
     if(k==='ja'){q.append(el('em','','자동 번역을 지원하지 않는 사이트예요. 브라우저의 번역 기능을 이용하세요.'));r.append(a('btn','일본어 원문',org,name+' 일본어 원문'))}
@@ -748,17 +750,26 @@ function open(p){
 /* 편의점 추천 음식 */
 /* 인스타그램 게시물: 누르지 않아도 내용을 알 수 있게 항목을 적는다 */
 const likes=n=>n>=1e4?(n%1e4?Math.floor(n/1e3)/10:n/1e4)+'만':n.toLocaleString();
-const igCard=(x,go)=>{const b=el('div','vid'),q=el('p','',x.t),w=el('div','row'),o=el('ul','igx'),[y,m]=x.d.split('.');
+const NOSHOP='편의점 표시 없음',shopTag=n=>{const t=el('span','shop-tag');if(BR[n]){const i=el('i','dot-br',BR[n][1].slice(0,1));i.style.setProperty('--b',BR[n][0]);i.setAttribute('aria-hidden','true');t.append(i)}t.append(n);return t};
+const shopTags=l=>{const w=el('div','shop-tags');w.append(...l.map(shopTag));return w};
+/* only: 이 편의점에서 파는 것만 보여 준다 */
+const igCard=(x,go,only)=>{const b=el('div','vid'),q=el('p','',x.t),w=el('div','row'),o=el('div'),[y,m]=x.d.split('.');
+  const top=only&&x.s.includes(only)?[only]:x.s.length?x.s:[NOSHOP];if(x.g==='편의점')b.append(shopTags(top));
   q.append(el('em','',['@'+x.a+(x.o?' (공식)':''),`${y}년 ${m}월`,x.n>=10?'좋아요 '+likes(x.n):''].filter(Boolean).join(', ')));
-  for(const t of x.x){const li=el('li'),i=t.indexOf(': ');if(i>0)li.append(el('b','',t.slice(0,i)),' '+t.slice(i+2));else li.append(t);o.append(li)}
+  const by=new Map();for(const e of x.x){const [k,t]=Array.isArray(e)?e:[null,e];if(k&&only&&x.s.includes(only)&&k!==only)continue;by.set(k,[...(by.get(k)||[]),t])}
+  for(const [k,l] of by){if(k!==null&&!(top.length===1&&k===top[0]))o.append(k?shopTags([k]):el('p','shop-none',NOSHOP));const u=el('ul','igx');for(const t of l){const li=el('li'),i=t.indexOf(': ');if(i>0)li.append(el('b','',t.slice(0,i)),' '+t.slice(i+2));else li.append(t);u.append(li)}o.append(u)}
   const v=el('button','btn','여기서 보기');v.type='button';v.setAttribute('aria-expanded','false');
   v.onclick=()=>{const old=b.querySelector('.igf');if(old)old.remove();else{const f=el('iframe','igf');f.src='https://www.instagram.com/p/'+x.u.split('/').filter(Boolean).pop()+'/embed/';f.title=x.t;f.loading='lazy';f.allow='encrypted-media; fullscreen';w.before(f)}v.textContent=old?'여기서 보기':'접기';v.setAttribute('aria-expanded',String(!old))};
   w.append(v,a('btn','인스타에서 열기',x.u,x.t+' 인스타그램에서 열기'));
   if(go)for(const id of x.p){const p=window.app?.place(id);if(!p)continue;const g=el('button','btn',p.k);g.type='button';g.setAttribute('aria-label',p.k+' 지도에서 보기');g.onclick=()=>{$('insta').close();window.app.openPlace(id)};w.append(g)}
   b.append(q,o,w);return b};
-const igList=(l,n)=>{const c=l.map(x=>igCard(x));if(l.length<=n)return c;const r=el('div'),m=el('button','btn wide',`게시물 ${l.length}개 모두 보기`);m.type='button';r.append(...c.slice(0,n));m.onclick=()=>{r.append(...c.slice(n));m.remove()};return [r,m]};
-const openInsta=g=>{const names=[...new Set(insta.map(x=>x.g))],draw=n=>{for(const b of $('insta-tabs').children)b.setAttribute('aria-pressed',b.textContent===n);$('insta-list').replaceChildren(...insta.filter(x=>x.g===n).map(x=>igCard(x,1)));$('insta').scrollTop=0};
-  $('insta-tabs').replaceChildren(...names.map(n=>{const b=el('button','',n);b.type='button';b.onclick=()=>draw(n);return b}));draw(g||names[0]);$('insta').showModal()};
+const igList=(l,n,only)=>{const c=l.map(x=>igCard(x,0,only));if(l.length<=n)return c;const r=el('div'),m=el('button','btn wide',`게시물 ${l.length}개 모두 보기`);m.type='button';r.append(...c.slice(0,n));m.onclick=()=>{r.append(...c.slice(n));m.remove()};return [r,m]};
+const openInsta=g=>{const names=[...new Set(insta.map(x=>x.g))];let on='',shop='';
+  const has=(x,n)=>!n||(n===NOSHOP?!x.s.length||x.x.some(e=>e[0]===''):x.s.includes(n)),press=(box,t)=>{for(const b of box.children)b.setAttribute('aria-pressed',b.dataset.v===t)};
+  const list=()=>{press($('insta-tabs'),on);press($('insta-shops'),shop);$('insta-list').replaceChildren(...insta.filter(x=>x.g===on&&has(x,shop)).map(x=>igCard(x,1,shop)));$('insta').scrollTop=0};
+  const draw=n=>{on=n;shop='';const l=insta.filter(x=>x.g===n),conv=n==='편의점',box=$('insta-shops');box.hidden=!conv;
+    box.replaceChildren(...(conv?['',...Object.keys(BR).filter(k=>l.some(x=>x.s.includes(k))),NOSHOP]:[]).map(k=>{const b=el('button');b.type='button';b.dataset.v=k;b.append(k&&k!==NOSHOP?shopTag(k):k||'전체',el('small','',' '+l.filter(x=>has(x,k)).length));b.onclick=()=>{shop=k;list()};return b}));list()};
+  $('insta-tabs').replaceChildren(...names.map(n=>{const b=el('button','',n);b.type='button';b.dataset.v=n;b.onclick=()=>draw(n);return b}));draw(g||names[0]);$('insta').showModal()};
 $('insta-x').onclick=()=>$('insta').close();$('insta').onclick=e=>{if(e.target===$('insta'))$('insta').close()};
 let foods=null;
 const buyOf=(s,b)=>(b.buy||[]).map(([k,j,p,w,a,u])=>({s,k,j,p,w,a,u}));

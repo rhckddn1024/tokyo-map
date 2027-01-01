@@ -22,6 +22,7 @@ app/
   ui.js               단추, 입력칸, 아래에서 올라오는 판, 날짜 표기처럼 같이 쓰는 부품
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
+  yen.js              홈과 엔화 계산 창의 엔화 추이
   home.js  scene.js   홈. 오늘 일정, 날씨와 날씨 그림, 자주 쓰는 도구
   hot.js              행사 기간을 읽고 그날 갈 만한 곳을 고릅니다
   wanted.js           지도에 없는 곳 조사 요청. 결과는 asked.json에 적습니다
@@ -142,7 +143,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`, `openSpot({lat, lng, name})`, `spotName(lat, lng)`, `showDay({title, stops, back})`, `showPhoto(src)`, `pick()`. `pick()`은 지도에서 장소를 고르게 하고 `{id}`나 `{name, lat, lng}`, 취소하면 `null`을 돌려줍니다. 준비되면 `app-ready`를 보냅니다.
 - `place-open` `{id, spot, slot, ours}`: `ours`에는 우리 후기를 그립니다. 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
 - `findClips(word)`는 후기, 게시물, 영상, 메뉴를 찾아 붙일 수 있는 모양으로 줍니다. 공유 단추를 누르면 `share-clip`을 보내고 `memo.js`가 창을 엽니다.
-- 환율은 기기에서 `open.er-api.com`에 하루 두 번까지만 물어봅니다. 보내는 정보는 없고, 받지 못하면 원화를 숨깁니다.
+- 환율과 엔화 추이(`app/yen.js`)는 기기에서 `api.frankfurter.dev`의 1년 치 값을 받아 씁니다. 그날 값을 받을 때까지 한 시간에 한 번, 받은 뒤에는 여섯 시간에 한 번까지만 물어봅니다. 하루 넘게 받지 못하면 `open.er-api.com`에서 오늘 값만 받습니다. 보내는 정보는 없고, 값이 하나도 없으면 원화를 숨깁니다.
 - `setOurs([[장소, [이름]]])`: 그룹 사람들의 찜을 지도 목록에 표시합니다. `group.js`가 보냅니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 

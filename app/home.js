@@ -7,6 +7,7 @@ import { ready as located } from './track.js';
 import { button, clock, dateText, el, face, icon, link, today, utc } from './ui.js';
 import { weatherDays, weatherOn, wordOf } from './weather.js';
 import { openPhoto } from './photo.js';
+import { yenRow } from './yen.js';
 import { loadWanted, wantedBox } from './wanted.js';
 
 const FIRST_DAY = '2027-01-07';
@@ -148,7 +149,7 @@ export function draw() {
   const top = root.scrollTop;
   const [days, cards] = ['.sky-days', '.home-cards'].map(name => root.querySelector(name)?.scrollLeft ?? 0);
   const offer = me.state === 'in' && group() && left > 0 && link('home-row', '#group/me', icon('down'), el('span', '', el('b', '', '지도와 사진 미리 받기'), el('small', '', '인터넷이 없어도 볼 수 있어요')), icon('next'));
-  root.replaceChildren(...[...sky(), tools(), ...homePlan(), picks(), wantedBox(), offer].filter(Boolean));
+  root.replaceChildren(...[...sky(), tools(), yenRow(() => { window.app.openWon(''); document.getElementById('won-trend').scrollIntoView(); }), ...homePlan(), picks(), wantedBox(), offer].filter(Boolean));
   root.scrollTop = top;
   if (root.querySelector('.sky-days')) root.querySelector('.sky-days').scrollLeft = days;
   if (root.querySelector('.home-cards')) root.querySelector('.home-cards').scrollLeft = cards;
@@ -158,6 +159,7 @@ export function start() {
   const check = () => { if (canSave()) missing().then(list => { if (left !== list.length) { left = list.length; draw(); } }).catch(() => {}); };
   onMe(() => { draw(); loadWanted(); });
   document.addEventListener('plan-change', draw);
+  document.addEventListener('yen-change', draw);
   system.addEventListener('change', draw);
   addEventListener('hashchange', () => { if (isOpen()) { picked = null; wide = false; draw(); check(); loadWanted(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); loadWanted(); } });

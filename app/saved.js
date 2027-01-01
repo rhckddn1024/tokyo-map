@@ -1,0 +1,37 @@
+/* 지도와 사진 미리 받기: 지도 칸과 사진을 한 번씩 불러서 sw.js가 저장하게 합니다. */
+const COLS = 14;
+const ROWS = 10;
+async function paths() {
+  const list = [];
+  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) list.push(`way/${i}-${j}.json`, `bld/${i}-${j}.json`);
+  const photos = new Set();
+  for (const name of ['places', 'brands', 'foods', 'insta']) {
+    const text = await (await fetch(`${name}.json`)).text();
+    for (const [path] of text.matchAll(/img\/[\w/.-]+\.\w+/g)) photos.add(path);
+  }
+  return [...list, ...photos];
+}
+export const canSave = () => Boolean(globalThis.caches && navigator.serviceWorker?.controller);
+
+export async function missing() {
+  const list = await paths();
+  const have = new Set();
+  for (const name of await caches.keys()) if (/^tokyo-(tiles|img)-/.test(name)) for (const request of await (await caches.open(name)).keys()) have.add(request.url);
+  return list.filter(path => !have.has(new URL(path, document.baseURI).href));
+}
+
+// 여섯 개씩 받습니다. 중간에 끊겨도 받은 것은 남아서 다음에 이어집니다.
+export async function saveAll(onStep) {
+  const list = await missing();
+  let done = 0;
+  let failed = 0;
+  const work = async () => {
+    while (list.length) {
+      try { const response = await fetch(list.shift()); if (!response.ok) failed++; await response.arrayBuffer(); } catch { failed++; }
+      onStep(++done);
+      if (failed > 20) return;
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, work));
+  return failed + list.length;
+}

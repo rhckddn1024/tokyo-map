@@ -4,6 +4,7 @@ import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, 
 import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
 import { costLink, drawCosts, loadCosts } from './cost.js';
 import * as track from './track.js';
+import { canSave, missing, saveAll } from './saved.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
 
 const root = document.getElementById('group');
@@ -280,6 +281,7 @@ function drawProfile() {
       await api.deleteVisits();
       visits = null;
     })),
+    ...drawSave(),
     el('h2', 'part', '계정'),
     button('text', '로그아웃', () => leave().catch(error => showToast(error.message))),
     button('text danger', '계정 삭제', () => ask('계정을 삭제할까요?', '메모, 찜, 갔던 곳, 올린 글이 모두 지워지고 되돌릴 수 없어요.', '계정 삭제', async () => {
@@ -289,6 +291,30 @@ function drawProfile() {
       draw();
     })),
   ].filter(Boolean);
+}
+
+// 지하나 데이터가 안 되는 곳에서도 지도와 사진이 보이게 와이파이에서 미리 받아 둡니다.
+function drawSave() {
+  if (!canSave()) return [];
+  const state = el('p', 'sub', '받아 둔 지도를 확인하고 있어요.');
+  state.setAttribute('role', 'status');
+  const go = button('btn save-map', '지도와 사진 받기', async () => {
+    go.disabled = true;
+    let all = 0;
+    try {
+      all = (await missing()).length;
+      const left = await saveAll(done => { state.textContent = `${all}개 중 ${done}개를 받았어요. 화면을 켜 두세요.`; });
+      if (left) throw new Error();
+    } catch { state.textContent = '다 받지 못했어요. 다시 누르면 남은 것부터 받아요.'; go.disabled = false; return; }
+    check();
+  });
+  const check = async () => {
+    const left = await missing().catch(() => null);
+    go.hidden = left?.length === 0;
+    state.textContent = left?.length === 0 ? '지도와 장소 사진을 모두 받았어요. 인터넷이 없어도 볼 수 있어요.' : '와이파이에서 받아 두면 인터넷이 없어도 지도와 장소 사진을 볼 수 있어요. 전체 용량은 약 20MB예요.';
+  };
+  check();
+  return [el('h2', 'part', '인터넷 없이 보기'), state, go];
 }
 
 const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));

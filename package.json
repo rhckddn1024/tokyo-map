@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply tokyo-map --local && wrangler dev",
+    "dev": "wrangler d1 migrations apply tokyo-map --local && wrangler dev --local",
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {

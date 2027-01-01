@@ -29,7 +29,7 @@ before(async () => {
   await promisify(execFile)(WRANGLER, ['d1', 'migrations', 'apply', 'tokyo-map', '--local', '--persist-to', dir], { env });
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  server = spawn(WRANGLER, ['dev', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', '0',
+  server = spawn(WRANGLER, ['dev', '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', '0',
     '--persist-to', dir, '--env-file', vars], { env });
   server.stdout.on('data', chunk => { log += chunk; });
   server.stderr.on('data', chunk => { log += chunk; });

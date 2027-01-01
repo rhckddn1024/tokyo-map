@@ -6,6 +6,7 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   "assets": { "directory": "./app", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB", "database_name": "tokyo-map", "database_id": "540c089c-5631-40ee-a0b4-40ca54b469a9", "migrations_dir": "migrations" }
   ],
@@ -15,6 +16,7 @@
   "env": {
     "test": {
       "name": "tokyo-map-test",
+      "ai": { "binding": "AI" },
       "d1_databases": [
         { "binding": "DB", "database_name": "tokyo-map-test", "database_id": "fec36c17-993d-4a73-9709-1a2a68fad2c2", "migrations_dir": "migrations" }
       ],

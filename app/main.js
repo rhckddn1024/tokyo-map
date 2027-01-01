@@ -4,6 +4,7 @@ import { start as startGroup } from './group.js';
 import { loadMe } from './me.js';
 import { start as startMemo } from './memo.js';
 import { start as startPlan } from './plan.js';
+import { start as startSwipe } from './swipe.js';
 import { start as startReview } from './review.js';
 import { showToast } from './ui.js';
 
@@ -15,6 +16,7 @@ function start() {
   startMemo();
   startGroup();
   startReview();
+  startSwipe();
   loadMe();
 }
 

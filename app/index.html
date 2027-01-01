@@ -313,7 +313,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 .day-line{stroke:var(--ink);stroke-width:5}.day-edge{stroke:var(--panel);stroke-width:9}
 .day-pin i{display:grid;place-items:center;width:34px;height:34px;border:4px solid var(--ink);border-radius:50%;background:var(--panel);color:var(--ink);font-style:normal;font-size:15px;font-weight:800}
 .day-pin b{position:absolute;top:36px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;white-space:nowrap}
-.lo.many .day-pin b span{display:none}.routing .pin:not(.on){opacity:.35}.routing .pin:not(.on) b{display:none}
+.lo.many .day-pin b{display:none}.routing .pin:not(.on){opacity:.35}.routing .pin:not(.on) b{display:none}
 .picking .page,.picking #tabs,.picking .place-slot,.picking .plan-note{display:none}
 #pickbar{position:absolute;z-index:6;left:0;right:0;bottom:0;height:var(--nav-height);display:flex;align-items:center;gap:8px;padding:0 12px env(safe-area-inset-bottom) 20px;border-top:1px solid var(--line);background:var(--panel)}
 #pickbar[hidden]{display:none}
@@ -647,7 +647,7 @@ const hm=L.marker(home,{icon:homeIcon(),zIndexOffset:900,title:'숙소',alt:'숙
 let zones=[],zone=null,zonesOn=store.get('stay-caution',true);
 const zoneLayer=L.layerGroup();
 const zoneAt=g=>zones.find(z=>z.g.some(ring=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if(b>g[1]!==d>g[1]&&g[0]<(c-a)*(g[1]-b)/(d-b)+a)inside=!inside}return inside}));
-const drawZones=()=>{zoneLayer.clearLayers();if(!zonesOn)return zoneLayer.remove();zoneLayer.addTo(map);
+const drawZones=()=>{zoneLayer.clearLayers();if(!zonesOn||day?.panel)return zoneLayer.remove();zoneLayer.addTo(map);
   for(const z of zones){z.shape=L.polygon(z.g,{className:'zone'}).on('click',()=>{if(!picking&&$('aim').hidden)openZone(z)});zoneLayer.addLayer(z.shape);
     if(map.getZoom()<14)continue;const b=el('button');b.type='button';b.append(ic('warn'),z.k);b.setAttribute('aria-label',z.k+' 주의할 점 보기');b.onclick=e=>{e.stopPropagation();if(!picking)openZone(z)};
     const m=L.marker(z.c,{keyboard:false,zIndexOffset:400,icon:L.divIcon({className:'zone-name',html:b,iconSize:[0,0]})});L.DomEvent.disableClickPropagation(b);zoneLayer.addLayer(m)}
@@ -1019,16 +1019,16 @@ $('pick-ok').onclick=()=>pickEnd(sel?{id:sel.id}:dot&&{name:spotName(dot.lat,dot
 /* 하루 일정을 번호로 보기 */
 let day=null;
 const dayLine=['day-edge','day-line'].map(className=>L.polyline([],{className,interactive:false})),dayPins=L.layerGroup();
-function endDay(){if(!day)return;day=null;document.body.classList.remove('routing');$('route').hidden=true;$('chips').hidden=false;dayLine.forEach(l=>l.remove());dayPins.remove();$('way').hidden=true;$('list').hidden=$('bar').hidden=false;apply(true)}
+function endDay(){if(!day)return;day=null;document.body.classList.remove('routing');$('route').hidden=true;$('chips').hidden=false;dayLine.forEach(l=>l.remove());dayPins.remove();$('way').hidden=true;$('list').hidden=$('bar').hidden=false;drawZones();apply(true)}
 const dayLabel=s=>(s.start?s.start+' ':'')+s.title;
 /* 가족 위치처럼 계속 바뀌는 표시는 지도를 움직이지 않고 자리만 옮긴다 */
 function moveDay(list){if(!day)return;dayPins.getLayers().forEach((m,i)=>{const s=list[i];if(!s)return;m.setLatLng([s.lat,s.lng]);const b=m.getElement()?.querySelector(':scope>b');if(b)b.textContent=dayLabel(s)})}
 function showDay(d){
-  closeDetail();day=d;document.body.classList.add('routing');$('map').classList.toggle('many',d.stops.length>4);$('route').hidden=false;$('chips').hidden=$('tags').hidden=true;$('route-title').textContent=d.title;
+  closeDetail();day=d;document.body.classList.add('routing');$('map').classList.toggle('many',d.stops.length>2&&!!d.panel);$('route').hidden=false;$('chips').hidden=$('tags').hidden=true;$('route-title').textContent=d.title;
   dayPins.clearLayers().addTo(map);const line=d.line?.length||!d.stops.some(s=>s.start)?d.line??[]:d.stops.filter(s=>s.start).map(s=>[s.lat,s.lng]);dayLine.forEach(l=>{l.setLatLngs(line).addTo(map);const e=l.getElement();if(e)e.style.stroke=l===dayLine[1]&&d.color||''});pins.show([]);let n=0;
   for(const s of d.stops){const e=s.mark??el('i','',s.start?++n:'·'),t=el('b','');t.append(s.start||'',el('span','',(s.start?' ':'')+s.title));
     dayPins.addLayer(L.marker([s.lat,s.lng],{zIndexOffset:900,title:s.title,alt:s.title,icon:L.divIcon({className:'day-pin',html:e.outerHTML+t.outerHTML,iconSize:[34,34]})}).on('click',s.open))}
-  if(d.panel){$('way').replaceChildren(d.panel);$('way').scrollTop=0;$('way').hidden=false;$('list').hidden=$('bar').hidden=true}
+  if(d.panel){drawZones();$('way').replaceChildren(d.panel);$('way').scrollTop=0;$('way').hidden=false;$('list').hidden=$('bar').hidden=true}
   snap(d.panel?'half':'peek');map.fitBounds(L.latLngBounds([...d.stops.map(s=>[s.lat,s.lng]),...line]),{paddingTopLeft:[50,d.panel?100:150],paddingBottomRight:[50,wide.matches?50:d.panel?H()-tops().half+40:190],maxZoom:17,animate:false});
 }
 $('route-x').onclick=()=>{const b=(way||day)?.back;way?endWay():endDay();b?.()};

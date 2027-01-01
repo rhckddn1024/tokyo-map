@@ -202,6 +202,37 @@ function drawMove(before, after) {
   return el('li', 'move', node);
 }
 
+// 앞 일정이 끝나는 시각에 근처에서 여는 곳을 추천합니다. 누르면 그 시각으로 일정을 추가하는 창이 열립니다.
+const SUGGEST = [['food', '맛집', 60], ['cafe', '카페·빵집', 60], ['see', '볼거리', 60], ['play', '놀거리', 90], ['shop', '쇼핑', 60]];
+const AROUND = 1000;
+function openSuggest(event) {
+  const from = pointOf(event);
+  const at = Math.ceil((endOf(event) + 10) / 15) * 15;
+  const start = at < 24 * 60 ? `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}` : null;
+  const used = new Set(plan.events.filter(other => !other.gone).map(other => other.place));
+  const near = window.app.all().filter(place => !used.has(place.id)).map(place => ({ place, far: meters(from, { lat: place.g[0], lng: place.g[1] }) * 1.3 }))
+    .filter(({ place, far }) => far <= AROUND && !closedText({ place: place.id, date: event.date, start, min: 30 }))
+    .sort((a, b) => (b.place.gs || 0) - (a.place.gs || 0) || a.far - b.far);
+  const dialog = openSheet();
+  const list = el('ul', 'fav-pick');
+  const kinds = SUGGEST.filter(([kind]) => near.some(({ place }) => place.c === kind));
+  const show = kind => {
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', tab.dataset.kind === kind);
+    const min = SUGGEST.find(([name]) => name === kind)[2];
+    list.replaceChildren(...near.filter(({ place }) => place.c === kind).slice(0, 15).map(({ place, far }) => {
+      const node = button('spot', '', () => openForm(null, { date: event.date, start, min, title: place.k, place: place.id }));
+      node.append(el('i', place.c, icon(place.c)), el('span', '', el('b', '', place.k),
+        el('small', '', [place.gs && `★ ${place.gs.toFixed(1)}`, `걸어서 ${Math.max(1, Math.round(far / 75))}분`, place.w].filter(Boolean).join(', '))), icon('plus'));
+      return el('li', '', node);
+    }));
+  };
+  const tabs = el('div', 'choices', ...kinds.map(([kind, name]) => { const tab = button('', name, () => show(kind)); tab.dataset.kind = kind; return tab; }));
+  fill(dialog, '다음에 갈 만한 곳', () => dialog.close(),
+    el('p', 'sub', `${placeText(event) || event.title}에서 걸어서 15분 안쪽이에요.${start ? ` ${start}에 닫는 곳은 뺐지만, 영업시간을 모르는 곳은 가기 전에 확인하세요.` : ''}`),
+    kinds.length ? tabs : el('p', '', '근처에 추천할 곳이 없어요.'), list);
+  if (kinds.length) show(kinds[0][0]);
+}
+
 // 하루 일정을 글로 바꿔 카카오톡 같은 앱으로 보냅니다.
 async function shareDay(date) {
   const text = [`${dateText(date)} 일정`, ...eventsOn(date).map(event => [event.start ?? '시간 미정', event.title, event.memo && `(${event.memo})`].filter(Boolean).join(' '))].join('\n');
@@ -265,7 +296,11 @@ function drawDay(date, notice) {
       const [hour, min] = event.start.split(':').map(Number);
       const clash = hour * 60 + min < end;
       end = Math.max(end, endOf(event));
-      return [i > 0 && drawMove(timed[i - 1], event), drawEvent(event, clash)].filter(Boolean);
+      const next = timed[i + 1];
+      const gap = (next ? Number(next.start.slice(0, 2)) * 60 + Number(next.start.slice(3)) : 23 * 60) - endOf(event);
+      const idea = gap >= 90 && pointOf(event) && button('plan-move', '', () => openSuggest(event));
+      if (idea) idea.append(icon('plus'), next ? `${minutesText(gap)} 비어 있어요. 근처 추천` : '다음에 갈 만한 곳');
+      return [i > 0 && drawMove(timed[i - 1], event), drawEvent(event, clash), idea && el('li', 'move', idea)].filter(Boolean);
     })));
   }
   if (loose.length) parts.push(el('h2', 'plan-loose', '시간 미정'), el('ul', 'plan-line loose', ...loose.map(event => drawEvent(event))));

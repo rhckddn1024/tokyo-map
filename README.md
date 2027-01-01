@@ -34,6 +34,7 @@ python3 -m http.server 8000 -d app
 | data/photos.json | 장소별 사진 목록 |
 | docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
+| data/courses.py | 유튜버 영상 코스를 적고 app/courses.json을 만드는 스크립트 |
 | data/tags.py | 이름과 소개에서 해시태그를 뽑는 규칙. 틀리면 원본에 `tg`를 직접 적습니다 |
 
 장소를 고친 뒤에는 `python3 data/build.py`를 실행합니다.

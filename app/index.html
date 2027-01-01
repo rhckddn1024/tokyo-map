@@ -886,6 +886,7 @@ function open(p){
   if(p.a&&p.j){const j=el('button','btn','일본어로 보기');j.type='button';j.onclick=()=>showJa(p);go.append(j)}
   const slot=el('span','place-slot');
   go.children[0].after(slot);d.append(go);
+  if(p.bk){const b=a('btn wide book-go','예약 페이지 열기',p.bk[0],p.k+' 예약 페이지 열기');b.prepend(ic('calendar'));d.append(b);if(p.bk[1])d.append(el('p','book-tip',p.bk[1]))}
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};

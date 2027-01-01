@@ -1,5 +1,6 @@
 import { requireMember } from './groups.js';
 import { Fail, UUID, coordinate, empty, invalid, json, placeId, readBody } from './http.js';
+import { checkPhotos, sweep } from './photos.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
@@ -50,7 +51,30 @@ export async function listPlan(request, env, user, grp) {
   const { rev } = await requireMember(env, user, grp);
   if (new URL(request.url).searchParams.get('rev') === String(rev)) return empty();
   const { results } = await env.DB.prepare('SELECT * FROM events WHERE grp = ? ORDER BY date, start IS NULL, start, id').bind(grp).all();
-  return json({ rev, events: results.map(toEvent) });
+  const { results: rows } = await env.DB.prepare(`SELECT user, photos, places FROM posts WHERE grp = ? AND ${SHOT} ORDER BY made`).bind(grp).all();
+  const shots = {};
+  for (const { user: owner, photos, places } of rows) (shots[JSON.parse(places)[0].event] ??= []).push(...JSON.parse(photos).map(id => ({ id, user: owner })));
+  return json({ rev, events: results.map(toEvent), shots });
+}
+
+/* 일정 사진. 예약 확인 화면 같은 것을 그룹 사람 누구나 붙입니다. 한 사람이 한 일정에 붙인 사진을 글 하나로 두고, 글 목록에는 섞지 않습니다. */
+const SHOT = `places LIKE '[{"kind":"shot"%'`;
+export async function saveShots(request, env, user, grp, id) {
+  await requireMember(env, user, grp);
+  if (!(await find(env.DB, grp, id))) throw new Fail(404, 'missing', '일정을 찾지 못했어요');
+  const photos = await checkPhotos(env, user, (await readBody(request)).photos, 6);
+  const [key, at] = [`shot:${id}:${user.id}`, new Date().toISOString()];
+  await env.DB.batch([
+    photos === '[]'
+      ? env.DB.prepare('DELETE FROM posts WHERE id = ?').bind(key)
+      : env.DB.prepare(`
+        INSERT INTO posts (id, grp, user, body, photos, places, made, at) VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?6)
+        ON CONFLICT (id) DO UPDATE SET photos = excluded.photos, at = excluded.at
+      `).bind(key, grp, user.id, photos, JSON.stringify([{ kind: 'shot', event: id }]), at),
+    bump(env.DB, grp),
+    sweep(env, user.id),
+  ]);
+  return empty();
 }
 
 export async function addEvent(request, env, user, grp) {

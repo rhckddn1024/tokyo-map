@@ -15,6 +15,7 @@ const mark = at => { savedAt = at; document.body.toggleAttribute('data-offline',
 export const offlineSince = () => savedAt;
 export function clearSaved() {
   mark(null);
+  globalThis.caches?.delete(SHOTS).catch(() => {});
   try { for (const key of Object.keys(localStorage)) if (key.startsWith(SAVED)) localStorage.removeItem(key); } catch { /* 저장소를 쓸 수 없으면 지울 것도 없습니다. */ }
 }
 function savedCopy(path) {
@@ -83,6 +84,8 @@ export const getPlan = (group, rev) => call('GET', `groups/${group}/plan${rev ==
 export const addEvent = (group, event) => call('POST', `groups/${group}/events`, event);
 export const editEvent = (group, id, changes) => call('PATCH', `groups/${group}/events/${id}`, changes);
 
+export const saveShots = (group, id, photos) => call('PUT', `groups/${group}/events/${id}/photos`, { photos });
+
 export const getNotes = () => call('GET', 'notes');
 export const saveNote = (id, note) => call('PUT', `notes/${id}`, note);
 export const deleteNote = id => call('DELETE', `notes/${id}`);
@@ -98,6 +101,22 @@ export const addComment = (group, post, id, body) => call('POST', `groups/${grou
 export const deleteComment = (group, post, id) => call('DELETE', `groups/${group}/posts/${post}/comments/${id}`);
 
 export const photoUrl = id => `/api/photos/${id}`;
+
+// 일정에 붙인 사진은 인터넷이 끊겨도 볼 수 있게 이 기기에 받아 둡니다.
+const SHOTS = 'stay-shots';
+export async function keepShots(ids) {
+  try {
+    const box = await caches.open(SHOTS);
+    const have = (await box.keys()).map(one => new URL(one.url).pathname);
+    const want = ids.map(photoUrl);
+    await Promise.all(have.filter(path => !want.includes(path)).map(path => box.delete(path)));
+    for (const path of want.filter(path => !have.includes(path))) await box.add(path).catch(() => {});
+  } catch { /* 저장소를 쓸 수 없으면 인터넷으로만 봅니다. */ }
+}
+export async function keptShot(id) {
+  const found = await globalThis.caches?.match(photoUrl(id), { cacheName: SHOTS }).catch(() => null);
+  return found ? URL.createObjectURL(await found.blob()) : null;
+}
 export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
 
 export const myLive = () => call('GET', 'live');

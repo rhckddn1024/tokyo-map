@@ -576,3 +576,4 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .trip-page>.btn.key.wide{margin-top:14px}
 .steps{margin:10px 0 16px;padding-left:22px;font-size:16px;line-height:1.6}.steps li{padding:3px 0}.pick-line{display:flex;flex:1;align-items:center;gap:12px;min-height:44px;font-size:16px!important;color:var(--ink)!important}
 .panel .btn.wide+.btn.wide{margin-top:8px}
+.book-go{margin-top:10px;gap:8px}.book-tip{margin:8px 0 0;font-size:15px;color:var(--sub)}

@@ -543,3 +543,24 @@ test('짧은 주소는 구글 것만 열어 준다', async () => {
   assert.equal((await call('GET', `link?url=${encodeURIComponent('https://maps.app.goo.gl/x')}`)).status, 401);
   for (const url of ['https://example.com/', 'http://maps.app.goo.gl/x', 'https://maps.app.goo.gl.evil.com/x', 'https://maps.app.goo.gl:444/x', 'x']) assert.equal((await call('GET', `link?url=${encodeURIComponent(url)}`, null, ann.cookie)).status, 400, url);
 });
+
+test('일정 사진은 그룹 사람만 보고, 각자 자기 사진만 바꾼다', async () => {
+  const event = await add();
+  const [mine, other] = [(await upload(ann)).id, (await upload(bob)).id];
+  const put = (who, photos, id = event.id) => call('PUT', `groups/${grp}/events/${id}/photos`, { photos }, who.cookie);
+  assert.equal(await see(bob, mine), 404);
+  assert.equal((await put(ann, [mine])).status, 204);
+  assert.equal((await put(bob, [mine])).status, 400);
+  assert.equal((await put(eve, [])).status, 404);
+  assert.equal((await put(ann, [mine], randomUUID())).status, 404);
+  assert.equal((await put(bob, [other])).status, 204);
+  assert.equal(await see(bob, mine), 200);
+  assert.equal(await see(eve, mine), 404);
+  const now = await plan();
+  assert.deepEqual(now.shots[event.id], [{ id: mine, user: ann.id }, { id: other, user: bob.id }]);
+  assert.equal(now.events.find(one => one.id === event.id).rev, event.rev);
+  assert.ok(!(await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.some(post => post.photos.includes(mine)));
+  assert.equal((await put(ann, [])).status, 204);
+  assert.deepEqual((await plan()).shots[event.id], [{ id: other, user: bob.id }]);
+  assert.equal(await see(bob, mine), 404);
+});

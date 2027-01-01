@@ -2,7 +2,7 @@ import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js'
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
 import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
-import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, setBusy, shift, showToast, clock, today, utc } from './ui.js';
+import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, segment, setBusy, shift, showToast, clock, today, utc } from './ui.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
@@ -37,6 +37,33 @@ function openDay() {
   return date && inTrip(date) ? date : null;
 }
 
+const VIEW = 'stay-plan-view';
+const listView = () => { try { return localStorage.getItem(VIEW) === 'list'; } catch { return false; } };
+const viewPicker = () => segment('캘린더 보기', [['', '달력'], ['list', '목록']], listView() ? 'list' : '', key => {
+  try { localStorage.setItem(VIEW, key); } catch { /* 저장하지 못하면 다음에 달력으로 열립니다. */ }
+  draw();
+});
+
+// 일정이 있는 날만 차례로 보여 줍니다. 지난 날은 접어 둡니다.
+function drawAgenda() {
+  const days = [];
+  for (let date = FIRST_DAY; date <= LAST_DAY; date = shift(date, 1)) if (eventsOn(date).length) days.push(date);
+  const head = [pageHead('캘린더', groupSwitch()), viewPicker()];
+  if (!days.length) return [...head, el('div', 'blank', el('h2', '', '아직 일정이 없어요'), el('p', 'sub', '달력에서 날짜를 누르거나, 지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러 보세요.'))];
+  const drawOne = date => el('li', date === today() ? 'now' : '', link('agenda-day', `#plan/${date}`, el('b', '', dateText(date)), date === today() && el('span', '', '오늘'), el('small', '', weatherText(date)), icon('next')),
+    el('ul', '', ...eventsOn(date).map(event => {
+      const closed = closedText(event);
+      const row = button('agenda-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
+      row.style.setProperty('--c', `var(--line-${person(event.owner).color})`);
+      row.append(el('time', '', event.start ?? '미정'), el('span', '', event.title, closed && el('small', 'plan-closed', closed)));
+      return el('li', '', row);
+    })));
+  const past = days.filter(date => date < today());
+  const list = el('ol', 'agenda', ...days.filter(date => date >= today()).map(drawOne));
+  const more = past.length > 0 && button('btn agenda-more', `지난 일정 ${past.length}일 보기`, () => { list.prepend(...past.map(drawOne)); more.remove(); });
+  return [...head, more, list, el('div', 'plan-add', button('btn wide', '전체 일정 보내기', () => shareDays(days)))].filter(Boolean);
+}
+
 function drawCalendar() {
   const week = el('div', 'plan-week');
   week.setAttribute('aria-hidden', 'true');
@@ -67,7 +94,7 @@ function drawCalendar() {
   }
   const members = el('ul', 'plan-who', ...group().members.map(member => el('li', '', face(member, 'tiny'), member.name)));
   members.setAttribute('aria-label', '일정을 추가한 사람의 색');
-  return [pageHead('캘린더', groupSwitch()), group().members.length > 1 && members, week, grid].filter(Boolean);
+  return [pageHead('캘린더', groupSwitch()), viewPicker(), group().members.length > 1 && members, week, grid].filter(Boolean);
 }
 
 function onHold(node, action) {
@@ -234,9 +261,9 @@ function openSuggest(event) {
 }
 
 // 하루 일정을 글로 바꿔 카카오톡 같은 앱으로 보냅니다.
-async function shareDay(date) {
-  const text = [`${dateText(date)} 일정`, ...eventsOn(date).map(event => [event.start ?? '시간 미정', event.title, event.memo && `(${event.memo})`].filter(Boolean).join(' '))].join('\n');
-  const url = `${location.origin}/#plan/${date}`;
+async function shareDays(days) {
+  const text = days.map(date => [`${dateText(date)} 일정`, ...eventsOn(date).map(event => [event.start ?? '시간 미정', event.title, event.memo && `(${event.memo})`].filter(Boolean).join(' '))].join('\n')).join('\n\n');
+  const url = `${location.origin}/#plan${days.length === 1 ? `/${days[0]}` : ''}`;
   if (navigator.share) return navigator.share({ text, url }).catch(() => {});
   await navigator.clipboard.writeText(`${text}\n${url}`);
   showToast('일정을 복사했어요');
@@ -280,7 +307,7 @@ function drawDay(date, notice) {
     head.append(move);
   }
   const events = eventsOn(date);
-  if (events.length) head.insertBefore(iconButton('share', '이날 일정 보내기', () => shareDay(date)), head.children[2] ?? null);
+  if (events.length) head.insertBefore(iconButton('share', '이날 일정 보내기', () => shareDays([date])), head.children[2] ?? null);
   const sky = weatherText(date);
   if (sky) notice = [...notice, el('p', 'plan-sky', sky, Object.assign(link('', 'https://open-meteo.com/', 'Open-Meteo'), { target: '_blank', rel: 'noopener' }))];
   const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
@@ -616,7 +643,7 @@ function draw() {
     notice.push(bar);
   }
   loadWeather(skyChanged);
-  root.replaceChildren(...(day ? drawDay(day, notice) : [...notice, ...drawCalendar()]));
+  root.replaceChildren(...(day ? drawDay(day, notice) : [...notice, ...(listView() ? drawAgenda() : drawCalendar())]));
 }
 
 async function load() {

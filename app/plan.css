@@ -70,3 +70,19 @@
 .plan-move{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin:0 0 6px 110px;padding:0 12px;border-radius:18px;background:var(--soft);font-size:14px;font-weight:600;color:var(--sub)}
 .plan-move .ic{width:13px;height:13px}
 .plan-sky{display:flex;align-items:center;gap:8px;padding:10px 20px 0;font-size:15px;font-weight:600}.plan-sky a{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
+
+.agenda{margin:0!important;padding:4px 20px 16px!important;list-style:none}
+.agenda ul{margin:0;padding:0;list-style:none}
+.agenda>li{padding:8px 0 12px;border-bottom:1px solid var(--line)}
+.agenda>li:last-child{border-bottom:0}
+.agenda-day{display:flex;align-items:center;gap:8px;min-height:44px;color:inherit;text-decoration:none}
+.agenda-day b{font-size:17px;font-weight:700}
+.agenda-day span{padding:2px 8px;border-radius:10px;background:var(--key);color:var(--onkey);font-size:13px;font-weight:700}
+.agenda-day small{flex:1;min-width:0;overflow:hidden;font-size:13px;color:var(--sub);text-align:right;white-space:nowrap;text-overflow:ellipsis}
+.agenda-day .ic{flex:none;width:15px;height:15px;color:var(--sub)}
+.agenda-row{position:relative;display:flex;gap:12px;width:100%;min-height:44px;padding:10px 0 10px 14px;text-align:left;font-size:16px;line-height:1.45}
+.agenda-row::before{content:"";position:absolute;left:0;top:15px;width:5px;height:15px;border-radius:3px;background:var(--c)}
+.agenda-row time{flex:none;width:46px;font-weight:600;font-variant-numeric:tabular-nums}
+.agenda-row span{min-width:0;overflow-wrap:anywhere}
+.agenda-more{margin:12px 20px 0}
+.segment+.plan-week,.segment+.plan-who{margin-top:10px!important}

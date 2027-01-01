@@ -1,8 +1,10 @@
 # 편의점·마트·약국 체인 설명으로 app/brands.json을 만든다.   python3 data/brands.py
 # 후기는 [언어, 날짜, 요약, 출처, 주소], 영상은 [주소, 언어, 제목, 내용], 링크는 [이름, 주소]이다.
 # 지점 하나를 평가한 글이 아니라 체인이나 다른 지점을 다녀온 글이다. 사진은 data/brand-photos.json에서 읽는다.
-import json, pathlib
+import json, pathlib, sys
 root = pathlib.Path(__file__).parents[1]
+sys.path.insert(0, str(root / 'data'))
+from store_menus import MENU, VIDEO, INSTA, ACCOUNT
 YT = 'https://www.youtube.com/watch?v='
 LOOP = 'https://loop.day/magazine/japan-conbini-complete-guide-seven-lawson-familymart-must-buy-2026'
 DOG = 'https://www.dogdrip.net/719178590'; MOD = 'https://hahakuku.com/4074/'; GLT = 'https://www.gltjp.com/ko/article/item/20784/'
@@ -104,6 +106,13 @@ BUY = [
 ]
 DRUGS = ['마쓰모토키요시', '코코카라파인', '선드러그', '다이코쿠 드러그', '토모즈', '웰시아', '스기약국', '드럭스토어']
 for name in DRUGS: BRANDS[name]['d'] = BRANDS[name]['d'] + MEDS; BRANDS[name]['buy'] = BUY
+# 영상은 체인마다 그 체인이 나온 부분만 남긴다. 드럭스토어는 체인을 가리지 않고 같은 추천 영상을 붙인다.
+for name, b in BRANDS.items():
+    b['v'] = [[YT + y, lang, title, text, on[name]] for y, lang, title, text, on in VIDEO if name in on]
+    if name in DRUGS and name != '드럭스토어': b['v'] += BRANDS_DRUG if (BRANDS_DRUG := [[YT + y, lang, title, text, on['드럭스토어']] for y, lang, title, text, on in VIDEO if '드럭스토어' in on]) else []
+    if name in MENU: b['buy'] = b.get('buy', []) + MENU[name]
+    b['g'] = [['https://www.instagram.com/' + u, *rest] for u, *rest in INSTA.get(name, [])]
+    b['s'] = [x for x in b['s'] if 'instagram' not in x[1]] + ([['공식 인스타그램', f'https://www.instagram.com/{ACCOUNT[name]}/']] if name in ACCOUNT else [])
 file = root / 'data/brand-photos.json'; photos = json.loads(file.read_text(encoding='utf8')) if file.exists() else {}
 out = {name: {**b, 'i': photos.get(name, [])} for name, b in BRANDS.items()}
 (root / 'app/brands.json').write_text('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ':' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in out.items()) + '\n}\n', encoding='utf8')

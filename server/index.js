@@ -1,5 +1,5 @@
 import { login, logout, recover, requireUser, signup } from './auth.js';
-import { addEvent, editEvent, listPlan } from './events.js';
+import { addEvent, editEvent, listPlan, saveShots } from './events.js';
 import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
 import { groupLive, groupTrail, heardRing, myLive, myRing, ringMember, saveHere, setLive } from './live.js';
@@ -32,6 +32,7 @@ const ROUTES = Object.entries({
   'GET /api/groups/*/plan': listPlan,
   'POST /api/groups/*/events': addEvent,
   'PATCH /api/groups/*/events/*': editEvent,
+  'PUT /api/groups/*/events/*/photos': saveShots,
   'GET /api/groups/*/favs': groupFavs,
   'GET /api/groups/*/visits': groupVisits,
   'GET /api/groups/*/posts': listPosts,

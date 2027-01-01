@@ -1,4 +1,5 @@
-import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js';
+import { addEvent, editEvent, getPlan, groupFavs, keepShots, keptShot, offlineSince, photoUrl, saveShots } from './api.js';
+import { attachBox } from './attach.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
 import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { bestOrder, travel, walkThrough } from './route.js';
@@ -129,7 +130,7 @@ function drawChosen() {
     const who = person(event.owner);
     row.classList.add(kindOf(event));
     row.append(el('time', '', event.start ?? '미정'), el('span', '', el('b', '', event.title), el('small', '', `${event.start ? `${inClock(Math.min(endOf(event), 24 * 60 - 1))}까지, ` : ''}${who.name} 추가`), closed && el('small', 'plan-closed', closed)));
-    return el('li', '', row);
+    return el('li', '', row, drawShots(event));
   });
   return el('section', 'day-box', el('h2', '', dateText(chosen), chosen === today() && el('em', '', '오늘')), sky && el('p', 'sub', sky),
     rows.length ? el('ul', '', ...rows) : el('p', 'day-none', '아직 일정이 없어요.'),
@@ -176,6 +177,67 @@ function openEventPlace(event) {
   opened = null;
 }
 
+/* 일정에 붙인 사진. 예약 확인 화면처럼 현장에서 보여 줄 것을 넣어 둡니다. */
+const shotsOf = event => plan?.shots?.[event.id] ?? [];
+function drawShots(event) {
+  const shots = shotsOf(event);
+  return shots.length > 0 && el('div', 'plan-shots', ...shots.map(({ id, user }, i) => {
+    const image = Object.assign(el('img'), { src: photoUrl(id), alt: '', loading: 'lazy' });
+    image.addEventListener('error', async () => { const kept = await keptShot(id); if (kept) image.src = kept; }, { once: true });
+    const node = button('', '', () => window.app.showPhoto(image.src));
+    node.setAttribute('aria-label', `${person(user).name}님이 넣은 사진 ${i + 1} 크게 보기`);
+    node.append(image);
+    return node;
+  }));
+}
+// 내가 넣은 사진만 바꿉니다. 다른 사람이 넣은 사진은 그대로 남습니다.
+const shotBox = event => attachBox({ photos: shotsOf(event).filter(one => one.user === me.user.id).map(one => one.id), places: [] }, true, false, 2200);
+async function keepBox(event, box) {
+  if (!box.changed()) return;
+  await saveShots(group().id, event.id, box.value().photos);
+}
+function openShots(event) {
+  const dialog = openSheet();
+  const alert = alertLine();
+  const box = shotBox(event);
+  const keep = button('btn key wide', '저장', () => {
+    if (box.waiting()) { alert.textContent = '사진을 올리는 중이에요. 잠시만 기다려 주세요'; return; }
+    run(dialog, alert, async () => { await keepBox(event, box); await load(); dialog.close(); });
+  });
+  fill(dialog, `${event.title} 사진`, () => dialog.close(), el('p', 'sub', '예약 확인 화면이나 표를 넣어 두세요. 그룹 사람 모두가 볼 수 있고, 인터넷이 없어도 열려요.'), box.strip, box.tools, alert, keep);
+}
+
+/* AI 비서 앱 피클에 예약을 부탁합니다. 공개된 연동 방법이 없어서 부탁할 글을 만들어 복사하고 앱을 엽니다. */
+const PICKLE = /iPhone|iPad/.test(navigator.userAgent) ? 'https://apps.apple.com/app/id6795790129' : 'https://play.google.com/store/apps/details?id=com.pickle.client';
+function openPickle(place, when = {}) {
+  const dialog = openSheet();
+  const days = [];
+  for (let day = today() > FIRST_DAY ? today() : FIRST_DAY; day <= LAST_DAY; day = shift(day, 1)) days.push([day, dateText(day)]);
+  const date = select('date', days, when.date ?? lastDay);
+  const start = select('start', timeOptions(when.start ?? '18:00').slice(1), when.start ?? '18:00');
+  const many = select('many', Array.from({ length: 10 }, (_, i) => [String(i + 1), `${i + 1}명`]), String(Math.min(10, Math.max(2, group()?.members.length ?? 2))));
+  const text = Object.assign(el('textarea', 'input area pickle-text'), { rows: 8 });
+  const write = () => {
+    const [, month, day] = date.value.split('-').map(Number);
+    text.value = [`도쿄에 있는 가게 예약을 부탁해.`, `가게: ${place.j || place.k} (${place.k})`, place.a && `주소: ${place.a}`, `날짜: 2027년 ${month}월 ${day}일, 일본 시간 ${start.value}`, `인원: ${many.value}명`, place.bk && `예약 페이지: ${place.bk[0]}`,
+      '인터넷으로 예약이 안 되면 가게에 일본어로 전화해 줘. 그 시간이 안 되면 바로 예약하지 말고 가능한 시간부터 알려 줘. 예약금이나 취소 수수료가 있으면 먼저 물어봐 줘. 예약이 되면 예약 번호와 확인 화면을 보내 줘.'].filter(Boolean).join('\n');
+  };
+  for (const node of [date, start, many]) node.addEventListener('change', write);
+  write();
+  const alert = alertLine();
+  const go = button('btn key wide', '복사하고 피클 열기', async () => {
+    try { await navigator.clipboard.writeText(text.value); } catch {
+      text.select();
+      if (!document.execCommand('copy')) { alert.textContent = '복사하지 못했어요. 글을 길게 눌러 직접 복사해 주세요'; return; }
+    }
+    showToast('복사했어요. 피클 대화창에 붙여 넣어 주세요');
+    dialog.close();
+    Object.assign(link('', PICKLE), { target: '_blank', rel: 'noopener' }).click();
+  });
+  fill(dialog, '피클에 예약 부탁', () => dialog.close(), el('p', 'sub', '전화로만 예약받는 일본 가게에도 일본어로 대신 전화해 주는 AI 앱이에요. 아래 글을 피클 대화창에 붙여 넣으면 돼요.'),
+    el('div', 'pair', field('날짜', date), field('시각', start)), field('인원', many), field('보낼 글', text), alert, go);
+}
+
 function openInfo(event) {
   const dialog = openSheet();
   const rows = [
@@ -186,13 +248,14 @@ function openInfo(event) {
   ];
   if (event.memo) rows.push(['메모', event.memo]);
   fill(dialog, event.title, () => dialog.close(),
-    el('dl', 'plan-info', ...rows.flatMap(([name, value]) => [el('dt', '', name), el('dd', '', value)])));
+    el('dl', 'plan-info', ...rows.flatMap(([name, value]) => [el('dt', '', name), el('dd', '', value)])), drawShots(event), button('btn wide', shotsOf(event).length ? '사진 추가·빼기' : '예약 확인 사진 넣기', () => openShots(event)));
 }
 
 function drawNote(event) {
   const note = el('div', 'plan-note',
     el('p', 'plan-version-who', `${dateText(event.date)} ${event.start ?? '시간 미정'}, ${minutesText(event.min)}`));
   if (event.memo) note.append(el('p', 'plan-note-memo', event.memo));
+  note.append(...[drawShots(event), button('text', shotsOf(event).length ? '사진 추가·빼기' : '예약 확인 사진 넣기', () => openShots(event))].filter(Boolean));
   return note;
 }
 
@@ -249,14 +312,18 @@ function openBookings() {
     name.append(el('b', '', event.title), el('small', '', `${dateText(event.date)} ${event.start ?? '시간 미정'}`), el('small', done ? '' : 'plan-closed', done ? DONE : booking(place)));
     const mark = button(done ? 'btn' : 'btn key', done ? '취소' : '예약했어요', () => run(dialog, alert, async () => {
       const memo = done ? event.memo.split('\n').filter(line => line !== DONE).join('\n') : [event.memo, DONE].filter(Boolean).join('\n');
-      accept(await change(event, { memo }));
+      const saved = await change(event, { memo });
+      accept(saved);
       show();
+      if (!done && !shotsOf(saved).length) showToast('예약 확인 화면을 넣어 둘까요?', button('text', '사진 넣기', () => openShots(saved)));
     }));
     mark.setAttribute('aria-label', `${event.title} ${done ? '예약 완료 취소' : '예약했어요'}`);
-    return el('li', '', name, mark);
+    const go = place.bk && Object.assign(link('btn', place.bk[0], '예약 페이지'), { target: '_blank', rel: 'noopener' });
+    const ask = !done && button('btn', '피클에 부탁', () => openPickle(place, event));
+    return el('li', '', name, el('div', 'book-acts', !done && go, ask, mark));
   }));
   show();
-  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '이름을 누르면 장소 정보와 링크를 볼 수 있어요. 예약을 마치고 표시하면 그룹 사람들에게도 보여요.'), list, alert);
+  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '예약 페이지에서 직접 하거나 피클에 맡기고, 끝나면 표시해 두세요. 확인 화면을 사진으로 넣으면 그룹 사람 모두가 볼 수 있어요.'), list, alert);
 }
 
 function drawEvent(event, clash) {
@@ -280,7 +347,8 @@ function drawEvent(event, clash) {
   const edit = button('sq', '', () => openForm(event));
   edit.setAttribute('aria-label', `${event.title} 수정`);
   edit.append(icon('pen'));
-  return el('li', clash ? 'clash' : '', row, edit);
+  const shots = drawShots(event);
+  return el('li', `${clash ? 'clash' : ''}${shots ? ' with-shots' : ''}`.trim(), row, edit, shots);
 }
 
 const located = event => Boolean(event.place ? window.app.place(event.place) : event.lat !== null && event.lat !== undefined);
@@ -697,6 +765,7 @@ function openForm(event, draft, typed) {
   const spot = { place: shown.place, lat: shown.lat, lng: shown.lng };
   const dialog = openSheet();
   const alert = alertLine();
+  const box = typed?.box ?? shotBox(base);
 
   const title = el('input', 'input');
   Object.assign(title, { name: 'title', value: shown.title, maxLength: 80, required: true, placeholder: '예: 점심 먹기', autocomplete: 'off' });
@@ -720,6 +789,7 @@ function openForm(event, draft, typed) {
       min: Number(data.get('length') === 'custom' ? data.get('minutes') : data.get('length')),
       ...spot,
       memo: memo.value,
+      box,
     };
   };
   const pick = async () => {
@@ -778,7 +848,7 @@ function openForm(event, draft, typed) {
     el('div', 'pair',
       field('날짜', select('date', days, shown.date)),
       field('시작 시각', select('start', timeOptions(shown.start), shown.start ?? ''))),
-    ...lengthField(shown.min), closed, field('메모', memo), alert, actions);
+    ...lengthField(shown.min), closed, field('메모', memo), el('div', 'plan-photo', el('span', 'label', '예약 확인 사진'), box.strip, box.tools), alert, actions);
   const drawClosed = () => {
     const text = closedText(read());
     closed.replaceChildren(...(text ? [icon('warn'), `${text}. 영업시간: ${window.app.place(spot.place).h}`] : []));
@@ -792,17 +862,21 @@ function openForm(event, draft, typed) {
 
   form.addEventListener('submit', submitted => {
     submitted.preventDefault();
-    const next = { ...base, ...read() };
+    const { box: photos, ...typedNow } = read();
+    const next = { ...base, ...typedNow };
+    if (photos.waiting()) { alert.textContent = '사진을 올리는 중이에요. 잠시만 기다려 주세요'; return; }
+    const withPhotos = async event => { await keepBox(event, photos); return event; };
     if (!next.title) {
       alert.textContent = '일정 이름을 적어 주세요';
       return;
     }
     if (!event) {
-      save(dialog, alert, () => create(next), latest => showConflict(dialog, latest, differences(latest, next), show), next);
+      save(dialog, alert, async () => withPhotos(await create(next)), latest => showConflict(dialog, latest, differences(latest, next), show), next);
       return;
     }
     const changes = differences(base, next);
-    if (Object.keys(changes).length) push(changes);
+    if (Object.keys(changes).length) save(dialog, alert, async () => withPhotos(await change(base, changes)), latest => showConflict(dialog, latest, changes, show));
+    else if (photos.changed()) save(dialog, alert, () => withPhotos(base), () => {});
     else dialog.close();
   });
   drawWhere();
@@ -910,7 +984,10 @@ async function load() {
   }
   if (mine !== turn) return;
   const changed = next || failed !== problem;
-  if (next) [plan, planOf] = [next, target];
+  if (next) {
+    [plan, planOf] = [next, target];
+    if (!offlineSince()) keepShots(Object.values(next.shots ?? {}).flat().map(one => one.id));
+  }
   problem = failed;
   if (changed) draw();
   if (changed) tellHome();
@@ -982,6 +1059,11 @@ document.addEventListener('place-open', ({ detail: { id, spot, slot } }) => {
   const add = button('btn', '일정에 추가', () => addFromPlace(place ? { title: place.k, place: place.id } : { title: spot.name ?? '', lat: spot.lat, lng: spot.lng }, add));
   add.setAttribute('aria-label', `${place ? place.k : '이 위치를'} 일정에 추가`);
   slot.replaceChildren(add);
+  if (place && (booking(place) || place.c === 'food')) {
+    const ask = button('btn wide book-go', '피클에 예약 부탁', () => openPickle(place, opened && opened.place === id ? opened : undefined));
+    const row = slot.parentElement;
+    row.after(ask);
+  }
   if (opened && (id ? opened.place === id : opened.lat === spot.lat && opened.lng === spot.lng)) {
     const head = slot.closest('#detail')?.querySelector('.dh');
     if (head) head.after(drawNote(opened));

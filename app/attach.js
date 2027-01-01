@@ -82,7 +82,7 @@ export function drawAttached({ photos, places = [] }, drawVote = null) {
 }
 
 // 글쓰기 화면 아래에 붙는 부분. value()로 지금 붙어 있는 것을 읽습니다.
-export function attachBox(first, onlyPhotos = false, fresh = false) {
+export function attachBox(first, onlyPhotos = false, fresh = false, longest = 1400) {
   const state = { photos: [...first.photos], places: [...first.places] };
   const before = JSON.stringify(state);
   const strip = el('div', 'strip');
@@ -113,7 +113,7 @@ export function attachBox(first, onlyPhotos = false, fresh = false) {
     for (const file of list) {
       try {
         const id = crypto.randomUUID();
-        await savePhoto(id, await shrink(file, 1400));
+        await savePhoto(id, await shrink(file, longest));
         state.photos.push(id);
       } catch (error) { showToast(error.message); }
       busy--;

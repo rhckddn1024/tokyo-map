@@ -1,6 +1,6 @@
 import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
-import { bestOrder, walkThrough } from './route.js';
+import { bestOrder, travel, walkThrough } from './route.js';
 import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
 import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, run, segment, setBusy, shift, showToast, clock, today, utc } from './ui.js';
@@ -222,6 +222,16 @@ function drawMove(before, after) {
   const far = a && b ? meters(a, b) * 1.3 : 0;
   if (far < 60) return null;
   const walk = Math.max(1, Math.round(far / 75));
+  const way = walk > 15 && globalThis.rail?.route([a.lat, a.lng], [b.lat, b.lng]);
+  if (way) {
+    const node = button('plan-move', '', () => {
+      const dialog = openSheet();
+      fill(dialog, `${before.title} → ${after.title}`, () => dialog.close(), window.app.rideBox(way), Object.assign(link('btn key wide', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=transit`, '구글 지도에서 시간표 보기'), { target: '_blank', rel: 'noopener' }));
+    });
+    const names = [...new Set(way.rides.map(one => one.name.replace(/ \(.*/, '')))];
+    node.append(`전철 약 ${way.min}분, ${names[0]}${names.length > 1 ? `, 갈아타기 ${way.rides.length - 1}번` : ''}`, icon('next'));
+    return el('li', 'move', node);
+  }
   const onFoot = walk <= 25;
   const node = link('plan-move', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${onFoot ? 'walking' : 'transit'}`,
     onFoot ? `걸어서 약 ${walk}분` : `약 ${(far / 1000).toFixed(1)}km, 지하철 길찾기`, icon('next'));
@@ -301,6 +311,14 @@ function drawNext() {
 const inMinutes = start => Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
 const inClock = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 const MOST = 8;
+// 전철 길찾기로 구한 이동 시간. 같은 구간을 여러 번 계산하지 않게 기억해 둡니다.
+const trips = new Map();
+function trip(a, b) {
+  if (!a || !b) return 0;
+  const key = `${a}/${b}`;
+  if (!trips.has(key)) trips.set(key, globalThis.rail?.route(a, b)?.min ?? travel(a, b));
+  return trips.get(key);
+}
 function openOrder(date) {
   const events = eventsOn(date).filter(event => event.start);
   const dialog = openSheet();
@@ -334,8 +352,8 @@ function openOrder(date) {
       return { event, at: spot && [spot.lat, spot.lng], start: inMinutes(event.start), min: event.min, fixed: fixed.has(event.id), meal: place?.c === 'food',
         shut: start => start < 24 * 60 && Boolean(closedText({ place: event.place, date, start: inClock(start), min: 30 })) };
     });
-    const now = walkThrough(stops, home);
-    result = bestOrder(stops, home);
+    const now = walkThrough(stops, home, trip);
+    result = bestOrder(stops, home, trip);
     const saved = Math.round(now.moving - result.moving);
     const moved = result.plan.some(({ stop, start }) => inClock(start) !== stop.event.start);
     const late = result.plan.at(-1);
@@ -350,7 +368,7 @@ function openOrder(date) {
       return el('li', '', el('time', '', inClock(start)), el('span', '', el('b', '', event.title), (was || shut) && el('small', '', [was, shut].filter(Boolean).join(', '))), el('label', '', box, '시간 고정'));
     }));
   };
-  fill(dialog, '순서 정리', () => dialog.close(), say, list, el('p', 'sub', '예약한 일정은 시간 고정을 눌러 주세요. 이동 시간은 직선거리로 어림잡은 값이에요.'), alert, keep);
+  fill(dialog, '순서 정리', () => dialog.close(), say, list, el('p', 'sub', '예약한 일정은 시간 고정을 눌러 주세요. 이동 시간은 거리로 어림잡은 값이에요.'), alert, keep);
   show();
 }
 

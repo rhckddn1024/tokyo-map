@@ -65,3 +65,14 @@ for piece in polygonize(unary_union([lines, frame.buffer(.01).exterior])):
             if q.geom_type == 'Polygon': areas.insert(0, dict(type='way', id=0, tags={'natural': 'water', 'sea': 'yes'}, geometry=[dict(lon=x, lat=y) for x, y in q.exterior.coords]))
 for name, rows in dict(roads=roads, area=areas, bld=blds, daily=daily, stations=stations).items():
     (out / f'{name}.json').write_text(json.dumps(dict(elements=rows), ensure_ascii=False, separators=(',', ':'))); print(name, len(rows))
+
+# 전철 노선: 정차역 순서가 들어 있는 관계를 꺼낸다. data/rail.py가 쓴다.
+lines, want = [], set()
+for r in osmium.FileProcessor(sys.argv[1], osmium.osm.RELATION):
+    t = dict(r.tags)
+    if t.get('type') == 'route' and t.get('route') in ('subway', 'train', 'light_rail', 'monorail', 'tram'):
+        stops = [m.ref for m in r.members if m.type == 'n' and m.role.startswith('stop')]
+        lines.append((r.id, t, stops)); want |= set(stops)
+spot = {o.id: (o.location.lat, o.location.lon, o.tags.get('name:ja') or o.tags.get('name') or '') for o in osmium.FileProcessor(sys.argv[1], osmium.osm.NODE) if o.id in want}
+routes = [dict(id=i, name=t.get('name', ''), stops=[spot[n] for n in stops if n in spot]) for i, t, stops in lines]
+(out / 'routes.json').write_text(json.dumps(routes, ensure_ascii=False, separators=(',', ':'))); print('routes', len(routes))

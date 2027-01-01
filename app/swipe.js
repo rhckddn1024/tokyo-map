@@ -3,7 +3,7 @@
 const TABS = ['home', 'map', 'plan', 'memo', 'group'];
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const wide = matchMedia('(min-width:860px)');
-const nowTab = () => TABS.find(id => id !== 'map' && new RegExp(`^#${id}(/|$)`).test(location.hash)) ?? 'map';
+const nowTab = () => TABS.find(id => id !== 'map' && new RegExp(`^#${id}(/|$)`).test(location.hash)) ?? (location.hash.startsWith('#course') ? 'plan' : 'map');
 
 // 가로로 밀리는 목록이나 입력 칸 위에서 시작한 손짓은 건드리지 않습니다.
 function busy(node, root) {
@@ -21,7 +21,7 @@ function turn(page, dir) {
   if (!page.dispatchEvent(event)) { show(page, dir); return true; }
   const next = TABS[TABS.indexOf(nowTab()) + dir];
   // 안쪽 화면(#group/me 등)에서는 오른쪽으로 밀면 뒤로 갑니다.
-  if (location.hash.includes('/')) { if (dir < 0) { history.back(); return true; } return false; }
+  if (location.hash.includes('/') || location.hash === '#course') { if (dir < 0) { history.back(); return true; } return false; }
   if (!next) return false;
   location.hash = next === 'map' ? '' : next;
   const node = next === 'map' ? null : document.getElementById(next);

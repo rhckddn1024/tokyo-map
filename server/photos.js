@@ -95,12 +95,30 @@ function checkWanted(item) {
   return { kind: 'wanted', name, hint: typeof item.hint === 'string' ? item.hint.trim().slice(0, 300) : '' };
 }
 
+// 여행 코스. 글 하나에 하나만 담습니다. 도착 시각과 이동 시간은 저장하지 않고 화면에서 계산합니다.
+function checkCourse(item) {
+  const line = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+  const title = line(item.title, 40);
+  if (!title) throw invalid('코스 이름을 적어 주세요');
+  const clock = value => { if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw invalid('시각을 확인해 주세요'); return value; };
+  if (!Array.isArray(item.stops) || !item.stops.length || item.stops.length > 15) throw invalid('장소를 1곳에서 15곳까지 넣어 주세요');
+  return { kind: 'course', title, about: line(item.about, 500), start: clock(item.start), stops: item.stops.map(stop => {
+    if (!Number.isInteger(stop?.min) || stop.min < 5 || stop.min > 720) throw invalid('머무는 시간을 확인해 주세요');
+    const rest = { min: stop.min, note: line(stop.note, 200), ...(stop.at ? { at: clock(stop.at) } : {}) };
+    if (stop.id !== undefined) return { id: placeId(stop.id), ...rest };
+    const [name, lat, lng] = [line(stop.name, 40), coordinate(stop.lat, 90), coordinate(stop.lng, 180)];
+    if (!name || lat === null || lng === null) throw invalid('장소를 다시 골라 주세요');
+    return { name, lat, lng, ...rest };
+  }) };
+}
+
 export function checkPlaces(value, old = []) {
   const places = value ?? [];
   if (!Array.isArray(places) || places.length > 10) throw invalid('장소와 후기는 10개까지 붙일 수 있어요');
   return JSON.stringify(places.map(place => {
     if (place?.kind === 'vote') return checkVote(place, old);
     if (place?.kind === 'wanted' && places.length === 1) return checkWanted(place);
+    if (place?.kind === 'course' && places.length === 1) return checkCourse(place);
     if (place?.kind !== undefined) return checkClip(place);
     if (place?.id !== undefined) return { id: placeId(place.id) };
     const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';

@@ -4,7 +4,7 @@ import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, 
 import { Fail, json } from './http.js';
 import { groupLive, groupTrail, heardRing, myLive, myRing, ringMember, saveHere, setLive } from './live.js';
 import { dropPush, pushKey, savePush } from './push.js';
-import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
+import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupCourses, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
 import { translatePhoto } from './translate.js';
@@ -35,6 +35,7 @@ const ROUTES = Object.entries({
   'GET /api/groups/*/visits': groupVisits,
   'GET /api/groups/*/posts': listPosts,
   'GET /api/groups/*/wanted': groupWanted,
+  'GET /api/groups/*/courses': groupCourses,
   'PUT /api/groups/*/posts/*': savePost,
   'DELETE /api/groups/*/posts/*': deletePost,
   'PUT /api/groups/*/posts/*/like': likePost,

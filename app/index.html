@@ -459,6 +459,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 
 <section class="page" id="home" aria-label="홈" hidden><div class="loading"><i></i><i></i><i></i></div></section>
 <section class="page" id="plan" aria-label="캘린더" hidden></section>
+<section class="page" id="course" aria-label="여행 코스" hidden></section>
 <section class="page" id="memo" aria-label="메모" hidden></section>
 <section class="page" id="group" aria-label="그룹" hidden></section>
 <div id="pickbar" role="group" aria-label="장소 고르기" hidden><p id="pick-name" aria-live="polite"></p><button class="btn" id="pick-no">취소</button><button class="btn key" id="pick-ok">선택</button></div>
@@ -754,7 +755,9 @@ const starter=()=>{const li=el('li','starter'),grid=el('div','kinds'),b=(c,icon,
   grid.append(...Object.keys(CAT).filter(has).map(k=>b(k,k,CAT[k],isStore(k)?'가까운 곳':`${P.filter(p=>p.c===k).length}곳`,()=>pickCat(k))));
   const more=(t,w,fn)=>{const x=el('button','it food-link plain'),y=el('span','tx');x.type='button';y.append(el('strong','',t),el('span','w',w));x.append(y,ic('next'));x.onclick=fn;return x};
   li.append(grid,...starterRows(more),more('추천 장소 모두 보기',`조사해 둔 ${P.length}곳`,()=>{every=true;apply();see()}),more('전체 지도 보기','동네에 있는 모든 가게와 시설',()=>setMode('all')));return li};
-const starterRows=more=>insta.length?[more('인스타 추천',`게시물 ${insta.length}개`,()=>openInsta())]:[];
+let tubes=[];const toCourses=(kind,who='')=>document.dispatchEvent(new CustomEvent('open-courses',{detail:{kind,who}}));
+const starterRows=more=>[more('여행 코스','갈 곳을 묶어 시간과 길까지 계산',()=>toCourses('ours')),...[...new Set(tubes.map(c=>c.who))].map(who=>more(`${who} 도쿄 영상`,`영상 ${tubes.filter(c=>c.who===who).length}개에 나온 곳`,()=>toCourses('tube',who))),...insta.length?[more('인스타 추천',`게시물 ${insta.length}개`,()=>openInsta())]:[]];
+document.addEventListener('courses-ready',e=>{tubes=e.detail;if(idle())apply(true)});
 /* 지도에 찍을 곳. 앞에 있을수록 먼저 자리를 잡는다. */
 const marks=()=>day||way?[]:mode==='all'?allMarks:sel&&!sel.poi&&!shown.includes(sel)?[...shown,sel]:shown;
 let allMarks=[];
@@ -1079,6 +1082,12 @@ async function openWay({from,to,back}){
   if(!tabs.children.length){d.replaceChildren(el('p','way-wait','길을 찾지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'));ends();map.fitBounds(L.latLngBounds([from.g,to.g]),{padding:[60,120],animate:false});return}
   show(!train||foot&&foot.min<=Math.max(15,train.min)?'walk':'train');
 }
+/* 두 곳 사이를 걸을지 전철을 탈지 정하고 지도에 그릴 길까지 준다. 여행 코스가 쓴다 */
+async function wayBetween(a,b){const rough=hv(a,b)*1.3/75,{walkRoute}=await walker||{},find=(x,y)=>walkRoute?walkRoute(x,y).catch(()=>null):null;
+  const train=rough>12?rail?.route(a,b)??null:null,foot=rough<45||!train?await find(a,b):null;
+  if(foot&&(!train||foot.min<=Math.max(15,train.min)))return{kind:'walk',min:Math.max(1,foot.min),line:foot.line};
+  if(!train)return null;const [first,last]=await Promise.all([find(a,train.rides[0].from.at),find(train.rides.at(-1).to.at,b)]);
+  return{kind:'train',min:train.min,names:[...new Set(train.rides.map(x=>x.name.replace(/ \(.*/,'')))],line:[...(first?.line||[a]),...train.rides.flatMap(x=>x.path),...(last?.line||[b])]}}
 const wayHere=()=>mine?{g:mine,name:'내 위치'}:{g:home,name:'숙소'};
 const wayBtn=(g,name,back)=>{const b=el('button','btn key','길찾기');b.type='button';b.setAttribute('aria-label',name+' 길찾기');b.onclick=()=>openWay({from:wayHere(),to:{g,name},back});return b};
 
@@ -1229,7 +1238,7 @@ const look=()=>{const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'ha
   if(seen()>=Math.min(3,shown.length))return;const m=i=>shown.map(p=>p.g[i]).sort((x,y)=>x-y)[shown.length>>1],c=shown.length>2?[m(0),m(1)]:shown[0].g;
   const box=L.latLngBounds(shown.map(p=>p.g)),z=map.getBoundsZoom(box,false,L.point(80,(wide.matches?60:low()+180)));put(z>map.getMinZoom()?[box.getCenter().lat,box.getCenter().lng]:c,Math.min(16,Math.max(z,map.getMinZoom())),!calm.matches)};
 /* 캘린더, 메모, 그룹의 내용은 각 파일이 그리고, 지도는 탭만 바꾼다. */
-const PAGES=['home','plan','memo','group'];
+const PAGES=['home','plan','course','memo','group'],tabOf=id=>id==='course'?'plan':id||'map';
 if(!location.hash)history.replaceState(null,'','#home');
 const syncTabs=()=>{
   const now=PAGES.find(id=>new RegExp(`^#${id}(/|$)`).test(location.hash));
@@ -1238,7 +1247,7 @@ const syncTabs=()=>{
   for(const id of PAGES)$(id).hidden=id!==now;
   $('map-view').inert=!!now&&!wide.matches;
   $('sheet').inert=!!now;
-  for(const id of ['map',...PAGES])id===(now||'map')?$(id+'-tab').setAttribute('aria-current','page'):$(id+'-tab').removeAttribute('aria-current');
+  for(const id of ['map','home','plan','memo','group'])id===tabOf(now)?$(id+'-tab').setAttribute('aria-current','page'):$(id+'-tab').removeAttribute('aria-current');
 };
 function showMap(){
   if(location.hash)location.hash='';
@@ -1269,6 +1278,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     openSpot,
     showDay(d){showMap();endWay();endDay();showDay(d)},
     moveDay,
+    way:wayBetween,
     focus:g=>focus(g,17),
     openWay,
     here:wayHere,

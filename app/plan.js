@@ -6,8 +6,8 @@ import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
 import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, run, segment, setBusy, shift, showToast, clock, today, utc } from './ui.js';
 
-const FIRST_DAY = '2027-01-07';
-const LAST_DAY = '2027-02-06';
+export const FIRST_DAY = '2027-01-07';
+export const LAST_DAY = '2027-02-06';
 const WEEK = '일월화수목금토';
 const KINDS = { food: '맛집', cafe: '카페·빵집', bath: '온천·사우나', see: '볼거리', play: '놀거리', shop: '쇼핑', conv: '편의점', mart: '마트', drug: '약국·드럭스토어' };
 const LENGTHS = [30, 60, 90, 120, 180];
@@ -117,7 +117,7 @@ function drawCalendar() {
   }
   const members = el('ul', 'plan-who', ...group().members.map(member => el('li', '', face(member, 'tiny'), member.name)));
   members.setAttribute('aria-label', '일정을 추가한 사람의 색');
-  return [pageHead('캘린더', groupSwitch()), viewPicker(), bar, week, grid, group().members.length > 1 && members, drawChosen(), bookingButton()].filter(Boolean);
+  return [pageHead('캘린더', groupSwitch()), viewPicker(), bar, week, grid, group().members.length > 1 && members, drawChosen(), courseRow(), bookingButton()].filter(Boolean);
 }
 
 function drawChosen() {
@@ -229,6 +229,8 @@ const booked = event => event.memo.split('\n').includes(DONE);
 const toBook = () => plan.events
   .filter(event => !event.gone && event.date >= today() && booking(event.place && window.app.place(event.place)))
   .sort((a, b) => (a.date + (a.start ?? '')).localeCompare(b.date + (b.start ?? '')));
+const courseRow = () => link('home-row', '#course', icon('walk'), el('span', '', el('b', '', '여행 코스'), el('small', '', '갈 곳을 묶어 두고 원하는 날에 한 번에 넣기')), icon('next'));
+
 function bookingButton() {
   const list = toBook();
   if (!list.length) return null;
@@ -509,6 +511,25 @@ function openCourse(date) {
   from.addEventListener('change', show);
   fill(dialog, '코스 짜기', () => dialog.close(), el('div', 'pair', field('동네', where), field('시작', from)), say, list, alert, keep);
   show();
+}
+
+// 여행 코스에서 한꺼번에 넣기
+export async function addStops(date, rows) {
+  if (!ready()) await load();
+  const made = [];
+  for (const row of rows) {
+    const event = await create({ id: crypto.randomUUID(), date, ...row });
+    made.push(event.id);
+    if (ready()) accept(event);
+  }
+  showToast(`일정 ${made.length}개를 넣었어요`, button('text', '되돌리기', async () => {
+    closeToast();
+    for (const id of made) {
+      const event = plan.events.find(one => one.id === id);
+      if (event && !event.gone) try { accept(await change(event, { gone: true })); } catch (error) { showToast(error.message); return; }
+    }
+    showToast('넣은 일정을 뺐어요');
+  }));
 }
 
 // 첫 일정에 맞춰 숙소에서 나갈 시각과, 마지막 일정을 마치고 숙소에 도착할 시각. 나갈 때는 5분 여유를 둡니다.

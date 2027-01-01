@@ -525,3 +525,16 @@ test('알림 열쇠는 늘 같고, 모르는 주소로는 알림을 보내지 �
   assert.equal((await call('PUT', 'push', { endpoint: 'https://web.push.apple.com/abc' }, ann.cookie)).status, 204);
   assert.equal((await call('DELETE', 'push', { endpoint: 'https://web.push.apple.com/abc' }, ann.cookie)).status, 204);
 });
+
+test('여행 코스는 글 목록과 섞이지 않고, 만든 사람만 고친다', async () => {
+  const id = randomUUID();
+  const course = { kind: 'course', title: '시모키타자와 산책', start: '10:00', stops: [{ id: 'p001', min: 60 }, { name: '공원', lat: 35.66, lng: 139.66, min: 30, at: '13:00', note: '돗자리' }] };
+  const save = (item, who = ann) => call('PUT', `groups/${grp}/posts/${id}`, { body: '', places: [item] }, who.cookie);
+  for (const bad of [{ title: '' }, { start: '25:00' }, { stops: [] }, { stops: [{ id: 'p001', min: 0 }] }, { stops: [{ name: '공원', min: 30 }] }]) assert.equal((await save({ ...course, ...bad })).status, 400);
+  assert.equal((await save(course)).status, 204);
+  assert.ok(!(await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.some(post => post.id === id));
+  const seen = (await call('GET', `groups/${grp}/courses`, null, bob.cookie)).body.courses.find(item => item.id === id);
+  assert.deepEqual([seen.title, seen.user, seen.stops.length, seen.stops[1].at], ['시모키타자와 산책', ann.id, 2, '13:00']);
+  assert.equal((await save({ ...course, title: '바꾸기' }, bob)).status, 404);
+  assert.equal((await call('GET', `groups/${grp}/courses`, null, eve.cookie)).status, 404);
+});

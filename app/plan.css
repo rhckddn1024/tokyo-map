@@ -124,3 +124,4 @@
 .book-name{flex:1;min-width:0;min-height:44px;padding:0;text-align:left}
 .plan-move{max-width:calc(100% - 126px);padding-block:6px;text-align:left}
 .plan-sky a{flex:none;white-space:nowrap}
+#plan>.home-row,#plan>.day-box{flex:none}

@@ -501,3 +501,52 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .trail li small{font-size:14px;color:var(--sub)}
 .day-pin .face{width:42px;height:42px;margin:-4px;box-shadow:var(--shadow)}
 .day-pin .face+b{top:44px}
+
+/* 여행 코스 */
+.trips{display:grid;gap:12px;margin:12px 20px 32px!important}
+.trip-new{padding:4px 20px 0}.segment+.trip-new{padding-top:12px}
+.trip-head{margin:20px 20px 0!important;font-size:18px;font-weight:700}
+.trip-card{display:block;padding:14px 16px 16px;border-radius:16px;background:var(--soft);color:inherit;text-decoration:none}
+.trip-card>b{display:block;font-size:19px;font-weight:700;line-height:1.35}
+.trip-card p{margin-top:4px;font-size:15px;line-height:1.5;color:var(--sub);display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.trip-card small{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:15px}
+.trip-card small .ic{width:18px;height:18px}
+.trip-shots{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-bottom:12px;overflow:hidden;border-radius:10px}
+.trip-shots img{width:100%;height:96px;object-fit:cover}
+#course .choices{margin:12px 20px 0}
+.trip-page{padding:18px 20px 40px}
+.trip-title{font-size:24px!important;font-weight:800;line-height:1.3;letter-spacing:-.02em}
+.trip-by{display:flex;align-items:center;gap:8px;margin:8px 0 14px!important;font-size:16px}
+.trip-by .ic{width:20px;height:20px}
+.trip-about{margin:0 0 14px!important;font-size:16px;line-height:1.6;white-space:pre-line}
+.trip-page .btn .ic{width:20px;height:20px;margin-right:8px}
+.trip-page .trail-facts{padding:16px 0}
+.trip-page .trail-facts b{font-size:18px}
+.trip-line{margin:8px 0 12px!important;padding:0;list-style:none}
+.trip-stop{display:grid;grid-template-columns:72px 1fr 60px;align-items:center;gap:0 12px;width:100%;min-height:76px;padding:8px 0;text-align:left}
+.trip-stop:active{transform:none}
+.trip-time b{display:block;font-size:20px!important;font-weight:800;font-variant-numeric:tabular-nums}
+.trip-stop small{display:block;font-size:14px;line-height:1.45;color:var(--sub)}
+.trip-stop>span>b{display:block;font-size:18px;font-weight:700;line-height:1.35}
+.trip-stop .trip-note{color:var(--ink)}
+.trip-stop img,.trip-pic{width:60px;height:60px;border-radius:12px;object-fit:cover}
+.trip-pic{display:grid;place-items:center;background:var(--soft);color:var(--c,var(--ink))}
+.trip-move{display:flex;align-items:center;gap:8px;width:calc(100% - 84px);min-height:44px;margin-left:84px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:15px;text-align:left}
+.trip-move span{flex:1;min-width:0}.trip-move .ic{width:18px;height:18px;flex:none}.trip-move .ic:last-child{width:14px;height:14px;color:var(--sub)}
+.trip-acts{display:grid;gap:8px;margin-top:20px}
+.trip-top{display:grid;grid-template-columns:1fr 124px;gap:10px}
+.trip-sum{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}
+.trip-sum b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.trip-sum span{font-size:15px;color:var(--sub)}
+.trip-edit{margin:0!important;padding:0;list-style:none}
+.trip-way{display:flex;align-items:center;gap:8px;min-height:36px;margin:0;padding-left:16px;font-size:15px;color:var(--sub)}.trip-way .ic{width:18px;height:18px}
+.trip-box{padding:6px 6px 6px 16px;border-radius:14px;background:var(--soft)}
+.trip-row,.trip-len{display:flex;align-items:center}
+.trip-name{flex:1;min-width:0;padding:8px 0;text-align:left}
+.trip-name b{display:block;font-size:18px;font-weight:700;line-height:1.35}.trip-name small{display:block;font-size:15px;color:var(--sub)}
+.trip-row .up .ic{transform:rotate(180deg)}
+.trip-box .sq:disabled{opacity:.25}
+.trip-len span{flex:1;font-size:15px;color:var(--sub)}.trip-len b{min-width:76px;font-size:16px;font-weight:700;text-align:center}
+.trip-empty{margin:20px 0 0!important}
+.trip-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 22px}
+.trip-tools .btn{min-height:52px;padding:8px 10px;font-size:16px}
+.trip-page>.btn.key.wide{margin-top:14px}

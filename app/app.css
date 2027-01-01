@@ -599,11 +599,6 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .yen-facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin:16px 0 0;font-size:15px}.yen-facts div{display:flex;gap:8px;align-items:baseline}.yen-facts dt{color:var(--sub)}.yen-facts dd{margin:0;font-variant-numeric:tabular-nums}.yen-facts dd:nth-child(2){font-weight:700}.yen-facts dd:last-child{color:var(--sub);font-size:14px}
 
 /* 예약 방법 */
-.book-box{margin:0}.book-box .text{min-height:44px;padding:0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.book-way{display:grid;gap:12px;margin:0;padding:22px 0 24px;border-top:1px solid var(--line)}.book-way:first-of-type{border-top:0;padding-top:6px}.book-way .btn{gap:8px}
-.book-way h3{margin:0;font-size:19px;font-weight:700}.book-way h4{margin:8px 0 0;font-size:16px;font-weight:700}.book-way p{margin:0}.book-way .pair,.book-way .field,.book-way .btn{margin:0}
-.book-tips{display:grid;gap:6px;margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.5}.book-tips li{list-style:disc}
-.book-talk{margin:0;padding:0;list-style:none}.book-talk li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.book-talk li:last-child{border-bottom:0}.book-talk li>span{flex:1;min-width:0;display:grid;gap:3px}
-.book-talk b{font-size:16px}.book-talk .book-ja{font-size:16px;line-height:1.45;word-break:normal;overflow-wrap:anywhere}.book-talk small{font-size:14px;color:var(--sub)}
+.book-two{display:flex;gap:8px;margin-top:10px}.book-two .btn{flex:1;min-width:0;gap:6px;padding:0 10px;white-space:nowrap}
 .voice-bar{margin:0}#talk-voice:not(:empty){margin:12px 0 4px}
 .wanted-found .spots{margin:0!important}.wanted-found .wanted-title{margin:4px 0 2px}.wanted-found:empty{display:none}

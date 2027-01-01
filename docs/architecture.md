@@ -22,7 +22,7 @@ app/
   ui.js               단추, 입력칸, 아래에서 올라오는 판, 날짜 표기처럼 같이 쓰는 부품
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
-  booking.js          예약 방법. 예약 페이지, 전화번호, 전화할 때 쓸 일본어(data/booking.py, data/phones.json)
+  booking.js          예약 페이지, 전화번호, 피클에 보낼 글(data/booking.py, data/phones.json)
   voice/              일본어 소리. w는 여성, m은 남성이고 번호는 voice.json에 있음(data/voice.py)
   yen.js              홈과 엔화 계산 창의 엔화 추이
   home.js  scene.js   홈. 오늘 일정, 날씨와 날씨 그림, 자주 쓰는 도구

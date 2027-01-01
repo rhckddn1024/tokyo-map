@@ -100,6 +100,41 @@ WEB = {
     'p900127': ('https://www.kokugikan-s.jp/SHOP/120325/list.html', '스모 표예요'),
     'p900128': ('https://www.wbstudiotour.jp/tickets/', '날짜와 입장 시각을 정해서 사요'),
 }
+# 아래는 테이블체크와 핫페퍼의 공개 가게 목록에서 이름과 주소를 맞춰 찾은 곳입니다.
+WEB.update({
+    'p001': (T.format('udonshin'), '줄을 서지 않고 들어가는 유료 예약이에요. 금액은 예약 페이지에서 확인하세요'),
+    'p016': (T.format('trevite'), TC),
+    'p017': (T.format('sushitokyo-ten-shinjuku'), TC),
+    'p133': (T.format('tsurutontan-shinjuku'), TC),
+    'p196': (T.format('mimet'), TC),
+    'p203': (T.format('1500-millecinquecento'), TC),
+    'p308': (T.format('koffee-mameya'), TC),
+    'p366': (T.format('chermside-sandwich-harajuku-2nd'), TC),
+    'p517': (T.format('d47shokudo'), TC),
+    'p518': (T.format('afuri-ebisu'), TC),
+    'p585': (T.format('notapizza'), TC),
+    'p618': (T.format('mo-mo-paradise-shinjukuhigashiguchi'), TC),
+    'p385': (T.format('fuglen-sangubashi'), '카드 정보를 넣어 두고, 돈은 가게에서 내요'),
+    'p183': ('https://www.hotpepper.jp/strJ004536845/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p268': ('https://www.hotpepper.jp/strJ000123095/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p273': ('https://www.hotpepper.jp/strJ003693652/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p286': ('https://www.hotpepper.jp/strJ003433497/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p370': ('https://www.hotpepper.jp/strJ003298368/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p453': ('https://www.hotpepper.jp/strJ003916325/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+    'p622': ('https://www.hotpepper.jp/strJ004723104/yoyaku/hpds/?ROUTE_KBN=20', EMPTY),
+})
+# 공식 예약 페이지를 찾지 못한 곳의 타베로그 가게 페이지
+TABELOG = {
+    'p006': 'https://tabelog.com/kr/tokyo/A1304/A130403/13041621/',
+    'p021': 'https://tabelog.com/kr/tokyo/A1304/A130403/13001067/',
+    'p022': 'https://tabelog.com/kr/tokyo/A1304/A130403/13285210/',
+    'p028': 'https://tabelog.com/kr/tokyo/A1304/A130401/13124113/',
+    'p099': 'https://tabelog.com/kr/tokyo/A1304/A130403/13211578/',
+    'p287': 'https://tabelog.com/kr/tokyo/A1304/A130403/13255250/',
+    'p359': 'https://tabelog.com/kr/tokyo/A1306/A130602/13293970/',
+    'p590': 'https://tabelog.com/kr/tokyo/A1317/A131705/13154500/',
+    'p900038': 'https://tabelog.com/kr/tokyo/A1306/A130601/13007015/',
+}
 NO = {
     'p236': '지금은 예약을 받지 않아요',
     'p237': '예약 없이 가면 돼요. 중학생부터 들어갈 수 있어요',

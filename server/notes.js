@@ -80,13 +80,6 @@ export async function listPosts(request, env, user, grp) {
   });
 }
 
-// 그룹 경비. 글과 같은 표에 두고, 글 목록에는 섞지 않습니다.
-export async function listCosts(request, env, user, grp) {
-  await requireMember(env, user, grp);
-  const { results } = await env.DB.prepare(`SELECT id, user, places, made FROM posts WHERE grp = ? AND places LIKE '[{"kind":"cost"%' ORDER BY made DESC LIMIT 2000`).bind(grp).all();
-  return json({ costs: results.map(({ places, ...row }) => ({ ...JSON.parse(places)[0], ...row })) });
-}
-
 export async function savePost(request, env, user, grp, id) {
   await requireMember(env, user, grp);
   const row = await env.DB.prepare('SELECT places FROM posts WHERE id = ? AND grp = ?').bind(id, grp).first();

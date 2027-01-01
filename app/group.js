@@ -2,7 +2,6 @@ import * as api from './api.js';
 import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
 import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
-import { costLink, drawCosts, loadCosts } from './cost.js';
 import * as track from './track.js';
 import { canSave, missing, saveAll } from './saved.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
@@ -271,7 +270,7 @@ function drawProfile() {
     el('div', 'photo-acts', choose, me.user.photo && button('text', '사진 지우기', () => run(form, alert, () => setPhoto(null)))),
     form,
     el('h2', 'part', '갔던 곳'),
-    toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),
+    !track.ready() ? el('p', 'sub', '1월 7일부터 자동으로 기록할 수 있어요.') : toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),
     canInstall() && installLink('btn'),
     ...me.groups.map(item => toggle(`${item.name}에 공개`, '이 그룹 사람들이 내가 갔던 곳과 머문 시간을 볼 수 있어요.', item.members.find(member => member.id === me.user.id).share, async on => {
       await api.editShare(item.id, on);
@@ -311,7 +310,7 @@ function drawSave() {
   const check = async () => {
     const left = await missing().catch(() => null);
     go.hidden = left?.length === 0;
-    state.textContent = left?.length === 0 ? '지도와 장소 사진을 모두 받았어요. 인터넷이 없어도 볼 수 있어요.' : '와이파이에서 받아 두면 인터넷이 없어도 지도와 장소 사진을 볼 수 있어요. 전체 용량은 약 20MB예요.';
+    state.textContent = left?.length === 0 ? '지도와 장소 사진을 모두 받았어요. 인터넷이 없어도 볼 수 있어요.' : '와이파이에서 받아 두면 인터넷이 없어도 지도와 장소 사진을 볼 수 있어요. 전체 용량은 약 22MB예요.';
   };
   check();
   return [el('h2', 'part', '인터넷 없이 보기'), state, go];
@@ -326,7 +325,6 @@ function draw() {
   const blocked = gate('서로의 찜과 갔던 곳을 보려면 로그인해 주세요.', need);
   if (blocked) return root.replaceChildren(...blocked);
   if (page === 'me') return root.replaceChildren(...drawProfile());
-  if (page === 'cost') { const top = root.scrollTop; root.replaceChildren(...drawCosts(draw)); root.scrollTop = top; return; }
   const item = group();
   if (only && !item.members.some(member => member.id === only)) only = null;
   const members = el('div', 'members', ...item.members.map(member => {
@@ -350,7 +348,7 @@ function draw() {
   });
   const top = root.scrollTop;
   root.replaceChildren(
-    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members, costLink(),
+    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members,
     segment('볼 내용', [['visits', '갔던 곳'], ['reviews', '후기'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
     problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : tab === 'reviews' ? drawFeed(only) : drawFavs()).filter(Boolean));
   root.scrollTop = top;
@@ -361,7 +359,6 @@ async function load() {
   const item = group();
   if (!open || page === 'me' || me.state !== 'in' || document.hidden) return;
   if (!item) return checkGroups().catch(handle);
-  if (page === 'cost') return loadCosts().then(() => { problem = ''; draw(); }, handle);
   const want = `${item.id} ${day}`;
   try {
     await checkGroups();

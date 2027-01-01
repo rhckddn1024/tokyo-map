@@ -10,6 +10,9 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 공간이 없으면 이번 기록만 잃습니다. */ } };
 let watch = null;
 let who = null;
+// 여행 첫날(일본 시각)부터 위치를 씁니다. 그 전에 켜 둔 기록은 멈춥니다.
+export const ready = () => Date.now() >= Date.parse('2027-01-07T00:00+09:00');
+const LATER = '위치 기능은 1월 7일부터 쓸 수 있어요';
 
 export const isOn = () => (native() ? native().isOn() : read('stay-track', false) === who && who !== null);
 
@@ -39,7 +42,7 @@ function got({ coords, timestamp }) {
 }
 
 function sync() {
-  const run = !native() && isOn() && !document.hidden;
+  const run = ready() && !native() && isOn() && !document.hidden;
   if (run && watch === null) watch = navigator.geolocation?.watchPosition(got, () => {}, { enableHighAccuracy: true, maximumAge: 30_000 }) ?? null;
   if (!run && watch !== null) {
     navigator.geolocation.clearWatch(watch);
@@ -50,6 +53,7 @@ function sync() {
 
 export function locate() {
   return new Promise((resolve, reject) => {
+    if (!ready()) return reject(new Error(LATER));
     if (!navigator.geolocation) return reject(new Error('이 브라우저에서는 위치를 쓸 수 없어요'));
     navigator.geolocation.getCurrentPosition(({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
       error => reject(new Error(error.code === 1 ? '위치 권한이 꺼져 있어요. 휴대폰 설정에서 허용해 주세요' : '위치를 찾지 못했어요. 잠시 뒤에 다시 해 주세요')),
@@ -64,6 +68,7 @@ export function tellPlaces() {
 }
 
 export async function setOn(on) {
+  if (on && !ready()) throw new Error(LATER);
   if (native()) {
     if (on) await new Promise((resolve, reject) => {
       window.stayAnswer = ok => (ok ? resolve() : reject(new Error('위치 권한이 필요해요. 휴대폰 설정에서 허용해 주세요')));
@@ -83,7 +88,7 @@ export function setUser(id) {
   if (who === id) return;
   who = id;
   // 아직 확인하지 못했거나 인터넷이 끊긴 때(undefined)는 끄지 않습니다.
-  if (native() && id === null) native().stop();
+  if (native() && (id === null || !ready()) && native().isOn()) native().stop();
   sync();
 }
 document.addEventListener('visibilitychange', sync);

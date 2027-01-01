@@ -12,6 +12,7 @@ def photo(p):
     return ''
 out=[];used=[]
 for i,p in enumerate(P):
+    if p.get('gone'):continue  # 문을 닫은 곳. 번호가 밀리지 않게 원본에는 남겨 둔다
     la,lo=p['ll'];n=0
     while any(math.hypot((la-a)*111000,(lo-b)*90300)<13 for a,b in used):
         n+=1;an=n*2.4;r=9+n*3.2;la=p['ll'][0]+r*math.sin(an)/111000;lo=p['ll'][1]+r*math.cos(an)/90300

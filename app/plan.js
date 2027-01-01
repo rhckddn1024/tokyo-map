@@ -116,11 +116,7 @@ function drawCalendar() {
     if (events.length > 3) cell.append(el('span', 'plan-more', `+${events.length - 2}개`));
     grid.append(cell);
   }
-  // 이 달 일정에 나온 종류만 색과 함께 알려 줍니다.
-  const used = new Set(plan.events.filter(event => !event.gone && event.date.startsWith(month)).map(kindOf));
-  const legend = el('ul', 'plan-who', ...[...Object.entries(KINDS), ['etc', '그 밖의 일정']].filter(([kind]) => used.has(kind)).map(([kind, name]) => el('li', '', el('i', kind), name)));
-  legend.setAttribute('aria-label', '종류별 색');
-  return [pageHead('캘린더', groupSwitch()), viewPicker(), bar, week, grid, used.size > 0 && legend, drawChosen(), courseRow(), bookingButton()].filter(Boolean);
+  return [pageHead('캘린더', groupSwitch()), viewPicker(), bar, week, grid, drawChosen(), courseRow(), bookingButton()].filter(Boolean);
 }
 
 const kindOf = event => (event.place && window.app.place(event.place)?.c) || 'etc';
@@ -132,7 +128,7 @@ function drawChosen() {
     const row = button('day-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
     const who = person(event.owner);
     row.classList.add(kindOf(event));
-    row.append(el('time', '', event.start ?? '미정', event.start && el('small', '', `${inClock(Math.min(endOf(event), 24 * 60 - 1))}까지`)), el('i', '', icon(kindOf(event) === 'etc' ? 'calendar' : kindOf(event))), el('span', '', el('b', '', event.title), el('small', 'plan-by', face(who, 'tiny'), `${who.name} 추가`), closed && el('small', 'plan-closed', closed)));
+    row.append(el('time', '', event.start ?? '미정'), el('span', '', el('b', '', event.title), el('small', '', `${event.start ? `${inClock(Math.min(endOf(event), 24 * 60 - 1))}까지, ` : ''}${who.name} 추가`), closed && el('small', 'plan-closed', closed)));
     return el('li', '', row);
   });
   return el('section', 'day-box', el('h2', '', dateText(chosen), chosen === today() && el('em', '', '오늘')), sky && el('p', 'sub', sky),

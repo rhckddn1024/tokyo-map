@@ -29,6 +29,7 @@ app/
   saved.js            지도와 사진을 미리 받아 두기
   add.js  links.js    다른 앱에서 공유받기, 구글 지도 저장 목록 가져오기
   trip.js             여행 코스 만들기와 보기. courses.json은 유튜버 영상에 나온 코스
+  tubes.json          유튜버 영상에 나온 가게와 건물(data/tubes.py). places는 places.json과 합쳐 쓰고, 번호는 p900001부터
   course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물

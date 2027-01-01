@@ -171,6 +171,7 @@ function closedText({ place, date, start, min }) {
   const [hour, minute] = (start ?? '12:00').split(':').map(Number);
   const now = globalThis.openAt(hours, date, hour * 60 + minute);
   if (!now || now.all) return '';
+  if (now.shut) return '임시 휴업 중이에요';
   if (now.closed) return `${dateText(date)}은 휴무예요`;
   if (!start) return '';
   if (now.open) return now.left < min ? `${now.till}에 문을 닫아요` : '';
@@ -268,20 +269,10 @@ function drawMove(before, after, label) {
   if (far < 60) return null;
   const walk = Math.max(1, Math.round(far / 75));
   const way = walk > 15 && globalThis.rail?.route([a.lat, a.lng], [b.lat, b.lng]);
-  if (way) {
-    const node = button('plan-move', '', () => {
-      const dialog = openSheet();
-      fill(dialog, `${before.title} → ${after.title}`, () => dialog.close(), window.app.rideBox(way), Object.assign(link('btn key wide', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=transit`, '구글 지도에서 시간표 보기'), { target: '_blank', rel: 'noopener' }));
-    });
-    const names = [...new Set(way.rides.map(one => one.name.replace(/ \(.*/, '')))];
-    node.append(label?.(way.min, '전철') ?? `전철 약 ${way.min}분, ${names[0]}${names.length > 1 ? `, 갈아타기 ${way.rides.length - 1}번` : ''}`, icon('next'));
-    return el('li', 'move', node);
-  }
-  const onFoot = walk <= 25;
-  const node = link('plan-move', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${onFoot ? 'walking' : 'transit'}`,
-    onFoot && label ? label(walk, '걸어서') : onFoot ? `걸어서 약 ${walk}분` : `약 ${(far / 1000).toFixed(1)}km, 지하철 길찾기`, icon('next'));
-  node.target = '_blank';
-  node.rel = 'noopener';
+  const hash = location.hash;
+  const node = button('plan-move', '', () => window.app.openWay({ from: { g: [a.lat, a.lng], name: before.title }, to: { g: [b.lat, b.lng], name: after.title }, back: () => { location.hash = hash; } }));
+  const names = way ? [...new Set(way.rides.map(one => one.name.replace(/ \(.*/, '')))] : [];
+  node.append(way ? label?.(way.min, '전철') ?? `전철 약 ${way.min}분, ${names[0]}${names.length > 1 ? `, 갈아타기 ${way.rides.length - 1}번` : ''}` : label?.(walk, '걸어서') ?? `걸어서 약 ${walk}분`, icon('next'));
   return el('li', 'move', node);
 }
 
@@ -325,31 +316,36 @@ async function shareDays(days) {
   showToast('일정을 복사했어요');
 }
 
-// 지도 목록 위의 오늘 도쿄 날씨. 로그인하지 않아도 보입니다.
-function drawSky() {
-  const box = document.getElementById('sky');
-  const text = weatherText(today());
-  if (!box || !text) return;
-  box.textContent = `오늘 도쿄 ${text}`;
-  box.hidden = document.getElementById('kit')?.hidden ?? false;
-}
-
-/* 지도 목록 맨 위에 붙는 다음 일정 */
-function drawNext() {
-  const box = document.getElementById('next');
-  if (!box) return;
-  if (me.state !== 'in' || !ready()) return box.replaceChildren();
-  const now = clock(Date.now());
-  const day = today();
-  const left = ({ start, min }) => { const [h, m] = start.split(':').map(Number); const [a, b] = now.split(':').map(Number); return h * 60 + m + min > a * 60 + b; };
-  const next = plan.events.filter(event => !event.gone && (event.date > day || (event.date === day && event.start && left(event))))
-    .sort((a, b) => `${a.date}${a.start ?? '99'}`.localeCompare(`${b.date}${b.start ?? '99'}`))[0];
-  if (!next) return box.replaceChildren();
-  const away = Math.round((utc(next.date) - utc(day)) / 864e5);
-  const when = away === 0 ? (next.start <= now ? '지금' : '오늘') : away === 1 ? '내일' : `${dateText(next.date)}, ${away}일 뒤`;
-  const closed = closedText(next);
-  box.replaceChildren(link('next-card', `#plan/${next.date}`, icon('calendar'),
-    el('span', '', el('small', '', '다음 일정, ', [when, next.start].filter(Boolean).join(away > 1 ? ', ' : ' ')), el('b', '', next.title), closed && el('small', 'plan-closed', closed)), icon('next')));
+/* 홈에 보이는 일정. 여행 전에는 일정이 있는 첫날을, 여행 중에는 오늘을 보여 줍니다. */
+const tellHome = () => document.dispatchEvent(new Event('plan-change'));
+export function homePlan() {
+  if (me.state === 'out') return [el('section', 'home-empty', el('h2', '', '오늘 일정'), el('p', 'sub', '로그인하면 가족과 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '로그인'))];
+  if (me.state === 'in' && !group()) return [el('section', 'home-empty', el('h2', '', '오늘 일정'), el('p', 'sub', '그룹을 만들거나 가입하면 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '그룹 시작하기'))];
+  if (!ready()) return [];
+  const now = today();
+  const days = [...new Set(plan.events.filter(event => !event.gone && event.date >= now).map(event => event.date))].sort();
+  const date = now >= FIRST_DAY ? now : days[0] ?? FIRST_DAY;
+  const events = eventsOn(date);
+  const name = date === now ? '오늘 일정' : `${dateText(date)} 일정`;
+  const all = link('', `#plan/${date}`, '전체 보기');
+  const head = el('div', 'home-title', el('h2', '', name), events.length > 0 && all);
+  const clockNow = clock(Date.now());
+  const minuteNow = inMinutes(clockNow);
+  const over = event => date === now && event.start && endOf(event) <= minuteNow;
+  const on = event => date === now && event.start && event.start <= clockNow && !over(event);
+  const timed = events.filter(event => event.start);
+  const rows = events.map(event => {
+    const closed = closedText(event);
+    const row = button(`agenda-row${over(event) ? ' over' : ''}`, '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
+    row.append(el('time', '', event.start ?? '미정'), el('span', '', event.title, on(event) && el('em', '', '지금'), closed && el('small', 'plan-closed', closed)));
+    const before = event === timed[0] ? goOut(event) : event.start && event === timed.find(one => !over(one) && !on(one)) && drawMove(timed[timed.indexOf(event) - 1], event);
+    return [before && !over(event) && before, el('li', '', row)];
+  }).flat().filter(Boolean);
+  const tomorrow = shift(date, 1);
+  const next = date === now && inTrip(tomorrow) && eventsOn(tomorrow).length > 0 && link('home-row', `#plan/${tomorrow}`, icon('calendar'), el('span', '', el('b', '', '내일 일정'), el('small', '', eventsOn(tomorrow).map(event => event.title).join(', '))), icon('next'));
+  const body = events.length ? el('ul', 'home-list', ...rows) : el('p', 'sub', '아직 일정이 없어요.');
+  const acts = !events.length && inTrip(date) && el('div', 'plan-add', button('btn wide', '코스 짜기', () => openCourse(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
+  return [el('section', 'home-plan', head, body, acts), next, bookingButton()].filter(Boolean);
 }
 
 /* 순서 정리: 왔다 갔다 하지 않게 하루 일정의 순서와 시각을 다시 짭니다. */
@@ -475,6 +471,12 @@ function openCourse(date) {
   show();
 }
 
+// 첫 일정에 맞춰 숙소에서 나갈 시각과, 마지막 일정을 마치고 숙소에 도착할 시각. 나갈 때는 5분 여유를 둡니다.
+const stay = () => ({ title: '숙소', lat: window.app.home()[0], lng: window.app.home()[1] });
+const late = value => value >= 24 * 60 + 15;
+const goOut = first => drawMove(stay(), first, (min, how) => { const at = Math.floor((inMinutes(first.start) - min - 5) / 5) * 5; return at >= 0 && `${inClock(at)} 숙소에서 출발, ${how} ${min}분`; });
+const goBack = last => drawMove(last, stay(), (min, how) => { const at = Math.ceil((endOf(last) + min) / 5) * 5; return how === '전철' && late(at) ? `숙소까지 ${how} ${min}분, 막차 시간 확인` : `${inClock(at % (24 * 60))} 숙소 도착, ${how} ${min}분`; });
+
 function drawDay(date, notice) {
   const back = link('sq', '#plan', icon('back'));
   back.setAttribute('aria-label', '캘린더로 돌아가기');
@@ -497,11 +499,6 @@ function drawDay(date, notice) {
   const timed = events.filter(event => event.start);
   const loose = events.filter(event => !event.start);
   const parts = [head, ...notice];
-  // 첫 일정에 맞춰 숙소에서 나갈 시각과, 마지막 일정을 마치고 숙소에 도착할 시각. 나갈 때는 5분 여유를 둡니다.
-  const stay = { title: '숙소', lat: window.app.home()[0], lng: window.app.home()[1] };
-  const late = value => value >= 24 * 60 + 15;
-  const goOut = first => drawMove(stay, first, (min, how) => { const at = Math.floor((inMinutes(first.start) - min - 5) / 5) * 5; return at >= 0 && `${inClock(at)} 숙소에서 출발, ${how} ${min}분`; });
-  const goBack = last => drawMove(last, stay, (min, how) => { const at = Math.ceil((endOf(last) + min) / 5) * 5; return how === '전철' && late(at) ? `숙소까지 ${how} ${min}분, 막차 시간 확인` : `${inClock(at % (24 * 60))} 숙소 도착, ${how} ${min}분`; });
   let end = 0;
   if (timed.length) {
     parts.push(el('ol', 'plan-line', ...timed.flatMap((event, i) => {
@@ -525,6 +522,7 @@ function accept(event) {
   plan.events = [...plan.events.filter(other => other.id !== event.id), event];
   draw();
   load();
+  tellHome();
 }
 
 async function addFromPlace(where, trigger) {
@@ -853,7 +851,7 @@ async function load() {
   if (next) [plan, planOf] = [next, target];
   problem = failed;
   if (changed) draw();
-  drawNext();
+  if (changed) tellHome();
 }
 
 const refresh = () => {
@@ -861,13 +859,12 @@ const refresh = () => {
 };
 
 function skyChanged() {
-  drawSky();
+  tellHome();
   draw();
 }
 
 function start() {
   let wasOpen = false;
-  drawSky();
   loadWeather(skyChanged);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWeather(skyChanged); });
   const move = () => {
@@ -890,7 +887,7 @@ function start() {
   };
   onMe(async () => {
     draw();
-    drawNext();
+    tellHome();
     if (me.state !== 'in' || !group()) return;
     if (waiting && isOpen()) {
       await load();

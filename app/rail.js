@@ -81,14 +81,14 @@
     for (const node of path) {
       const { station, line } = net.nodes[node];
       const leg = legs.at(-1);
-      if (leg?.line === line && leg.last !== station) { leg.stops += 1; leg.last = station; } else legs.push({ line, first: station, last: station, stops: 0 });
+      if (leg?.line === line && leg.last !== station) { leg.stops += 1; leg.last = station; leg.path.push(net.at[station]); } else legs.push({ line, first: station, last: station, stops: 0, path: [net.at[station]] });
     }
     const rides = legs.filter(leg => leg.stops);
     if (!rides.length) return null;
     const info = i => ({ name: net.stations[i][0], ja: net.stations[i][3], at: net.at[i] });
     return {
       min: Math.round(total), toStation: Math.max(1, Math.round(onFoot(from, net.at[rides[0].first]))), fromStation: Math.max(1, Math.round(onFoot(net.at[rides.at(-1).last], to))),
-      rides: rides.map(leg => ({ name: net.lines[leg.line][0], code: net.lines[leg.line][1], color: net.lines[leg.line][2], from: info(leg.first), to: info(leg.last), stops: leg.stops })),
+      rides: rides.map(leg => ({ name: net.lines[leg.line][0], code: net.lines[leg.line][1], color: net.lines[leg.line][2], from: info(leg.first), to: info(leg.last), stops: leg.stops, path: leg.path })),
     };
   }
 

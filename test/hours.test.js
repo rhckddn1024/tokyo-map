@@ -29,3 +29,7 @@ test('모른다고 적은 요일만 모른다고 답하고 다른 요일은 읽�
   assert.equal(openAt(text, '2027-01-16', 720), null);
   assert.equal(openAt('링크에서 확인', '2027-01-12', 720), null);
 });
+
+test('임시 휴업 중인 곳은 어느 날이든 닫혀 있다고 답한다', () => {
+  assert.equal(openAt('임시 휴업 (2027년 1월 1일 구글 지도 기준)', '2027-01-20', 720).closed, true);
+});

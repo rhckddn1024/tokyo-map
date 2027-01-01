@@ -22,12 +22,15 @@ app/
   ui.js               단추, 입력칸, 아래에서 올라오는 판, 날짜 표기처럼 같이 쓰는 부품
   api.js              서버 요청. fetch('/api/…')는 이 파일에만 씁니다
   me.js               로그인, 내 그룹, 찜 맞추기
-  plan.js             캘린더와 하루 일정
+  home.js             홈. 오늘 일정, 날씨, 자주 쓰는 도구
+  plan.js             캘린더와 하루 일정, 홈에 보이는 일정
   saved.js            지도와 사진을 미리 받아 두기
   course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
   weather.js          도쿄 날씨 예보. Open-Meteo에서 받고 보내는 정보는 없습니다
+  walk.js  walk/      걸어가는 길찾기와 길 자료 (data/walk.py로 만듭니다)
+  rail.js  rail.json  전철 길찾기와 노선 자료 (data/rail.py로 만듭니다)
   hours.js            영업시간 문구를 읽어 여는지 계산. 읽지 못하면 null을 줍니다
   group.js            구성원, 갔던 곳, 서로의 찜, 그룹 설정, 내 설정
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산
@@ -69,7 +72,6 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가하고(`add`) 바꾸고(`edit`) 지운(`gone`) 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
 | `PUT groups/:id/posts/:post/check` | 그룹 글의 체크리스트 한 줄을 체크합니다. 줄 앞의 `☐`, `☑`로 저장하고 그룹 사람 누구나 누를 수 있습니다 |
 | `PUT groups/:id/posts/:post/vote` | 투표 항목을 고르거나 뺍니다. 투표는 글의 `places`에 `{kind: 'vote', id, title, options: [{text, users}]}`로 들어가고, `users`는 이 요청으로만 바뀝니다 |
-| `GET groups/:id/costs` | 그룹 경비 목록. 경비 한 건은 글 하나이고 `places`에 `{kind: 'cost', title, yen, day, by, for, paid}`만 들어갑니다. 저장과 삭제는 글과 같은 주소를 쓰고, `GET groups/:id/posts`에는 나오지 않습니다. 정산 금액은 화면(`app/cost.js`)에서 계산합니다 |
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |
@@ -117,7 +119,6 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - `findClips(word)`는 후기, 게시물, 영상, 메뉴를 찾아 붙일 수 있는 모양으로 줍니다. 공유 단추를 누르면 `share-clip`을 보내고 `memo.js`가 창을 엽니다.
 - 환율은 기기에서 `open.er-api.com`에 하루 두 번까지만 물어봅니다. 보내는 정보는 없고, 받지 못하면 원화를 숨깁니다.
 - `setOurs([[장소, [이름]]])`: 그룹 사람들의 찜을 지도 목록에 표시합니다. `group.js`가 보냅니다.
-- `#next`: 지도 목록 맨 위 칸. `plan.js`가 다음 일정을 그립니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 
 사용자가 쓴 글은 `textContent`로만 넣습니다. 기기에 저장하는 값의 이름은 `stay-`로 시작합니다. `sw.js`는 `/api/`를 저장하지 않습니다. 인터넷이 없을 때 보여 줄 내 정보, 일정, 메모, 그룹 글은 `api.js`가 `stay-offline:`으로 이 기기에만 저장하고 로그아웃하면 지웁니다. 파일을 추가하면 `SHELL`에 넣고 `CACHE` 버전을 올립니다.

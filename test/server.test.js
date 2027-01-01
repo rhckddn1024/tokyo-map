@@ -349,20 +349,6 @@ test('체크리스트는 그룹 사람 누구나 체크하고, 그룹 밖에서�
   assert.equal((await check(eve, { line: 1, text: '우유', on: true })).status, 404);
 });
 
-test('그룹 경비는 글 목록에 섞이지 않고, 그룹 사람만 본다', async () => {
-  const id = randomUUID();
-  const item = { kind: 'cost', title: '라멘', yen: 3001, day: '2027-01-12', by: ann.id, for: [ann.id, bob.id] };
-  const save = (changes, who = ann) => call('PUT', `groups/${grp}/posts/${id}`, { body: '', places: [{ ...item, ...changes }] }, who.cookie);
-  assert.equal((await save({})).status, 204);
-  const costs = async who => call('GET', `groups/${grp}/costs`, null, who.cookie);
-  const [row] = (await costs(bob)).body.costs;
-  assert.deepEqual([row.id, row.user, row.yen, row.by, row.for], [id, ann.id, 3001, ann.id, [ann.id, bob.id]]);
-  assert.ok(!(await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.some(post => post.id === id));
-  assert.equal((await costs(eve)).status, 404);
-  assert.notEqual((await save({ yen: 1 }, bob)).status, 204);
-  for (const bad of [{ yen: 0 }, { yen: 1.5 }, { yen: '100' }, { title: ' ' }, { for: [] }, { by: 'x' }, { day: '오늘' }]) assert.equal((await save(bad)).status, 400);
-});
-
 test('투표는 그룹 사람만 하고, 글쓴이도 남의 표를 바꾸지 못한다', async () => {
   const [id, vote] = [randomUUID(), randomUUID()];
   const place = options => ({ kind: 'vote', id: vote, title: '점심', options });

@@ -1,6 +1,6 @@
 // 앱 파일과 장소 데이터는 처음 열 때, 사진은 한 번 본 것부터 저장한다.
 // 저장 방식을 바꾸면 버전 숫자를 올린다.
-const CACHE='tokyo-map-v37';
+const CACHE='tokyo-map-v38';
 // 지도 칸(골목, 건물)은 크기가 커서 따로 둔다. tools/basemap.py를 다시 돌렸을 때만 숫자를 올린다.
 const TILES='tokyo-tiles-1';
 // 사진은 앱을 업데이트해도 그대로 둔다. 같은 이름의 사진을 바꿨을 때만 숫자를 올린다.
@@ -9,7 +9,7 @@ const PATIENCE=3000;
 let slowUntil=0;
 // 숙소에서 가까운 칸은 처음에 받아 두고, 나머지는 지도에서 본 곳만 저장한다.
 const NEAR=Array.from({length:8},(_,i)=>Array.from({length:7},(_,j)=>['way','bld'].map(k=>`${k}/${i}-${j+1}.json`))).flat(2);
-const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','route.js','course.js','saved.js','memo.js','group.js','cost.js','review.js','track.js','stay.js','hours.js','rail.js','rail.json','weather.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','stations.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css'];
+const SHELL=['./','app.css','plan.css','main.js','ui.js','attach.js','api.js','me.js','plan.js','route.js','course.js','saved.js','memo.js','group.js','home.js','walk.js','review.js','track.js','stay.js','hours.js','rail.js','rail.json','weather.js','places.json','daily.json','foods.json','brands.json','insta.json','caution.json','base.json','stations.json','manifest.webmanifest','icon-180.png','icon-192.png','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()).then(()=>caches.open(TILES)).then(c=>Promise.allSettled(NEAR.map(u=>c.match(u).then(m=>m||c.add(u)))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tokyo-')&&![CACHE,TILES,PHOTOS].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -19,7 +19,7 @@ self.addEventListener('fetch',e=>{
   const font=u.hostname==='cdn.jsdelivr.net';
   if(r.method!=='GET'||(u.origin!==location.origin&&!font))return;
   const key=r.mode==='navigate'&&['./','index.html'].some(path=>new URL(path,self.registration.scope).pathname===u.pathname)?'./':r;
-  const tile=/\/(way|bld)\/\d+-\d+\.json$/.test(u.pathname);
+  const tile=/\/(way|bld|walk)\/\d+-\d+\.json$/.test(u.pathname);
   const photo=u.origin===location.origin&&u.pathname.includes('/img/');
   const save=res=>{if(res.ok||res.type==='opaque'){const x=res.clone();return caches.open(tile?TILES:photo?PHOTOS:CACHE).then(c=>c.put(key,x)).then(()=>res)}return res};
   // 사진, 글꼴, 지도 칸은 저장된 것부터, 나머지는 새 버전부터 쓴다. 인터넷이 느려 3초 안에 못 받으면 저장된 것을 먼저 보여 준다.

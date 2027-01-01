@@ -3,7 +3,7 @@ const COLS = 14;
 const ROWS = 10;
 async function paths() {
   const list = [];
-  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) list.push(`way/${i}-${j}.json`, `bld/${i}-${j}.json`);
+  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) list.push(`way/${i}-${j}.json`, `bld/${i}-${j}.json`, `walk/${i}-${j}.json`);
   const photos = new Set();
   for (const name of ['places', 'brands', 'foods', 'insta']) {
     const text = await (await fetch(`${name}.json`)).text();

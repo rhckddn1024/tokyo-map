@@ -90,6 +90,7 @@
   const before = date => { const day = new Date(`${date}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - 1); return day.toISOString().slice(0, 10); };
 
   globalThis.openAt = (hours, date, min) => {
+    if (/^임시 휴업/.test(hours)) return { open: false, closed: true, shut: true };
     const rules = hours ? parse(hours) : null;
     if (!rules) return null;
     const today = rangesOn(rules, date);

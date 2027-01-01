@@ -269,6 +269,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px;font-weight:600}
 .opts button span{color:var(--sub);font-weight:400;font-variant-numeric:tabular-nums}
+.opts button:disabled{opacity:.4}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .opts button[aria-pressed=true] span{color:inherit}
 #rf .row{margin-top:20px;flex-wrap:nowrap}#rf .row .key{flex:1}
@@ -483,8 +484,8 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <dialog id="rf" aria-labelledby="rfh"><div><header><h2 id="rfh">조건 검색</h2><button class="sq" id="rfx" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <label class="rf-sw"><span><b>지금 영업 중인 곳만</b><small>영업시간을 모르는 곳은 빠져요</small></span><input type="checkbox" role="switch" id="rf-now"></label>
   <label class="rf-sw"><span><b>주의 구역 표시</b><small>밤에 조심할 곳을 빨갛게 보여 줘요</small></span><input type="checkbox" role="switch" id="rf-zone"></label>
-  <div id="rf-more"><h3>그 시각에 영업하는 곳</h3><div class="rf-when"><select class="input" id="rf-day" aria-label="날짜"></select><input class="input" id="rf-time" type="time" value="18:00" aria-label="시각"></div>
-  <h3>한 사람 예산</h3><div class="opts" id="rf-yen"></div><h3 id="rf-from">숙소에서</h3><div class="opts" id="rf-walk"></div><h3>구글 별점</h3><div class="opts" id="rf-star"></div>
+  <div id="rf-more"><h3>종류</h3><div class="opts" id="rf-cat"></div><h3 id="rf-tagh">세부 종류</h3><div class="opts" id="rf-tag"></div><h3>그 시각에 영업하는 곳</h3><div class="rf-when"><select class="input" id="rf-day" aria-label="날짜"></select><input class="input" id="rf-time" type="time" value="18:00" aria-label="시각"></div>
+  <h3>한 사람 예산</h3><div class="opts" id="rf-yen"></div><h3 id="rf-from">숙소에서</h3><div class="opts" id="rf-walk"></div><h3>구글 별점</h3><div class="opts" id="rf-star"></div><h3>예약</h3><div class="opts" id="rf-book"></div><h3>특징</h3><div class="opts" id="rf-feat"></div><h3>후기 언어</h3><div class="opts" id="rf-lang"></div><h3>후기 출처</h3><div class="opts" id="rf-src"></div>
   <p class="rf-note">가격이나 영업시간을 확인하지 못한 곳은 결과에서 빠져요.</p></div>
   <div class="row"><button class="btn" id="rfc">전체 해제</button><button class="btn key" id="rfo"></button></div></div></dialog>
 
@@ -627,16 +628,35 @@ const rate=(p,big)=>{const e=el('span','rate'+(big?' big':''));e.setAttribute('r
 /* 한 사람이 쓰는 돈의 윗금액. 읽지 못하면 null */
 const costOf=p=>{const t=p.p||'';if(/^(입장 )?무료/.test(t))return 0;const m=/(\d[\d,]*)(?:엔?~(\d[\d,]*))?엔(대)?/.exec(t);if(!m)return null;const n=Number((m[2]||m[1]).replace(/,/g,''));return m[3]?n+999:n};
 const want={day:'',time:'18:00',yen:null,walk:0,star:0};
-const rfOn=()=>(want.day?1:0)+(want.yen!==null?1:0)+(want.walk?1:0)+(want.star?1:0);
+const from=(p,r)=>{const s=r[3]||p.src;return ['인스타그램','구글 지도','타베로그','트립어드바이저','레딧'].includes(s)?s:'기타'};
+/* 조건 묶음. 후기 언어와 출처는 하나라도 맞으면 되고, 나머지는 모두 맞아야 한다 */
+const MORE={
+  book:[['web','인터넷 예약 가능',p=>!!p.bk?.[0]],['tel','전화번호 있음',p=>!!p.tel]],
+  feat:[['kid','어린이 동반 가능',p=>p.kid===1],['hot','요즘 핫플',p=>!!p.hot],['many','후기 1,000개 이상',p=>p.gn>=1000],['pic','사진 있음',p=>p.i.length>0],['tube','유튜버가 간 곳',p=>!!said[p.id]],['post','인스타 추천에 나온 곳',p=>p.ig?.length>0]],
+  lang:[['ko','한국어 후기'],['ja','일본어 후기'],['en','영어 후기']].map(([k,t])=>[k,t,p=>p.r.some(r=>r[0]===k)]),
+  src:[...['인스타그램','구글 지도','타베로그','트립어드바이저'].map(k=>[k,k,p=>p.r.some(r=>from(p,r)===k)]),['유튜브','유튜브',p=>p.v.length>0||!!said[p.id]]]};
+const picked=Object.fromEntries(Object.keys(MORE).map(k=>[k,new Set()])),kinds=new Set();
+const extra=(p,skip)=>(skip==='tag'||!kinds.size||!!p.tg?.some(t=>kinds.has(t)))&&Object.keys(MORE).every(g=>{const L=MORE[g].filter(x=>picked[g].has(x[0]));return !L.length||g===skip&&(g==='lang'||g==='src')||(g==='lang'||g==='src'?L.some(x=>x[2](p)):L.every(x=>x[2](p)))});
+const clearRf=()=>{Object.assign(want,{day:'',yen:null,walk:0,star:0});kinds.clear();for(const k in picked)picked[k].clear()};
+const rfOn=()=>kinds.size+Object.values(picked).reduce((a,x)=>a+x.size,0)+(want.day?1:0)+(want.yen!==null?1:0)+(want.walk?1:0)+(want.star?1:0);
 const openWhen=p=>{if(!p.h||!window.openAt)return false;const [h,m]=want.time.split(':').map(Number);return !!openAt(p.h,want.day,h*60+m)?.open};
-const fits=p=>{const c=want.yen===null?0:costOf(p);return c!==null&&(want.yen===null||c<=want.yen)&&(!want.walk||p.min<=want.walk)&&(!want.star||p.gs>=want.star)&&(!want.day||openWhen(p))};
+const fits=(p,skip)=>{if(!extra(p,skip))return false;const c=want.yen===null?0:costOf(p);return c!==null&&(want.yen===null||c<=want.yen)&&(!want.walk||p.min<=want.walk)&&(!want.star||p.gs>=want.star)&&(!want.day||openWhen(p))};
 $('rf-now').onchange=e=>{onlyOpen=e.target.checked;apply();drawRf()};$('rf-zone').onchange=e=>{zonesOn=e.target.checked;store.set('stay-caution',zonesOn);drawZones()};
+let allTags=false;
 const drawRf=()=>{
   $('rf-now').checked=onlyOpen;$('rf-zone').checked=zonesOn;$('rf-more').hidden=false;
   const opts=(id,key,list,off)=>$(id).replaceChildren(...list.map(([v,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',want[key]===v);b.onclick=()=>{want[key]=want[key]===v?off:v;apply();drawRf();[...$(id).children][list.findIndex(x=>x[0]===v)].focus()};return b}));
   opts('rf-yen','yen',[[0,'무료'],[1000,'1,000엔 이하'],[2000,'2,000엔 이하'],[3000,'3,000엔 이하'],[5000,'5,000엔 이하']],null);
   opts('rf-walk','walk',[[10,'걸어서 10분'],[20,'걸어서 20분'],[30,'걸어서 30분'],[45,'걸어서 45분']],0);
   opts('rf-star','star',[[4,'4.0 이상'],[4.3,'4.3 이상'],[4.5,'4.5 이상']],0);
+  /* 단추마다 지금 조건에서 몇 곳인지 같이 보여 준다 */
+  const pool=skip=>P.filter(p=>!gone(p)&&inHood(p)&&(skip==='cat'||!cat||p.c===cat)&&(!tuber||byTuber(p,tuber))&&(!onlyOpen||nowOpen(p)?.open)&&fits(p,skip));
+  const many=(id,list,on,pick)=>$(id).replaceChildren(...list.map(([v,t,n])=>{const b=el('button','',t+' ');b.type='button';b.append(el('span','',n));b.setAttribute('aria-pressed',on(v));b.disabled=!n&&!on(v);b.onclick=()=>{pick(v);apply();drawRf();[...$(id).children].find(x=>x.firstChild.data===t+' ')?.focus()};return b}));
+  const base=pool('cat');many('rf-cat',Object.keys(CAT).filter(k=>!isStore(k)&&has(k)).map(k=>[k,CAT[k],base.filter(p=>p.c===k).length]),v=>cat===v,v=>{cat=cat===v?'':v;tag='';kinds.clear();every=false});
+  const near=pool('tag'),T=new Map();for(const p of near)for(const t of p.tg||[])T.set(t,(T.get(t)||0)+1);for(const t of kinds)if(!T.has(t))T.set(t,0);
+  const tags=[...T].sort((a,b)=>b[1]-a[1]),short=!allTags&&tags.length>14;many('rf-tag',(short?tags.filter((x,i)=>i<12||kinds.has(x[0])):tags).map(([t,n])=>[t,t,n]),v=>kinds.has(v),v=>{tag='';kinds.has(v)?kinds.delete(v):kinds.add(v)});
+  if(short){const b=el('button','',`${tags.length}개 모두 보기`);b.type='button';b.onclick=()=>{allTags=true;drawRf()};$('rf-tag').append(b)}
+  const now=pool();for(const g in MORE){const set=g==='lang'||g==='src'?pool(g):now;many('rf-'+g,MORE[g].map(([k,t,ok])=>[k,t,set.filter(ok).length]),v=>picked[g].has(v),v=>{picked[g].has(v)?picked[g].delete(v):picked[g].add(v)})}
   $('rf-from').textContent=mine?'내 위치에서':'숙소에서';
   const d=$('rf-day'),day=new Date(Date.now()+9*36e5),list=[['','날짜 상관없음'],...Array.from({length:40},(_,i)=>{const t=new Date(+day+i*864e5),v=t.toISOString().slice(0,10);return [v,`${i?'':'오늘, '}${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 (${'일월화수목금토'[t.getUTCDay()]})`]})];
   d.replaceChildren(...list.map(([v,t])=>new Option(t,v,false,v===want.day)));$('rf-time').value=want.time;$('rf-time').disabled=!want.day;
@@ -688,7 +708,7 @@ let moreAll=0;
 const findMore=(q,ok)=>{moreAll=0;if(!raw)return[];const v=map.getBounds(),from=mine||home,c=map.containerPointToLatLng([map.getSize().x/2,mid()]);
   const {list,total}=raw.search(q,{at:[c.lat,c.lng],box:[v.getSouth(),v.getWest(),v.getNorth(),v.getEast()],ok:c=>!isStore(c)&&(!cat||c===cat||cat==='food'&&c==='pub'),most:300});moreAll=total;
   return list.filter(p=>!isKnown(p)&&ok(p)).map(p=>{p.d=hv(from,p.g);p.min=Math.max(1,Math.round(p.d*1.3/75));p.mark=BR[p.k];return p})};
-const reset=()=>{cat=tag='';every=false;tuber='';hood=null;onlyOpen=onlyFav=onlyOurs=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});$('q').value=''};
+const reset=()=>{cat=tag='';every=false;tuber='';hood=null;onlyOpen=onlyFav=onlyOurs=false;clearRf();$('q').value=''};
 const pickCat=k=>{closeDetail();cat=cat===k&&!tuber?'':k;tag=tuber='';every=false;apply();see()};
 const chips=()=>{
   const mkb=(label,icon,on,fn,cls)=>{const b=el('button',cls);b.type='button';b.setAttribute('aria-pressed',on);if(icon)b.append(ic(icon));b.append(label);b.onclick=fn;return b};
@@ -1215,7 +1235,7 @@ let who=store.get('stay-voice','w')==='m'?'m':'w';
 /* 문장 하나나, 이어서 읽을 문장 여러 개를 받는다 */
 const speak=async t=>{const list=[t].flat(),mine=++turn;playing?.pause();if(list.some(x=>!voices[x]))return robot(list.join(''));
   for(const x of list){if(mine!==turn)return;const a=playing=new Audio(`voice/${who}${voices[x]}.mp3`),end=new Promise(ok=>{a.onended=a.onpause=a.onerror=ok});try{await a.play()}catch(e){if(mine===turn&&e.name!=='AbortError')robot(x);return}await end}};
-const voiceBar=()=>{const b=el('div','segment voice-bar');b.setAttribute('role','group');b.setAttribute('aria-label','목소리');b.append(...[['w','여성 목소리'],['m','남성 목소리']].map(([k,t])=>{const x=el('button','',t);x.type='button';x.setAttribute('aria-pressed',k===who);x.onclick=()=>{who=k;store.set('stay-voice',k);for(const y of b.children)y.setAttribute('aria-pressed',y===x);speak('すみません、予約をお願いします')};return x}));return b};
+const voiceBar=()=>{const b=el('div','segment voice-bar');b.setAttribute('role','group');b.setAttribute('aria-label','목소리');b.append(...[['w','여성 목소리'],['m','남성 목소리']].map(([k,t])=>{const x=el('button','',t);x.type='button';x.setAttribute('aria-pressed',k===who);x.onclick=()=>{who=k;store.set('stay-voice',k);for(const y of b.children)y.setAttribute('aria-pressed',y===x);speak('予約しました')};return x}));return b};
 const robot=t=>{if(window.StayNative?.speak)return StayNative.speak(t);if(!window.speechSynthesis)return say('이 휴대폰에서는 소리로 읽을 수 없어요');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith('ja'));if(v)u.voice=v;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')say('소리로 읽지 못했어요. 글자를 보여 주세요')};speechSynthesis.speak(u)};
 const showBig=([ko,ja])=>{const c=el('button','btn','소리로 읽기'),s=el('p','ja-name',ja);s.lang='ja';c.type='button';c.onclick=()=>speak(ja);$('jah').textContent='일본어로 보여 주기';$('ja-in').replaceChildren(s,el('p','ja-ko',ko),c);$('ja').showModal()};
 /* 긴급 전화: 2027년 1월 1일에 일본정부관광국, 외교부 재외공관, 도쿄 관광청 안내에서 확인한 번호 */
@@ -1233,7 +1253,7 @@ for(const t of ['focus','blur','input'])$('q').addEventListener(t,drawRecent);$(
 $('gohome').onclick=()=>{closeDetail();if(pos==='full')snap('half');focus(home,16)};
 $('sort').onchange=()=>apply();
 $('rfx').onclick=$('rfo').onclick=()=>$('rf').close();$('rf').onclick=e=>{if(e.target===$('rf'))$('rf').close()};$('rf').onclose=()=>{if((rfOn()||onlyOpen))see()};
-$('rfc').onclick=()=>{onlyOpen=false;Object.assign(want,{day:'',yen:null,walk:0,star:0});apply();drawRf()};
+$('rfc').onclick=()=>{onlyOpen=false;clearRf();apply();drawRf()};
 let seeing;$('q').oninput=()=>{closeDetail();/* 검색은 고른 종류와 상관없이 모든 가게에서 한다 */if($('q').value.trim()&&(tuber||cat&&!isStore(cat))){cat=tag=tuber=''}if($('q').value.trim())every=false;apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
 $('qx').onclick=()=>{$('q').value='';apply();$('q').focus()};
 $('clear').onclick=()=>{reset();chips();apply()};
@@ -1241,9 +1261,10 @@ $('ask-new').onclick=()=>document.dispatchEvent(new CustomEvent('want',{detail:{
 $('q').addEventListener('focus',()=>loadRaw(),{once:true});
 const fit=(list=shown)=>map.fitBounds(L.latLngBounds([...(hood?[]:[home]),...list.map(p=>p.g)]),{paddingTopLeft:[30,120],paddingBottomRight:[30,wide.matches?30:H()-tops()[pos==='full'?'half':pos]+30],maxZoom:17,animate:!calm.matches});
 
-/* 고른 종류가 화면에 거의 없으면 다 보이게 */
-const see=()=>{if(tag===BIG&&shown.length){fit(shown.slice(0,8));return}if(isStore(cat)){if(map.getZoom()<16)put(spot,16,!calm.matches);return}if(!shown.length||shown.length===P.length)return;const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'half':pos];
-  const n=shown.filter(p=>{const q=map.latLngToContainerPoint(p.g);return q.x>10&&q.x<s.x-10&&q.y>130&&q.y<b-20}).length;if(n<3)fit()};
+/* 종류를 바꿔도 보고 있던 지도를 그대로 둔다. 화면에 한 곳도 없을 때만 배율은 두고 가장 가까운 곳으로 옮긴다 */
+const see=()=>{if(!shown.length)return;const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'half':pos];
+  if(shown.some(p=>{const q=map.latLngToContainerPoint(p.g);return q.x>10&&q.x<s.x-10&&q.y>130&&q.y<b-20}))return;
+  const c=map.containerPointToLatLng([s.x/2,mid()]),g=[c.lat,c.lng];put(shown.reduce((x,y)=>hv(g,y.g)<hv(g,x.g)?y:x).g,map.getZoom(),!calm.matches)};
 /* 검색 결과가 화면에 없으면 결과가 모인 쪽으로 지도를 옮긴다 */
 const look=()=>{const s=map.getSize(),b=wide.matches?s.y:tops()[pos==='full'?'half':pos],seen=()=>shown.filter(p=>{const q=map.latLngToContainerPoint(p.g);return q.x>10&&q.x<s.x-10&&q.y>125&&q.y<b-15}).length;
   if(seen()>=Math.min(3,shown.length))return;const m=i=>shown.map(p=>p.g[i]).sort((x,y)=>x-y)[shown.length>>1],c=shown.length>2?[m(0),m(1)]:shown[0].g;

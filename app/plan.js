@@ -1,7 +1,7 @@
 import { addEvent, editEvent, getPlan, groupFavs, keepShots, keptShot, offlineSince, photoUrl, saveShots } from './api.js';
 import { attachBox } from './attach.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
-import { bookBox, openBooking } from './booking.js';
+import { bookBox, openPickle } from './booking.js';
 import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { bestOrder, travel, walkThrough } from './route.js';
 import { meters } from './stay.js';
@@ -288,12 +288,13 @@ function openBookings() {
       if (!done && !shotsOf(saved).length) showToast('예약 확인 화면을 넣어 둘까요?', button('text', '사진 넣기', () => openShots(saved)));
     }));
     mark.setAttribute('aria-label', `${event.title} ${done ? '예약 완료 취소' : '예약했어요'}`);
+    const call = !done && !place.bk?.[0] && place.tel && link('btn', `tel:+81${place.tel.replace(/\D/g, '').slice(1)}`, '전화');
     const go = place.bk?.[0] && Object.assign(link('btn', place.bk[0], '예약 페이지'), { target: '_blank', rel: 'noopener' });
-    const ask = !done && button('btn', '예약 방법', () => openBooking(place, { ...event, many: group()?.members.length }));
-    return el('li', '', name, el('div', 'book-acts', !done && go, ask, mark));
+    const ask = !done && button('btn', '피클에 부탁', () => openPickle(place, { ...event, many: group()?.members.length }));
+    return el('li', '', name, el('div', 'book-acts', !done && go, call, ask, mark));
   }));
   show();
-  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '예약 페이지나 전화로 예약하고, 끝나면 표시해 두세요. 확인 화면을 사진으로 넣으면 그룹 사람 모두가 볼 수 있어요.'), list, alert);
+  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '예약이 끝나면 표시해 두세요. 확인 화면을 사진으로 넣으면 그룹 사람 모두가 볼 수 있어요.'), list, alert);
 }
 
 function drawEvent(event, clash) {

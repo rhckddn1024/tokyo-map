@@ -101,6 +101,25 @@ export async function likePost(request, env, user, grp, id) {
   return empty();
 }
 
+// 체크리스트 한 줄을 체크하거나 풉니다. 글은 쓴 사람만 고치지만 체크는 그룹 사람 누구나 합니다.
+export async function checkPost(request, env, user, grp, id) {
+  await requirePost(env, user, grp, id);
+  const { line, text: wanted, on } = await readBody(request);
+  for (let i = 0; i < 5; i++) {
+    const { body } = await env.DB.prepare('SELECT body FROM posts WHERE id = ?').bind(id).first();
+    const lines = body.split('\n');
+    const fits = row => row !== undefined && /^[☐☑] /.test(row) && row.slice(2) === wanted;
+    const at = fits(lines[line]) ? line : lines.findIndex(fits);
+    if (at < 0) throw new Fail(409, 'changed', '그사이 글이 바뀌었어요. 다시 확인해 주세요');
+    lines[at] = `${on === true ? '☑' : '☐'} ${wanted}`;
+    const next = lines.join('\n');
+    if (next === body) return empty();
+    const { meta } = await env.DB.prepare('UPDATE posts SET body = ? WHERE id = ? AND body = ?').bind(next, id, body).run();
+    if (meta.changes) return empty();
+  }
+  throw new Fail(409, 'busy', '다른 사람도 체크하고 있어요. 다시 눌러 주세요');
+}
+
 export async function addComment(request, env, user, grp, post) {
   await requirePost(env, user, grp, post);
   const body = await readBody(request);

@@ -323,3 +323,22 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 .notes small.at span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #memo-tab{position:relative}
 #memo-tab[data-n]::after{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 10px);box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--food);color:#fff;font-size:12px;font-weight:700;line-height:18px;text-align:center}
+
+/* 체크리스트 */
+.tools{overflow-x:auto;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tool{flex:none;white-space:nowrap}
+.checks{margin-top:10px}
+.checks p{margin:0;font-size:16px;line-height:1.6;min-height:10px;overflow-wrap:anywhere}
+.check{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:10px 0;font-size:16px;line-height:1.5;cursor:pointer}
+.check input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink)}
+.check span{min-width:0;overflow-wrap:anywhere}
+.check input:checked+span{color:var(--sub);text-decoration:line-through}
+.sub-head>small.sub{margin-left:auto;font-size:14px;white-space:nowrap}
+
+/* 지도 목록의 다음 일정 */
+#next[hidden]{display:none}
+.next-card{display:flex;color:inherit;text-decoration:none;align-items:center;gap:14px;min-height:64px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--soft)}
+.next-card>.ic{flex:none;width:22px;height:22px}.next-card>.ic:last-child{width:16px;height:16px;color:var(--sub)}
+.next-card span{flex:1;min-width:0}
+.next-card small{display:block;font-size:14px;color:var(--sub)}
+.next-card b{display:block;overflow:hidden;font-size:16px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+.next-card .plan-closed{color:var(--food)}

@@ -335,6 +335,20 @@ test('후기와 게시물을 메모에 붙이고, 이상한 주소는 받지 않
   }
 });
 
+test('체크리스트는 그룹 사람 누구나 체크하고, 그룹 밖에서는 못 한다', async () => {
+  const id = randomUUID();
+  await call('PUT', `groups/${grp}/posts/${id}`, { body: '장보기\n☐ 우유\n☐ 푸딩' }, ann.cookie);
+  const check = (who, body) => call('PUT', `groups/${grp}/posts/${id}/check`, body, who.cookie);
+  const results = await Promise.all([check(bob, { line: 1, text: '우유', on: true }), check(ann, { line: 2, text: '푸딩', on: true })]);
+  assert.deepEqual(results.map(result => result.status), [204, 204]);
+  const body = async () => (await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.find(post => post.id === id).body;
+  assert.equal(await body(), '장보기\n☑ 우유\n☑ 푸딩');
+  assert.equal((await check(bob, { line: 1, text: '우유', on: false })).status, 204);
+  assert.equal(await body(), '장보기\n☐ 우유\n☑ 푸딩');
+  assert.equal((await check(bob, { line: 1, text: '없는 것', on: true })).status, 409);
+  assert.equal((await check(eve, { line: 1, text: '우유', on: true })).status, 404);
+});
+
 test('일정을 추가하면 그룹 글 목록에 소식이 뜨고, 지우면 빠진다', async () => {
   const event = await add({ title: '디즈니' });
   const list = async () => (await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body;

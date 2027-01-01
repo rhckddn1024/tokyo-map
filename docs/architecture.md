@@ -64,6 +64,7 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `GET groups/:id/favs`, `GET groups/:id/visits?date=` | 구성원의 찜, 그날 갔던 곳 |
 | `GET groups/:id/plan?rev=`, `POST·PATCH groups/:id/events` | 일정. 삭제와 되돌리기는 `gone`을 보냅니다 |
 | `GET·PUT·DELETE groups/:id/posts`, `PUT …/like`, `POST·DELETE …/comments` | 그룹 글. 글은 쓴 사람만 고치고 지웁니다. `news`에는 일정을 추가한 소식이 들어 있습니다. 일정을 만들 때 같은 `id`로 빈 글을 남겨 추가한 시각을 기록하고, 이 글은 `posts`에서 뺍니다 |
+| `PUT groups/:id/posts/:post/check` | 그룹 글의 체크리스트 한 줄을 체크합니다. 줄 앞의 `☐`, `☑`로 저장하고 그룹 사람 누구나 누를 수 있습니다 |
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |
@@ -101,13 +102,15 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | --- | --- |
 | `#` 없음 | 지도 |
 | `#plan`, `#plan/2027-01-10` | 캘린더, 하루 일정 |
-| `#memo`, `#memo/note/:id`, `#memo/group`, `#memo/post/:id`, `#memo/write`, `#memo/edit/:id` | 내 메모, 그룹 글 |
+| `#memo`, `#memo/note/:id`, `#memo/fix/:id`, `#memo/group`, `#memo/post/:id`, `#memo/write`, `#memo/edit/:id` | 내 메모, 그룹 글 |
 | `#group`, `#group/me`, `#group/review/:visit` | 그룹, 내 설정, 방문 기록의 별점 남기기 |
 
 탭과 화면을 보이고 숨기는 일은 `index.html`만 하고, 안쪽은 각 파일이 그립니다. 지도는 다른 파일이 실패해도 동작해야 합니다. 둘은 아래로만 연결합니다.
 
 - `window.app`: `place(id)`, `openPlace(id)`, `all()`, `home()`, `favs()`, `setFavs(list)`, `openSpot({lat, lng, name})`, `spotName(lat, lng)`, `showDay({title, stops, back})`, `showPhoto(src)`, `pick()`. `pick()`은 지도에서 장소를 고르게 하고 `{id}`나 `{name, lat, lng}`, 취소하면 `null`을 돌려줍니다. 준비되면 `app-ready`를 보냅니다.
 - `place-open` `{id, spot, slot, ours}`: `ours`에는 우리 후기를 그립니다. 장소 상세를 그린 뒤 보냅니다. 지도를 길게 눌러 고른 위치면 `id` 대신 `spot`이 옵니다. `slot`에 "일정에 추가" 단추를 넣습니다.
+- `findClips(word)`는 후기, 게시물, 영상, 메뉴를 찾아 붙일 수 있는 모양으로 줍니다. 공유 단추를 누르면 `share-clip`을 보내고 `memo.js`가 창을 엽니다.
+- `#next`: 지도 목록 맨 위 칸. `plan.js`가 다음 일정을 그립니다.
 - `favs-change` `{add}` 또는 `{remove}`: 찜을 누르면 보냅니다.
 
 사용자가 쓴 글은 `textContent`로만 넣습니다. 기기에 저장하는 값의 이름은 `stay-`로 시작합니다. `sw.js`는 `/api/`를 저장하지 않으며, 파일을 추가하면 `SHELL`에 넣고 `CACHE` 버전을 올립니다.

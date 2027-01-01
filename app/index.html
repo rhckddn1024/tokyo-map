@@ -230,6 +230,7 @@ h3+.vid{border-top:0;padding-top:2px}
 .rate.big .st,.rate.big .st svg,.rate.big .st i{height:20px}.rate.big .st,.rate.big .st svg{width:100px}
 .rank{margin:2px 0 0;font-size:15px}
 .rank b{font-weight:700}
+p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items:center;gap:5px;font-weight:600}.m.by-us .ic,.by-us .ic{flex:none;width:14px;height:14px;fill:currentColor;color:var(--food)!important}
 #sky{margin:0;padding:12px 20px 0;font-size:15px;font-weight:600}#sky[hidden]{display:none}
 .find{position:relative}#recent{position:absolute;z-index:5;top:calc(100% + 8px);left:0;right:0;list-style:none;margin:0;padding:6px 0;border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}#recent[hidden]{display:none}#recent li{display:flex}#recent button{min-height:46px}#recent .word{flex:1;min-width:0;padding:0 16px;overflow:hidden;text-align:left;font-size:16px;white-space:nowrap;text-overflow:ellipsis}#recent .drop{width:46px;display:grid;place-items:center;color:var(--sub)}#recent .drop .ic{width:15px;height:15px}
 #kit{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line)}#kit[hidden]{display:none}#kit button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;border-radius:12px;background:var(--soft);font-size:15px;font-weight:600}#kit .ic{width:18px;height:18px}
@@ -539,11 +540,12 @@ for(const [n,la,lo,z] of [['신주쿠역',35.69026,139.70051,14],['요요기역'
 }
 
 /* 자료와 상태 */
-let P=[],D=[],near=[],cat='',tag='',onlyFav=false,onlyKid=false,onlyOpen=false,onlyHot=false,sel=null,shown=[],pos='half';
+let ours=new Map(),onlyOurs=false;let P=[],D=[],near=[],cat='',tag='',onlyFav=false,onlyKid=false,onlyOpen=false,onlyHot=false,sel=null,shown=[],pos='half';
 const mk=new Map();
 const pinOf=p=>{if(!mk.has(p)){const h=el('b','',p.k);mk.set(p,L.marker(p.g,{icon:L.divIcon({className:'pin '+p.c,html:brandMark(p,'').outerHTML+h.outerHTML,iconSize:[34,34]}),alt:p.k,title:p.k,keyboard:false}).on('click',()=>open(p)))}return mk.get(p)};
 const hv=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371000};
 let mine=null;
+const wishOf=id=>ours.get(id);
 const dist=()=>{for(const p of [...P,...D]){p.d=hv(mine||home,p.g)*1.3;p.min=Math.max(1,Math.round(p.d/75))}};
 const num=n=>n.toLocaleString('ko-KR');
 const score=p=>{const a=[];
@@ -601,6 +603,7 @@ const chips=()=>{
     mkb('요즘 핫플','hot',onlyHot,()=>{closeDetail();onlyHot=!onlyHot;apply();see()}),
     mkb('지금 영업 중','clock',onlyOpen,()=>{closeDetail();onlyOpen=!onlyOpen;apply();see()}),
     mkb('찜','heart',onlyFav,()=>{onlyFav=!onlyFav;apply()}),
+    ...(ours.size?[mkb('그룹 찜','group',onlyOurs,()=>{closeDetail();onlyOurs=!onlyOurs;apply();see()})]:[]),
     mkb('어린이 동반 가능','kid',onlyKid,()=>{onlyKid=!onlyKid;apply()}),
     mkb('주의 구역','warn',zonesOn,()=>{closeDetail();zonesOn=!zonesOn;store.set('stay-caution',zonesOn);drawZones();setPressed();if(zonesOn&&map.getZoom()>14)map.setZoom(14)}));
 };
@@ -609,7 +612,7 @@ const pickTag=t=>{closeDetail();tag=tag===t?'':t;apply();see()};
 const drawTags=()=>{const n=new Map();if(cat)for(const p of isStore(cat)?D:P)if(p.c===cat)for(const t of p.tg||[])n.set(t,(n.get(t)||0)+1);
   const list=[...n].filter(e=>e[1]>1||e[0]===tag).sort((a,b)=>b[1]-a[1]);if(tag&&!n.has(tag)&&!isStore(cat))list.unshift([tag,P.filter(p=>p.tg?.includes(tag)).length]);
   $('tags').hidden=!list.length||!!day;$('tags').replaceChildren(...list.map(([t,c])=>{const b=el('button');b.type='button';if(BR[t]&&isStore(cat)){const i=el('i','dot-br',BR[t][1].slice(0,1));i.style.setProperty('--b',BR[t][0]);i.setAttribute('aria-hidden','true');b.append(i,t+' ')}else b.append((isStore(cat)?'':'#')+t+' ');b.append(el('span','',c));b.setAttribute('aria-pressed',tag===t);b.onclick=()=>pickTag(t);return b}))};
-const setPressed=()=>{const on=[...Object.keys(CAT).filter(has).map(k=>cat===k),onlyHot,onlyOpen,onlyFav,onlyKid,zonesOn];if(insta.length)on.unshift(false);[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
+const setPressed=()=>{const on=[...Object.keys(CAT).filter(has).map(k=>cat===k),onlyHot,onlyOpen,onlyFav,...(ours.size?[onlyOurs]:[]),onlyKid,zonesOn];if(insta.length)on.unshift(false);[...$('chips').children].forEach((e,i)=>e.setAttribute('aria-pressed',on[i]));
   rfOn()?$('rf-open').dataset.n=rfOn():delete $('rf-open').dataset.n;$('rf-open').setAttribute('aria-label',rfOn()?`후기 필터 ${rfOn()}개 선택`:'후기 필터');
   const at=$('tags').scrollLeft;drawTags();$('tags').scrollLeft=at};
 $('rf-open').onclick=()=>{closeDetail();drawRf();$('rf').showModal()};
@@ -627,13 +630,13 @@ const inView=ok=>{const b=map.getBounds(),c=map.containerPointToLatLng([map.getS
   return D.filter(p=>p.g[0]<b.getNorth()&&p.g[0]>lo&&p.g[1]<b.getEast()&&p.g[1]>b.getWest()&&ok(p)).sort((x,y)=>hv(g,x.g)-hv(g,y.g)).slice(0,120)};
 const apply=keep=>{
   setPressed();
-  const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);$('qx').hidden=!$('q').value;$('sky').hidden=!$('sky').textContent||!!(q.length||cat||tag||onlyFav||onlyKid||onlyHot||onlyOpen||rfOn());$('next').hidden=$('kit').hidden=!!(q.length||cat||tag||onlyFav||onlyKid||onlyHot||onlyOpen||rfOn());
-  shown=P.filter(p=>(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!onlyKid||p.kid===1)&&(!rfOn()||p.e.some(ok2))&&(!onlyHot||p.hot)&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
+  const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);$('qx').hidden=!$('q').value;$('sky').hidden=!$('sky').textContent||!!(q.length||cat||tag||onlyFav||onlyOurs||onlyKid||onlyHot||onlyOpen||rfOn());$('next').hidden=$('kit').hidden=!!(q.length||cat||tag||onlyFav||onlyOurs||onlyKid||onlyHot||onlyOpen||rfOn());
+  shown=P.filter(p=>(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!onlyKid||p.kid===1)&&(!rfOn()||p.e.some(ok2))&&(!onlyHot||p.hot)&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
   let far=false;
-  if(isStore(cat)){const ok=p=>p.c===cat&&(!onlyOpen||nowOpen(p)?.open)&&(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w));shown=inView(ok);
+  if(isStore(cat)){const ok=p=>p.c===cat&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w));shown=inView(ok);
     /* 보이는 지도에 없으면 지도 가운데에서 가까운 곳을 알려 준다 */
     if(!shown.length){const c=map.getCenter(),g=[c.lat,c.lng];shown=D.filter(ok).sort((x,y)=>hv(g,x.g)-hv(g,y.g)).slice(0,10);far=!!shown.length}}
-  else if(!cat&&!tag&&!onlyKid&&!onlyHot&&!rfOn()&&(q.length||onlyFav))shown=shown.concat(D.filter(p=>(!onlyFav||favs.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,40));
+  else if(!cat&&!tag&&!onlyKid&&!onlyHot&&!rfOn()&&(q.length||onlyFav||onlyOurs))shown=shown.concat(D.filter(p=>(!onlyOurs||ours.has(p.id))&&(!onlyFav||favs.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w))).sort((a,b)=>a.d-b.d).slice(0,40));
   $('sort').hidden=isStore(cat);const so=$('sort').value;if(!isStore(cat))shown.sort(so==='s'?(a,b)=>b.wr-a.wr||a.d-b.d:so==='n'?(a,b)=>((b.gn||0)+(b.n||0))-((a.gn||0)+(a.n||0)):(a,b)=>a.d-b.d);
   $('cnt').textContent=isStore(cat)?far?`가장 가까운 ${shown.length}곳`:`이 지도에 ${shown.length}곳`:`${shown.length}곳`;$('empty').hidden=!!shown.length;
   const f=document.createDocumentFragment();
@@ -657,6 +660,7 @@ const apply=keep=>{
     if(rfOn())bits.push(`선택한 후기 ${p.e.filter(ok2).length}개`);
     bits.forEach((q,i)=>m.append(i?', ':'',q));
     if(p.gs&&p.pc[0]<=10)m.append(' ',el('span','top',`상위 ${p.pc[0]}%`));
+    if(ours.has(p.id)){const o=el('span','m by-us');o.append(ic('heart'),`${ours.get(p.id).join(', ')} 찜`);x.append(o)}
     const nw=openMark(p);if(nw){const o=el('span','m');o.append(nw);x.append(m,o)}else x.append(m);if(p.kid<0)x.append(el('span','m no','18세 이하 입장 불가'));
     b.append(x);if(isStore(p.c))b.append(brandMark(p,'badge'));else if(p.i.length){const im=el('img');im.src=p.i[0][0];im.alt='';im.loading='lazy';im.width=im.height=84;b.append(im)}
     b.onclick=()=>open(p);li.append(b,favBtn(p));f.append(li)}
@@ -762,6 +766,7 @@ function open(p){
   d.append(h);
   if(p.i.length){const g=el('div','pics');for(const [src,w,hh,,,,o] of p.i){const b=el('button');b.type='button';b.setAttribute('aria-label',p.k+' 사진 크게 보기');const im=el('img');im.src=src;im.width=w;im.height=hh;im.alt=p.k+(o?' 다른 지점 사진':' 사진');b.append(im);if(o)b.append(el('span','','다른 지점'));b.onclick=()=>{$('bigimg').src=src;$('bigimg').alt=im.alt;$('bigtag').hidden=!o;$('big').showModal()};g.append(b)}d.append(g)}
   d.append(el('p','lead',isStore(p.c)?p.b.w:p.w));
+  if(wishOf(p.id)){const o=el('p','by-us');o.append(ic('heart'),`${wishOf(p.id).join(', ')} 찜`);d.append(o)}
   const zn=zoneAt(p.g);if(zn){const b=el('button','warn-line');b.type='button';b.append(ic('warn'),el('span','',`${zn.k} 안에 있어요. ${zn.when} 조심하세요.`));b.onclick=()=>openZone(zn);d.append(b)}
   if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','',(isStore(p.c)?'':'#')+k);b.type='button';b.onclick=()=>{cat=isStore(p.c)?p.c:'';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
   const e=encodeURIComponent,name=p.a?p.j+' '+p.a:p.g.join(','),go=el('div','row act');
@@ -1021,7 +1026,7 @@ $('rfx').onclick=$('rfo').onclick=()=>$('rf').close();$('rf').onclick=e=>{if(e.t
 $('rfc').onclick=()=>{fl.clear();fs.clear();apply();drawRf()};
 let seeing;$('q').oninput=()=>{closeDetail();apply();clearTimeout(seeing);if($('q').value.trim())seeing=setTimeout(()=>{if(!sel&&shown.length&&shown.length<60&&!isStore(cat))look()},700)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();if(shown.length&&shown.length<40)fit()}};
 $('qx').onclick=()=>{$('q').value='';apply();$('q').focus()};
-$('clear').onclick=()=>{cat=tag='';onlyFav=onlyKid=onlyOpen=onlyHot=false;fl.clear();fs.clear();$('q').value='';apply()};
+$('clear').onclick=()=>{cat=tag='';onlyFav=onlyKid=onlyOurs=onlyOpen=onlyHot=false;fl.clear();fs.clear();$('q').value='';apply()};
 const fit=()=>map.fitBounds(L.latLngBounds([home,...shown.map(p=>p.g)]),{paddingTopLeft:[30,120],paddingBottomRight:[30,wide.matches?30:H()-tops()[pos==='full'?'half':pos]+30],maxZoom:17,animate:!calm.matches});
 
 /* 고른 종류가 화면에 거의 없으면 다 보이게 */
@@ -1067,6 +1072,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     all:()=>P,
     pick:pickPlace,
     findClips,
+    setOurs(list){ours=new Map(list);if(!ours.size)onlyOurs=false;chips();apply(true)},
     spotName,
     openSpot,
     showDay,

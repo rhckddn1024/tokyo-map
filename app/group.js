@@ -348,7 +348,32 @@ async function load() {
   } catch (error) { handle(error); }
 }
 
+// 그룹 사람들이 찜한 곳을 지도 목록에 이름과 함께 보여 줍니다. 내 찜은 하트로 이미 보이므로 뺍니다.
+let told = '[]';
+async function tellOurs() {
+  if (!window.app || me.state === 'loading' || me.state === 'off') return;
+  let list = [];
+  const item = me.state === 'in' && group();
+  if (item) {
+    try {
+      const by = new Map();
+      for (const { user, place } of (await api.groupFavs(item.id)).favs) {
+        const name = user !== me.user?.id && item.members.find(member => member.id === user)?.name;
+        if (name) by.set(place, [...(by.get(place) ?? []), name]);
+      }
+      list = [...by];
+    } catch { return; }
+  }
+  const text = JSON.stringify(list);
+  if (text === told) return;
+  told = text;
+  window.app.setOurs(list);
+}
+
 export function start() {
+  onMe(tellOurs);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tellOurs(); });
+  setInterval(() => { if (!document.hidden) tellOurs(); }, 180_000);
   onMe(() => {
     if (loadedFor !== group()?.id) visits = favs = null;
     track.setUser(me.state === 'in' ? me.user.id : me.state === 'out' ? null : undefined);

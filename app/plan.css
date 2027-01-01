@@ -86,3 +86,15 @@
 .agenda-row span{min-width:0;overflow-wrap:anywhere}
 .agenda-more{margin:12px 20px 0}
 .segment+.plan-week,.segment+.plan-who{margin-top:10px!important}
+
+/* 순서 정리 */
+.order{display:grid;margin:0;padding:0;list-style:none}
+.order li{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;border-top:1px solid var(--line)}
+.order li:first-child{border-top:0}
+.order time{flex:none;width:48px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.order li>span{flex:1;min-width:0}
+.order b{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.order small{display:block;font-size:14px;color:var(--sub)}
+.order label{display:flex;flex:none;align-items:center;gap:6px;min-height:44px;font-size:14px;color:var(--sub)}
+.order input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.plan-add .btn{min-width:0;padding-inline:8px}

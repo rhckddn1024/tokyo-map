@@ -1,8 +1,9 @@
 import { addEvent, editEvent, getPlan, groupFavs, offlineSince } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
+import { bestOrder, walkThrough } from './route.js';
 import { meters } from './stay.js';
 import { loadWeather, weatherText } from './weather.js';
-import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, segment, setBusy, shift, showToast, clock, today, utc } from './ui.js';
+import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, run, segment, setBusy, shift, showToast, clock, today, utc } from './ui.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
@@ -296,6 +297,63 @@ function drawNext() {
     el('span', '', el('small', '', '다음 일정, ', [when, next.start].filter(Boolean).join(away > 1 ? ', ' : ' ')), el('b', '', next.title), closed && el('small', 'plan-closed', closed)), icon('next')));
 }
 
+/* 순서 정리: 왔다 갔다 하지 않게 하루 일정의 순서와 시각을 다시 짭니다. */
+const inMinutes = start => Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
+const inClock = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+const MOST = 8;
+function openOrder(date) {
+  const events = eventsOn(date).filter(event => event.start);
+  const dialog = openSheet();
+  const alert = alertLine();
+  const fixed = new Set(events.filter(event => !located(event)).map(event => event.id));
+  const list = el('ol', 'order');
+  const say = el('p', 'sub');
+  const keep = button('btn key wide', '이 순서로 저장', () => run(dialog, alert, async () => {
+    for (const { stop, start } of result.plan) {
+      const event = stop.event;
+      const latest = plan.events.find(one => one.id === event.id);
+      if (inClock(start) !== event.start) accept(await change(latest, { start: inClock(start) }));
+    }
+    dialog.close();
+    const back = button('text', '되돌리기', async () => {
+      closeToast();
+      for (const { id, start } of events) {
+        const event = plan.events.find(one => one.id === id);
+        if (event && !event.gone && event.start !== start) try { accept(await change(event, { start })); } catch (error) { showToast(error.message); return; }
+      }
+      showToast('원래 순서로 되돌렸어요');
+    });
+    showToast('일정 순서를 바꿨어요', back);
+  }));
+  let result = null;
+  const home = window.app.home();
+  const show = () => {
+    const stops = events.map(event => {
+      const spot = pointOf(event);
+      const place = event.place && window.app.place(event.place);
+      return { event, at: spot && [spot.lat, spot.lng], start: inMinutes(event.start), min: event.min, fixed: fixed.has(event.id), meal: place?.c === 'food',
+        shut: start => start < 24 * 60 && Boolean(closedText({ place: event.place, date, start: inClock(start), min: 30 })) };
+    });
+    const now = walkThrough(stops, home);
+    result = bestOrder(stops, home);
+    const saved = Math.round(now.moving - result.moving);
+    const moved = result.plan.some(({ stop, start }) => inClock(start) !== stop.event.start);
+    const late = result.plan.at(-1);
+    keep.disabled = !moved || late.start >= 24 * 60;
+    say.textContent = saved >= 5 ? `이동 시간이 약 ${Math.round(now.moving)}분에서 ${Math.round(result.moving)}분으로 줄어요.` : moved ? '거리는 비슷하지만 이동 시간과 영업시간에 맞춰 시각을 고쳤어요.' : '지금 순서가 이동 거리가 가장 짧아요.';
+    list.replaceChildren(...result.plan.map(({ stop, start }) => {
+      const event = stop.event;
+      const box = Object.assign(el('input'), { type: 'checkbox', checked: fixed.has(event.id), disabled: !located(event) });
+      box.addEventListener('change', () => { if (box.checked) fixed.add(event.id); else fixed.delete(event.id); show(); });
+      const was = inClock(start) !== event.start && `원래 ${event.start}`;
+      const shut = stop.shut(start) && '영업시간 확인 필요';
+      return el('li', '', el('time', '', inClock(start)), el('span', '', el('b', '', event.title), (was || shut) && el('small', '', [was, shut].filter(Boolean).join(', '))), el('label', '', box, '시간 고정'));
+    }));
+  };
+  fill(dialog, '순서 정리', () => dialog.close(), say, list, el('p', 'sub', '예약한 일정은 시간 고정을 눌러 주세요. 이동 시간은 직선거리로 어림잡은 값이에요.'), alert, keep);
+  show();
+}
+
 function drawDay(date, notice) {
   const back = link('sq', '#plan', icon('back'));
   back.setAttribute('aria-label', '캘린더로 돌아가기');
@@ -310,7 +368,8 @@ function drawDay(date, notice) {
   if (events.length) head.insertBefore(iconButton('share', '이날 일정 보내기', () => shareDays([date])), head.children[2] ?? null);
   const sky = weatherText(date);
   if (sky) notice = [...notice, el('p', 'plan-sky', sky, Object.assign(link('', 'https://open-meteo.com/', 'Open-Meteo'), { target: '_blank', rel: 'noopener' }))];
-  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
+  const canOrder = events.filter(event => event.start && located(event)).length > 2 && events.filter(event => event.start).length <= MOST;
+  const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), canOrder && button('btn wide', '순서 정리', () => openOrder(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
   if (!events.length) {
     return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러도 돼요.')), add()];
   }

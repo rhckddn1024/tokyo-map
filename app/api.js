@@ -9,7 +9,7 @@ export class ApiError extends Error {
 
 // 인터넷이 끊겨도 일정과 메모를 볼 수 있게, 마지막으로 받은 내용을 이 기기에만 저장합니다. 로그아웃하면 지웁니다.
 const SAVED = 'stay-offline:';
-const KEEP = /^(me|notes|groups\/[\w-]+\/(plan|posts))$/;
+const KEEP = /^(me|notes|groups\/[\w-]+\/(plan|posts|costs))$/;
 let savedAt = null;
 const mark = at => { savedAt = at; document.body.toggleAttribute('data-offline', at !== null); };
 export const offlineSince = () => savedAt;
@@ -87,6 +87,7 @@ export const getNotes = () => call('GET', 'notes');
 export const saveNote = (id, note) => call('PUT', `notes/${id}`, note);
 export const deleteNote = id => call('DELETE', `notes/${id}`);
 export const getPosts = group => call('GET', `groups/${group}/posts`);
+export const getCosts = group => call('GET', `groups/${group}/costs`);
 export const savePost = (group, id, post) => call('PUT', `groups/${group}/posts/${id}`, post);
 export const deletePost = (group, id) => call('DELETE', `groups/${group}/posts/${id}`);
 export const likePost = (group, id, on) => call('PUT', `groups/${group}/posts/${id}/like`, { on });

@@ -4,6 +4,8 @@ SAME: 이미 지도에 있는 곳. NEW: 지도에 없어서 새로 넣는 곳. �
 import json
 import re
 
+from booking import book
+
 SAME = {'구 아사쿠라 가문 주택': 'p488', '요요기 공원': 'p077', '캣 스트리트': 'p217', '투명 화장실': 'p321', '고쿄 히가시교엔': 'p735', '도쿄돔 시티': 'p734'}
 NEW = '''
 네즈 미술관|see|根津美術館
@@ -211,7 +213,10 @@ def main():
                 raise SystemExit(f'지도에 없는 번호: {pid}')
             stop['id'] = pid
             said.setdefault(pid, []).append([course['who'], stop.get('note', ''), course['url'], course['title'], course['date'], course['id']])
+    phones = json.load(open('data/phones.json'))
     for place in found.values():
+        pid = place['id']
+        place.update({'bk': book(pid)} if book(pid) else {}, **({'tel': phones[pid]} if pid in phones else {}))
         place['w'] = SHORT.get(place['k']) or re.split(r'(?<=[가-힣)])\. ', place['w'])[0].rstrip('.')
         if not place['w'] or not place['tg']:
             print('설명이나 해시태그 없음:', place['k'])

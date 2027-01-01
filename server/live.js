@@ -119,7 +119,7 @@ export async function groupTrail(request, env, user, grp, target) {
   let line = [];
   if (target === user.id || member.share === 1) line = await read(env, `trail:${target}:${date}`) ?? [];
   if (target !== user.id && line.length) {
-    const { results } = await env.DB.prepare('SELECT start, end, lat, lng FROM visits WHERE user = ? AND hide = 1 AND start < ? AND end > ?')
+    const { results } = await env.DB.prepare('SELECT start, end, lat, lng FROM visits WHERE user = ? AND hide = 1 AND start < ? AND end >= ?')
       .bind(target, new Date(Date.parse(`${date}T24:00:00+09:00`)).toISOString(), new Date(Date.parse(`${date}T00:00:00+09:00`)).toISOString()).all();
     line = line.filter(([t, lat, lng]) => !results.some(visit => (t * 1000 >= Date.parse(visit.start) && t * 1000 <= Date.parse(visit.end)) || (visit.lat !== null && meters([visit.lat, visit.lng], [lat, lng]) < HIDE)));
   }

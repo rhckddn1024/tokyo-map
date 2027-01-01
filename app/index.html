@@ -438,7 +438,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
       <p>주의 구역은 경시청, 구청, 언론 자료에 이름이 나온 곳만 표시했어요. 표시가 없는 곳도 밤에는 큰길로 다니세요. 조건 검색에서 끌 수 있어요.</p>
       <p>편의점, 마트, 약국 위치와 영업시간은 오픈스트리트맵 자료예요. 문을 닫았거나 옮긴 곳이 있을 수 있어요.</p>
       <p>길찾기와 전철 시간은 오픈스트리트맵 자료로 기기 안에서 계산해요. 공사나 통제로 막힌 길은 반영되지 않아요.</p>
-      <p>일본어 소리는 <a href="https://www.mmdagent.jp/" target="_blank" rel="noopener">HTS Voice "Mei"</a>(MMDAgent Project Team, CC BY 3.0)로 만들었어요.</p>
+      <p>일본어 소리는 <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a>로 만든 AI 음성이에요. 전화번호 일부는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 자료예요.</p>
       <p>날씨 예보는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, 환율은 <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>와 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>에서 받아요.</p>
       <p>별점은 구글 지도 기준이에요. 상위 %는 이 지도에 있는 장소끼리 비교한 순위예요. 후기가 몇 개뿐인 5.0점짜리 장소가 1위에 오르지 않도록, 후기 수가 적으면 전체 평균에 가깝게 보정했어요.</p>
       <p>타베로그는 점수가 짠 편이라 3.5점만 넘어도 평이 좋은 식당이에요. 다른 사이트 점수와 그대로 비교하기는 어려워요.</p>
@@ -478,7 +478,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
   </div>
 </div></dialog>
 <dialog id="ja" aria-labelledby="jah"><div><header><h2 id="jah">일본어로 보여 주기</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><div id="ja-in"></div></div></dialog>
-<dialog id="talk" aria-labelledby="talkh"><div><header><h2 id="talkh">일본어·긴급 전화</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><div class="opts" id="talk-tabs" role="group" aria-label="상황"></div><ul id="talk-list"></ul></div></dialog>
+<dialog id="talk" aria-labelledby="talkh"><div><header><h2 id="talkh">일본어·긴급 전화</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><div class="opts" id="talk-tabs" role="group" aria-label="상황"></div><div id="talk-voice"></div><ul id="talk-list"></ul></div></dialog>
 <dialog id="won" aria-labelledby="wonh"><div><header><h2 id="wonh">엔화 계산</h2><button class="sq" aria-label="닫기" onclick="this.closest('dialog').close()"><svg class="ic"><use href="#i-x"/></svg></button></header><label class="won-in"><input id="won-yen" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="엔화 금액"><span>엔</span></label><output id="won-out" for="won-yen"></output><div class="opts" id="won-quick"></div><p id="won-note"></p><section id="won-trend"></section><p>환율은 하루에 한 번 이상 자동으로 바뀌어요. <a href="https://frankfurter.dev" target="_blank" rel="noopener">환율 제공 Frankfurter</a></p></div></dialog>
 <dialog id="rf" aria-labelledby="rfh"><div><header><h2 id="rfh">조건 검색</h2><button class="sq" id="rfx" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <label class="rf-sw"><span><b>지금 영업 중인 곳만</b><small>영업시간을 모르는 곳은 빠져요</small></span><input type="checkbox" role="switch" id="rf-now"></label>
@@ -903,12 +903,12 @@ function open(p){
   if(p.a&&p.j){const j=el('button','btn','일본어로 보기');j.type='button';j.onclick=()=>showJa(p);go.append(j)}
   const slot=el('span','place-slot');
   go.children[0].after(slot);d.append(go);
-  if(p.bk){const b=a('btn wide book-go','예약 페이지 열기',p.bk[0],p.k+' 예약 페이지 열기');b.prepend(ic('calendar'));d.append(b);if(p.bk[1])d.append(el('p','book-tip',p.bk[1]))}
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
   const ours=el('section','ours');
   row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)||said[p.id]&&/^(food|cafe|shop)$/.test(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
+  if(p.tel){const t=el('a','',p.tel);t.href='tel:+81'+p.tel.replace(/\D/g,'').slice(1);row('전화',t)}
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
   {const r=rideTo(p);if(r)dl.querySelector('dd').append(el('br'),el('span','',`전철로 약 ${r.min}분`))}
   {const w=wonText(p.p);if(w)dl.querySelectorAll('dt').forEach(t=>{if(/^(가격|요금)$/.test(t.textContent)){const b=el('button','won',w);b.type='button';b.setAttribute('aria-label',w+', 환율 계산 열기');b.onclick=()=>openWon(/(\d[\d,]*)(?:엔|~)/.exec(p.p)[1].replace(/,/g,''));t.nextSibling.append(el('br'),b)}})}
@@ -1210,13 +1210,17 @@ const TALK={식당:[['다섯 명이에요','5人です','고닌데스'],['예약
 '길·교통':[['여기로 가고 싶어요','ここに行きたいです','고코니 이키타이데스'],['역이 어디예요?','駅はどこですか','에키와 도코데스카'],['이 전철 신주쿠 가요?','この電車は新宿に行きますか','고노 덴샤와 신주쿠니 이키마스카'],['화장실이 어디예요?','トイレはどこですか','토이레와 도코데스카'],['사진 좀 찍어 주세요','写真を撮ってもらえますか','샤신오 돗테 모라에마스카'],['사진 찍어도 돼요?','写真を撮ってもいいですか','샤신오 돗테모 이이데스카']],
 급할때:[['도와주세요','助けてください','다스케테 구다사이'],['한국어 할 줄 아는 분 있어요?','韓国語ができる人はいますか','간코쿠고가 데키루 히토와 이마스카'],['몸이 안 좋아요','具合が悪いです','구아이가 와루이데스'],['병원에 가고 싶어요','病院に行きたいです','뵤인니 이키타이데스'],['휴대폰을 잃어버렸어요','スマホをなくしました','스마호오 나쿠시마시타'],['천천히 말해 주세요','ゆっくり話してください','육쿠리 하나시테 구다사이']]};
 /* 자주 쓰는 문장은 미리 만든 소리를 튼다(data/voice.py). 설치한 앱에는 브라우저 음성 기능이 없다. */
-let voices={},playing=null;get('voice.json').then(d=>{voices=d}).catch(()=>{});
-const speak=t=>{playing?.pause();if(voices[t]){playing=new Audio(`voice/${voices[t]}.mp3`);playing.play().catch(()=>robot(t));return}robot(t)};
+let voices={},playing=null,turn=0;get('voice.json').then(d=>{voices=d}).catch(()=>{});
+let who=store.get('stay-voice','w')==='m'?'m':'w';
+/* 문장 하나나, 이어서 읽을 문장 여러 개를 받는다 */
+const speak=async t=>{const list=[t].flat(),mine=++turn;playing?.pause();if(list.some(x=>!voices[x]))return robot(list.join(''));
+  for(const x of list){if(mine!==turn)return;const a=playing=new Audio(`voice/${who}${voices[x]}.mp3`),end=new Promise(ok=>{a.onended=a.onpause=a.onerror=ok});try{await a.play()}catch(e){if(mine===turn&&e.name!=='AbortError')robot(x);return}await end}};
+const voiceBar=()=>{const b=el('div','segment voice-bar');b.setAttribute('role','group');b.setAttribute('aria-label','목소리');b.append(...[['w','여성 목소리'],['m','남성 목소리']].map(([k,t])=>{const x=el('button','',t);x.type='button';x.setAttribute('aria-pressed',k===who);x.onclick=()=>{who=k;store.set('stay-voice',k);for(const y of b.children)y.setAttribute('aria-pressed',y===x);speak('すみません、予約をお願いします')};return x}));return b};
 const robot=t=>{if(window.StayNative?.speak)return StayNative.speak(t);if(!window.speechSynthesis)return say('이 휴대폰에서는 소리로 읽을 수 없어요');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith('ja'));if(v)u.voice=v;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')say('소리로 읽지 못했어요. 글자를 보여 주세요')};speechSynthesis.speak(u)};
 const showBig=([ko,ja])=>{const c=el('button','btn','소리로 읽기'),s=el('p','ja-name',ja);s.lang='ja';c.type='button';c.onclick=()=>speak(ja);$('jah').textContent='일본어로 보여 주기';$('ja-in').replaceChildren(s,el('p','ja-ko',ko),c);$('ja').showModal()};
 /* 긴급 전화: 2027년 1월 1일에 일본정부관광국, 외교부 재외공관, 도쿄 관광청 안내에서 확인한 번호 */
 const CALLS=[['구급차·소방','119','전화비 없이 24시간 걸 수 있어요'],['경찰','110','전화비 없이 24시간 걸 수 있어요'],['일본 여행 안내 (한국어)','050-3816-2787','사고, 질병, 지진 때 24시간 한국어로 도와줘요'],['영사안전콜센터','+82-2-3210-0404','사건이나 사고를 당했을 때, 24시간 운영'],['JR 동일본 분실물','050-2016-1603','야마노테선, 주오선 등 JR에서 잃어버렸을 때'],['도쿄메트로 분실물','0570-033-777','긴자선, 마루노우치선 등에서 잃어버렸을 때']];
-const openTalk=(first='식당')=>{const draw=k=>{for(const b of $('talk-tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+const openTalk=(first='식당')=>{const draw=k=>{for(const b of $('talk-tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('talk-voice').replaceChildren(...k==='전화'?[]:[voiceBar()]);
   if(k==='전화'){$('talk-list').replaceChildren(...CALLS.map(([n,t,d])=>{const li=el('li'),b=el('a','say');b.href='tel:'+t.replace(/-/g,'');b.append(el('b','',n),el('span','',t),el('small','',d));li.append(b);return li}));return}
 $('talk-list').replaceChildren(...TALK[k].map(r=>{const li=el('li'),b=el('button','say'),j=el('span','',r[1]),s=el('button','sq');j.lang='ja';b.type=s.type='button';b.append(el('b','',r[0]),j,el('small','',r[2]));b.onclick=()=>showBig(r);s.setAttribute('aria-label',r[0]+' 소리로 읽기');s.append(ic('sound'));s.onclick=()=>speak(r[1]);li.append(b,s);return li}))};
   $('talk-tabs').replaceChildren(...[...Object.keys(TALK),'전화'].map(k=>{const b=el('button','',k==='급할때'?'급할 때':k==='전화'?'긴급 전화':k);b.type='button';b.dataset.k=k;b.onclick=()=>draw(k);return b}));draw(first);$('talk').showModal()};
@@ -1289,6 +1293,11 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     openPoi,
     find(text){showMap();closeDetail();endDay();endWay();cat=tag=tuber='';every=false;$('q').value=text;snap('half');apply()},
     async shopsNear(g){await loadRaw();return raw?raw.near(g,120):[]},
+    /* 조사하기 창의 목록: 지도에 있는 곳 먼저, 그다음 이름과 위치만 있는 가게 */
+    async lookup(text){const q=text.toLowerCase().split(/\s+/).filter(Boolean),from=mine||home;if(!q.length)return{known:[],rest:[]};await loadRaw();
+      const named=p=>plain(p.k+p.j).includes(plain(text)),about=p=>p.b?p.t:[p.k,p.j,p.w,CAT[p.c],...(p.tg||[])].join(' ').toLowerCase(),known=[...P.filter(p=>!gone(p)),...D].filter(p=>q.every(w=>about(p).includes(w))||named(p)).sort((a,b)=>named(b)-named(a)||a.d-b.d).slice(0,6);
+      const rest=raw?raw.search(q,{at:from,box:[from[0]-.02,from[1]-.025,from[0]+.02,from[1]+.025],ok:()=>true,most:40}).list.filter(p=>!isStore(p.c)&&!isKnown(p)).slice(0,8):[];
+      return{known,rest:rest.map(p=>{const d=hv(from,p.g);return{...p,min:Math.max(1,Math.round(d*1.3/75)),d}})}},
     byPost(id){const has=u=>typeof u==='string'&&u.includes(id),places=P.filter(p=>p.r.some(r=>has(r[4]))||p.v.some(v=>has(v[0]))),post=insta.find(x=>has(x.u));for(const x of post?.p||[]){const p=places.find(y=>y.id===x)||window.app.place(x);if(p&&!places.includes(p))places.push(p)}for(const c of tubes)if(has(c.url))for(const s of c.stops){const p=s.id&&window.app.place(s.id);if(p&&!places.includes(p))places.push(p)}return{places,item:post?clip.ig(post):null}},
     way:wayBetween,
     focus:g=>focus(g,17),
@@ -1298,6 +1307,8 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     hotOn:day=>{const shut=(p,d)=>p.h&&openAt(p.h,d,720)?.closed===true;return{list:hot.pick(P,day,shut),all:hot.ahead(P,day)}},
     openWon,
     openTalk,
+    speak,
+    voiceBar,
     findStore(kind){showMap();closeDetail();endDay();endWay();every=false;hood=null;$('q').value='';cat=kind;tag=tuber='';chips();focus(mine||home,16);snap('half');apply()},
     showPhoto(src){$('bigimg').src=src;$('bigimg').alt='';$('bigtag').hidden=true;$('big').showModal()},
     home:()=>home,

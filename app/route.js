@@ -13,11 +13,11 @@ const ten = value => Math.ceil(value / 10) * 10;
 
 // stops: { at: [위도, 경도] 또는 null, start: 분, min, fixed, meal, shut: 분 => 그 시각에 닫혀 있는지 }
 // 시간을 고정한 일정은 그대로 두고 나머지만 옮깁니다. 식사는 원래 시각에서 90분 넘게 밀리지 않는 쪽을 고릅니다.
-export function walkThrough(stops, home) {
+export function walkThrough(stops, home, trip = travel) {
   const first = Math.min(...stops.map(stop => stop.start));
   let [time, here, moving, cost] = [first, home, 0, 0];
   const plan = stops.map((stop, i) => {
-    const go = travel(here, stop.at);
+    const go = trip(here, stop.at);
     moving += go;
     const arrive = i ? time + go : time;
     const start = stop.fixed ? stop.start : ten(Math.max(arrive, first));
@@ -29,15 +29,15 @@ export function walkThrough(stops, home) {
     here = stop.at ?? here;
     return { stop, start };
   });
-  moving += travel(here, home);
+  moving += trip(here, home);
   return { plan, moving, cost: cost + moving };
 }
 
-export function bestOrder(stops, home) {
-  let best = walkThrough(stops, home);
+export function bestOrder(stops, home, trip = travel) {
+  let best = walkThrough(stops, home, trip);
   const pick = (left, line) => {
     if (!left.length) {
-      const next = walkThrough(line, home);
+      const next = walkThrough(line, home, trip);
       if (next.cost < best.cost - 0.5) best = next;
       return;
     }

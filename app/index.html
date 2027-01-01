@@ -285,6 +285,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 .foods li{padding:16px 0;border-bottom:1px solid var(--line)}
 .fh{display:flex;align-items:baseline;gap:12px}.fh b{flex:1;font-size:17px;font-weight:700}.fh .pr{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rf-note{margin-top:14px!important}.rf-when{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:6px}.rf-when .input{width:100%;min-width:0;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font-size:16px}.rf-when .input:disabled{opacity:.45}
+.ride{margin:6px 0 4px}.ride ol{margin:10px 0 0;padding:0;list-style:none}.ride li{position:relative;display:flex;gap:12px;min-height:52px;padding-bottom:12px}.ride li:not(:last-child)::before{content:'';position:absolute;left:14px;top:30px;bottom:0;width:2px;background:var(--line)}.ride li>span{flex:1;min-width:0;padding-top:3px}.ride b{display:block;font-size:16px;font-weight:600}.ride small{display:block;font-size:15px;color:var(--sub)}.ride-line,.ride-walk{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-style:normal}.ride-line{border:3px solid var(--b);font-size:12px;font-weight:800;letter-spacing:-.02em}.ride-walk{background:var(--soft);color:var(--sub)}.ride-walk .ic{width:18px;height:18px}.ride p{margin:0}.ride-sum{font-size:16px;font-weight:700}.ride-ja{font-size:15px;color:var(--sub)}.ride .ride-note{margin-top:4px;font-size:14px;color:var(--sub)}
 .hoods{margin-top:4px}.hoods button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left}.hoods button:first-child{border-top:0}.hoods .tx{flex:1;min-width:0}.hoods strong{display:block;font-size:17px;font-weight:700}.hoods .w{display:block;font-size:15px;color:var(--sub)}.hoods .n{flex:none;font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums}.hoods [aria-pressed=true] strong{text-decoration:underline;text-decoration-color:var(--key);text-decoration-thickness:3px;text-underline-offset:5px}
 .foods li.found{background:color-mix(in srgb,var(--key) 14%,transparent);margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:12px}#food-tabs[hidden],#insta-tabs[hidden]{display:none}#food-list .shop-tags{margin:18px 0 0}
 .fh .pr small{display:block;font-size:13px!important;font-weight:500;text-align:right}.foods .pr small::after{content:none!important}
@@ -344,6 +345,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <symbol id="i-check" viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M8.500 12l2.500 2.500 4.500-5"/></symbol>
 <symbol id="i-here" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/><circle cx="12" cy="12" r="1.500"/></symbol>
 <symbol id="i-won" viewBox="0 0 24 24"><path d="M6 4.500l6 8 6-8M12 12.500V20M7.500 13h9M7.500 16.500h9"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.500" r="1.700"/><path d="M12.500 8.500 10 12.500l3 2.500.5 5.500M10.500 15 8.500 20.500M12.500 8.500l2 3 3 1M12.500 8.500 9 10l-1 3"/></symbol>
 <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.500h15a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H5.500A1.500 1.500 0 0 1 4 18zM4 7.500 15.500 4v3.500M16 13.500h1.500"/></symbol>
 <symbol id="i-vote" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6M3.500 20h17"/></symbol>
 <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></symbol>
@@ -474,6 +476,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="hours.js"></script>
+<script src="rail.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),HOME0=[35.6848,139.6976];
@@ -555,7 +558,10 @@ const pinOf=p=>{if(!mk.has(p)){const h=el('b','',p.k);mk.set(p,L.marker(p.g,{ico
 const hv=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371000};
 let mine=null;
 const wishOf=id=>ours.get(id);
-const dist=()=>{for(const p of [...P,...D]){p.d=hv(mine||home,p.g)*1.3;p.min=Math.max(1,Math.round(p.d/75))}};
+const dist=()=>{for(const p of [...P,...D]){p.d=hv(mine||home,p.g)*1.3;p.min=Math.max(1,Math.round(p.d/75))}rides()};
+/* 걸어서 15분이 넘는 곳은 전철로 걸리는 시간을 같이 구한다. */
+const rideTo=p=>p.min>15?window.rail?.route(mine||home,p.g)??null:null;
+const rides=()=>{for(const p of P)p.ride=rideTo(p)?.min??null};
 const num=n=>n.toLocaleString('ko-KR');
 const score=p=>{const a=[];
   if(p.src==='레티'){if(p.s)a.push(['레티 추천',p.s+'%'])}
@@ -682,7 +688,7 @@ const apply=keep=>{
     if(p.gs){const g=el('span');g.append(ic('star'),el('b','',p.gs.toFixed(1)),` (${num(p.gn)})`);bits.push(g)}
     else{const s=score(p);if(s)bits.push(s[0]+' '+s[1]);else if(cnt(p))bits.push(cnt(p))}
     if(p.h)isStore(p.c)&&bits.push(p.h==='24시간 영업'?'24시간':p.h.replace(/^매일 /,''));
-    bits.push(p.min<=45?`도보 ${p.min}분`:`${(p.d/1000).toFixed(1)}km`);
+    bits.push(p.ride?`전철 ${p.ride}분`:p.min<=45?`도보 ${p.min}분`:`${(p.d/1000).toFixed(1)}km`);
     if(!isStore(p.c)){const c=/^(?:무료|\d[\d,]*(?:엔?~\d[\d,]*)?엔(?: 이하|대)?)/.exec(p.p||'');if(c)bits.push(c[0])}
     bits.forEach((q,i)=>m.append(i?', ':'',q));
     if(p.gs&&p.pc[0]<=10)m.append(' ',el('span','top',`상위 ${p.pc[0]}%`));
@@ -776,6 +782,15 @@ const loadFx=()=>{if(fx&&Date.now()-fx.t<432e5)return;fetch('https://open.er-api
 const openWon=yen=>{const i=$('won-yen'),o=$('won-out'),n=$('won-note'),draw=()=>{const v=Number(i.value.replace(/[^\d]/g,''));i.value=v?v.toLocaleString('ko-KR'):'';o.textContent=fx?.v?(v?`약 ${wonOf(v)}원`:'0원'):'환율을 받지 못했어요'};
   i.value=yen||'';i.oninput=draw;draw();n.textContent=fx?.v?`100엔에 약 ${(fx.v*100).toFixed(0)}원, ${Number(fx.d.slice(5,7))}월 ${Number(fx.d.slice(8))}일 환율이에요. 카드나 환전 수수료는 더해지지 않았어요.`:'인터넷에 연결한 뒤 다시 열어 주세요.';
   $('won-quick').replaceChildren(...[100,500,1000,5000,10000].map(x=>{const b=el('button','','+'+x.toLocaleString('ko-KR'));b.type='button';b.onclick=()=>{i.value=String(Number(i.value.replace(/[^\d]/g,''))+x);draw()};return b}),(()=>{const b=el('button','','지우기');b.type='button';b.onclick=()=>{i.value='';draw();i.focus()};return b})());$('won').showModal();if(!yen)i.focus()};
+/* 전철로 가는 방법 */
+const rideBox=r=>{const b=el('div','ride'),l=el('ol'),n=r.rides.length-1,step=(mark,t,s)=>{const li=el('li'),x=el('span');x.append(el('b','',t));if(s)x.append(el('small','',s));li.append(mark,x);l.append(li)},walk=()=>{const i=el('i','ride-walk');i.append(ic('walk'));return i};
+  r.rides.forEach((x,i)=>{const prev=r.rides[i-1];
+    if(!i)step(walk(),`${x.from.name}까지 걸어서 ${r.toStation}분`);
+    else if(prev.to.name!==x.from.name)step(walk(),`${x.from.name}까지 걸어서 이동`,`${prev.to.name}에서 밖으로 나가 갈아타요`);
+    const c=el('i','ride-line',x.code);c.style.setProperty('--b',x.color);step(c,`${x.from.name} → ${x.to.name}`,`${x.name}, ${x.stops}정거장`)});
+  step(walk(),`도착 장소까지 걸어서 ${r.fromStation}분`);
+  const jp=el('p','ride-ja',r.rides.map(x=>`${x.from.ja} → ${x.to.ja}`).join(', '));jp.lang='ja';
+  b.append(el('p','ride-sum',`약 ${r.min}분, ${n?`갈아타기 ${n}번`:'갈아타지 않아요'}`),l,jp,el('p','ride-note','거리로 어림잡은 시간이에요. 첫차와 막차, 요금은 길찾기에서 확인하세요.'));return b};
 /* 택시 기사나 길에서 만난 사람에게 보여 주는 화면 */
 const showJa=p=>{const d=$('ja'),b=$('ja-in'),n=el('p','ja-name',p.j),ad=el('p','ja-addr',p.a),s=el('p','ja-say','ここまで行きたいです。');for(const e of [n,ad,s])e.lang='ja';
   const c=el('button','btn','주소 복사');c.type='button';c.onclick=()=>navigator.clipboard?.writeText(p.j+' '+p.a).then(()=>c.textContent='복사했어요');
@@ -806,9 +821,10 @@ function open(p){
   const ours=el('section','ours');
   row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
+  {const r=rideTo(p);if(r)dl.querySelector('dd').append(el('br'),el('span','',`전철로 약 ${r.min}분`))}
   {const w=wonText(p.p);if(w)dl.querySelectorAll('dt').forEach(t=>{if(/^(가격|요금)$/.test(t.textContent)){const b=el('button','won',w);b.type='button';b.setAttribute('aria-label',w+', 환율 계산 열기');b.onclick=()=>openWon(/(\d[\d,]*)(?:엔|~)/.exec(p.p)[1].replace(/,/g,''));t.nextSibling.append(el('br'),b)}})}
   const st=nowOpen(p)?.all?null:openMark(p,true);if(st)dl.querySelectorAll('dt').forEach(t=>{if(/시간$/.test(t.textContent))t.nextSibling.prepend(st,el('br'))});
-  d.append(dl,ours);
+  d.append(dl);{const r=rideTo(p);if(r)d.append(el('h3','',(mine?'내 위치':'숙소')+'에서 전철로 가는 방법'),rideBox(r))}d.append(ours);
   if(isStore(p.c)){
     if(p.b.d.length){const u=el('ul','know');u.append(...p.b.d.map(t=>el('li','',t)));d.append(el('h3','','알아 두면 좋은 점'),u)}
     const l=[...(p.c==='conv'?[]:buyOf(p.k,p.b)),...(foods?foods.items.filter(f=>f.s===(p.c==='mart'?'마트':p.k)):[])];
@@ -1103,6 +1119,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     showDay,
     showPhoto(src){$('bigimg').src=src;$('bigimg').alt='';$('bigtag').hidden=true;$('big').showModal()},
     home:()=>home,
+    rideBox,
     won:yen=>fx?.v?`약 ${wonOf(yen)}원`:'',
     favs:()=>[...favs],
     setFavs(list){favs=new Set(list);store.set('stay-favs',[...favs]);apply(true)},
@@ -1117,6 +1134,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   };
   document.dispatchEvent(new CustomEvent('app-ready'));
 }).catch(()=>{$('cnt').textContent='장소를 불러오지 못했어요. 새로고침해 주세요.'});
+get('rail.json').then(d=>{rail.use(d);rides();if(P.length)apply(true)}).catch(()=>{});
 get('base.json').then(d=>{for(const f of d)add(grid.base,f[0],f,1);base.redraw()}).catch(()=>{});
 /* 골목(way)과 건물(bld)은 칸으로 나눠 두고, 화면에 걸친 칸만 받는다. */
 const had=new Set();

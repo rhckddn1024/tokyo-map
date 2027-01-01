@@ -103,6 +103,7 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 .panel header{display:flex;align-items:center;margin-right:-10px}
 .panel h2{flex:1;margin:0;font-size:20px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
 .panel p{margin:0}
+:is(.page,.panel) a.btn.key{color:var(--onkey)}
 .panel ul{margin:0;padding:0;list-style:none}
 .panel form{display:flex;flex-direction:column;gap:20px}
 .panel a.btn{color:inherit}

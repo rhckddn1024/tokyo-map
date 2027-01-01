@@ -133,6 +133,19 @@ const endOf = event => {
   return hour * 60 + min + event.min;
 };
 
+// 고른 시각에 가게가 닫혀 있으면 알려 줍니다. 영업시간을 모르면 빈칸입니다.
+function closedText({ place, date, start, min }) {
+  const hours = place && window.app.place(place)?.h;
+  if (!hours || !globalThis.openAt || !date) return '';
+  const [hour, minute] = (start ?? '12:00').split(':').map(Number);
+  const now = globalThis.openAt(hours, date, hour * 60 + minute);
+  if (!now || now.all) return '';
+  if (now.closed) return `${dateText(date)}은 휴무예요`;
+  if (!start) return '';
+  if (now.open) return now.left < min ? `${now.till}에 문을 닫아요` : '';
+  return now.next ? `${now.next}에 열어요` : '이 시각에는 영업이 끝나요';
+}
+
 function drawEvent(event, clash) {
   const place = event.place && window.app.place(event.place);
   const mark = el('i', `plan-stop ${place?.c ?? ''}`);
@@ -143,6 +156,8 @@ function drawEvent(event, clash) {
   } else if (located(event)) mark.append(icon('map'));
   const who = person(event.owner);
   const body = el('span', 'plan-body', el('b', '', event.title), el('small', '', `${minutesText(event.min)}${clash ? ', 앞 일정과 시간이 겹쳐요' : ''}`));
+  const closed = closedText(event);
+  if (closed) body.append(el('span', 'plan-closed', icon('warn'), closed));
   if (event.memo) body.append(el('span', 'plan-memo', event.memo));
   body.append(el('span', 'plan-by', face(who, 'tiny'), `${who.name} 추가`));
   const row = button('plan-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
@@ -327,6 +342,8 @@ function openForm(event, draft, typed) {
   submit.type = 'submit';
   const actions = el('div', 'actions', submit);
   const where = el('div', 'plan-where');
+  const closed = el('p', 'plan-closed');
+  closed.setAttribute('role', 'status');
   const read = () => {
     const data = new FormData(form);
     return {
@@ -355,7 +372,7 @@ function openForm(event, draft, typed) {
   const drawWhere = () => {
     const name = placeText(spot);
     where.replaceChildren(el('span', 'label', '장소'), name
-      ? el('div', 'plan-spot', icon(window.app.place(spot.place)?.c ?? 'map'), el('b', '', name), button('text', '바꾸기', pick), iconButton('x', '장소 빼기', () => { Object.assign(spot, { place: null, lat: null, lng: null }); drawWhere(); }))
+      ? el('div', 'plan-spot', icon(window.app.place(spot.place)?.c ?? 'map'), el('b', '', name), button('text', '바꾸기', pick), iconButton('x', '장소 빼기', () => { Object.assign(spot, { place: null, lat: null, lng: null }); drawWhere(); drawClosed(); }))
       : button('btn wide', '지도에서 고르기', pick));
   };
   const form = el('form', '',
@@ -363,7 +380,13 @@ function openForm(event, draft, typed) {
     el('div', 'pair',
       field('날짜', select('date', days, shown.date)),
       field('시작 시각', select('start', timeOptions(shown.start), shown.start ?? ''))),
-    ...lengthField(shown.min), field('메모', memo), alert, actions);
+    ...lengthField(shown.min), closed, field('메모', memo), alert, actions);
+  const drawClosed = () => {
+    const text = closedText(read());
+    closed.replaceChildren(...(text ? [icon('warn'), `${text}. 영업시간: ${window.app.place(spot.place).h}`] : []));
+    closed.hidden = !text;
+  };
+  form.addEventListener('input', drawClosed);
 
   const show = () => fill(dialog, event ? '일정 수정' : '일정 추가', () => dialog.close(), form);
   const push = changes => save(dialog, alert, () => change(base, changes), latest => showConflict(dialog, latest, changes, show));
@@ -385,6 +408,7 @@ function openForm(event, draft, typed) {
     else dialog.close();
   });
   drawWhere();
+  drawClosed();
   show();
 }
 

@@ -24,14 +24,15 @@ app/
   me.js               로그인, 내 그룹, 찜 맞추기
   plan.js             캘린더와 하루 일정
   memo.js             내 메모, 그룹 글과 댓글
-  attach.js           사진 줄이기, 메모와 글에 붙이는 사진과 장소
+  attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
+  hours.js            영업시간 문구를 읽어 여는지 계산. 읽지 못하면 null을 줍니다
   group.js            구성원, 갔던 곳, 서로의 찜, 그룹 설정, 내 설정
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산
   app.css  plan.css   공통 모양, 캘린더 모양
   sw.js               오프라인 저장
 server/               index(주소), auth(계정), groups, events, notes, photos, visits, http(응답 형식)
 migrations/           DB 표를 바꾸는 SQL. 번호 순서로 실행됩니다
-test/                 서버와 머문 곳 계산 테스트 (npm test)
+test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm test)
 ```
 
 `app/`에 있는 파일은 모두 인터넷에 공개됩니다. 비밀 값, 서버 코드, 원본 자료를 넣지 않습니다.

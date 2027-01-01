@@ -18,6 +18,7 @@ const between = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 let left = 0;
 let picked = null;
 let wide = false;
+let allHot = false;
 const system = matchMedia('(prefers-color-scheme:dark)');
 const isDark = () => { const set = document.documentElement.dataset.theme; return set ? set === 'dark' : system.matches; };
 
@@ -97,7 +98,42 @@ function tools() {
     located() ? tool('home', '숙소 가기', 'var(--cafe)', () => app.openWay({ from: app.here(), to: { g: app.home(), name: '숙소' }, back })) : tool('drug', '약국', 'var(--drug)', () => app.findStore('drug')));
 }
 
+// 행사는 날마다 바뀝니다. 출발 전에는 도착하는 날을 기준으로 보여 줍니다.
+const hotDay = () => (today() < FIRST_DAY ? FIRST_DAY : today());
+const rideText = place => (place.ride ? `전철 ${place.ride}분` : `걸어서 ${place.min}분`);
+const openPlace = place => () => window.app.openPlace(place.id);
+
+function hotCard(place, day) {
+  const node = button('', '', openPlace(place));
+  const photo = place.i[0]?.[0];
+  const pic = photo ? Object.assign(el('img'), { src: photo, alt: '', loading: 'lazy' }) : el('span', `hot-face ${place.c}`, icon(place.c));
+  node.append(el('span', 'hot-pic', pic, el('em', '', globalThis.hot.label(place.ev, day))), el('b', '', place.k), el('small', 'hot-why', place.ev.why), el('small', '', rideText(place)));
+  return el('li', '', node);
+}
+
+// 남은 행사를 날짜 순서로 모두 보여 줍니다.
+function hotList(all, day) {
+  const row = ({ place }) => {
+    const node = button('home-event', '', openPlace(place));
+    node.append(el('span', '', el('b', '', place.k), el('small', '', globalThis.hot.dates(place.ev)), el('small', '', rideText(place))), el('em', '', globalThis.hot.label(place.ev, day)));
+    return el('li', '', node);
+  };
+  const part = (name, list) => (list.length ? [el('h3', 'label', name), el('ul', 'home-list hot-list', ...list.map(row))] : []);
+  return [...part(day === today() ? '지금 열리는 행사' : '도착하는 날 열리는 행사', all.filter(one => one.now)), ...part('곧 시작하는 행사', all.filter(one => !one.now))];
+}
+
 function picks() {
+  const day = hotDay();
+  const { list, all } = window.app.hotOn(day);
+  if (list.length < 3) return nearPicks();
+  const more = button('btn wide', allHot ? '접기' : `남은 행사 ${all.length}개 모두 보기`, () => { allHot = !allHot; draw(); });
+  more.setAttribute('aria-expanded', allHot);
+  return el('section', 'home-part', el('div', 'home-title', el('h2', '', day === today() ? '오늘 핫한 곳' : '도착하는 날 핫한 곳'), link('', '#', '지도 보기')),
+    el('ul', 'home-cards hot-cards', ...list.map(place => hotCard(place, day))), more, allHot && el('div', 'hot-all', ...hotList(all, day)));
+}
+
+// 행사가 없는 때에는 숙소 근처에서 별점이 높은 곳을 보여 줍니다.
+function nearPicks() {
   const list = window.app.picks();
   if (!list.length) return null;
   return el('section', 'home-part', el('div', 'home-title', el('h2', '', '숙소 근처 추천'), link('', '#', '지도 보기')), el('ul', 'home-cards', ...list.map(place => {

@@ -192,6 +192,7 @@ body.aiming #osm{top:calc(12px + env(safe-area-inset-top));bottom:auto!important
 #detail .dots{margin:0;padding:0;list-style:none}
 #detail .dots li{position:relative;padding:4px 0 4px 16px;font-size:16px;line-height:1.55}
 #detail .dots li::before{content:"";position:absolute;left:3px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--sub)}
+.ev-box{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;margin:12px 0 4px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--key) 16%,var(--panel))}.ev-box b{padding:3px 9px;border-radius:9px;background:var(--key);color:var(--onkey);font-size:14px}.ev-box span{font-size:15px;font-variant-numeric:tabular-nums}.ev-box p{grid-column:1/-1;margin:2px 0 0!important;font-size:16px}
 .tip{margin:12px 0 0;padding:12px;border-radius:10px;background:var(--soft)}
 .facts{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}
 .facts dt{color:var(--sub)}
@@ -505,6 +506,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="pins.js"></script>
 <script src="hours.js"></script>
+<script src="hot.js"></script>
 <script src="rail.js"></script>
 <script>
 {
@@ -716,8 +718,10 @@ $('rf-open').onclick=()=>{closeDetail();drawRf();$('rf').showModal()};
 
 /* 도쿄 시각으로 지금 영업 중인지 본다. 영업시간을 모르면 아무것도 표시하지 않는다. */
 const clock=()=>{const t=new Date(Date.now()+9*36e5).toISOString();return [t.slice(0,10),Number(t.slice(11,13))*60+Number(t.slice(14,16))]};
-const nowOpen=p=>p.h&&window.openAt?openAt(p.h,...clock()):null;
-const openText=r=>r.shut?'임시 휴업':r.all?'24시간 영업':r.open?(r.left<=60?`${r.till}에 마감`:`영업 중, ${r.till}까지`):r.closed?'오늘 휴무':r.next?`${r.next} 오픈`:'영업 종료';
+/* 기간이 정해진 행사는 열리는 날이 아니면 시작하는 날을 보여 준다. */
+const gone=p=>hot.gone(p,clock()[0]);
+const nowOpen=p=>{const [d,m]=clock();if(!hot.on(p,d))return{open:false,closed:true,text:hot.label(p.ev,d)};return p.h&&window.openAt?openAt(p.h,d,m):null};
+const openText=r=>r.text?r.text:r.shut?'임시 휴업':r.all?'24시간 영업':r.open?(r.left<=60?`${r.till}에 마감`:`영업 중, ${r.till}까지`):r.closed?'오늘 휴무':r.next?`${r.next} 오픈`:'영업 종료';
 const openMark=(p,long)=>{const r=nowOpen(p);return r&&!(r.all&&!long)?el('span','now '+(r.open?r.left<=60?'soon':'on':'off'),openText(r)):null};
 const favBtn=p=>{const b=el('button','fav');b.type='button';const set=()=>{const on=favs.has(p.id);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',p.k+(on?' 찜 해제':' 찜하기'));if(b.lastChild)b.lastChild.textContent=on?'찜했어요':'찜'};const tx=el('span','');b.append(ic('heart'),tx);set();
   b.onclick=()=>{const on=!favs.has(p.id);on?favs.add(p.id):favs.delete(p.id);store.set('stay-favs',[...favs]);document.dispatchEvent(new CustomEvent('favs-change',{detail:on?{add:[p.id]}:{remove:[p.id]}}));set();if(sel===p)apply(true);else if(onlyFav)apply()};return b};
@@ -761,7 +765,7 @@ const apply=keep=>{
   setPressed();const q=words_();$('qx').hidden=!$('q').value;
   if(q.length)loadRaw();
   if(P.length&&idle()){shown=[];$('sort').hidden=true;$('empty').hidden=true;$('cnt').textContent='위에서 종류를 고르거나 검색하세요';$('ul').replaceChildren(starter());if(!keep)$('list').scrollTop=0;pins.show(marks());return}
-  shown=P.filter(p=>inHood(p)&&(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!rfOn()||fits(p))&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
+  shown=P.filter(p=>!gone(p)&&inHood(p)&&(!cat||p.c===cat)&&(!tag||p.tg?.includes(tag))&&(!onlyFav||favs.has(p.id))&&(!rfOn()||fits(p))&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&q.every(w=>p.t.includes(w)));
   let far=false;
   if(isStore(cat)){const ok=p=>p.c===cat&&(!onlyOurs||ours.has(p.id))&&(!onlyOpen||nowOpen(p)?.open)&&(!tag||p.tg.includes(tag))&&(!onlyFav||favs.has(p.id))&&q.every(w=>p.t.includes(w));shown=tag===BIG?D.filter(p=>p.big&&ok(p)).sort((x,y)=>x.d-y.d):inView(ok);
     /* 보이는 지도에 없으면 지도 가운데에서 가까운 곳을 알려 준다 */
@@ -879,6 +883,7 @@ function open(p){
   const keep=el('div','keep'),sh=el('button','btn','');sh.type='button';sh.setAttribute('aria-label',p.k+' 공유');sh.append(ic('share'),el('span','','공유'));sh.onclick=()=>document.dispatchEvent(new CustomEvent('share-clip',{detail:{id:p.id}}));const fb=favBtn(p);fb.className='btn fav-big';keep.append(fb,sh);d.append(h,keep);
   if(p.i.length){const g=el('div','pics');for(const [src,w,hh,,,,o] of p.i){const b=el('button');b.type='button';b.setAttribute('aria-label',p.k+' 사진 크게 보기');const im=el('img');im.src=src;im.width=w;im.height=hh;im.alt=p.k+(o?' 다른 지점 사진':' 사진');b.append(im);if(o)b.append(el('span','','다른 지점'));b.onclick=()=>{$('bigimg').src=src;$('bigimg').alt=im.alt;$('bigtag').hidden=!o;$('big').showModal()};g.append(b)}d.append(g)}
   d.append(el('p','lead',isStore(p.c)?p.b.w:p.w));
+  if(p.ev){const [day0]=clock(),say=hot.label(p.ev,day0),b=el('div','ev-box');if(say!=='끝난 행사'||!p.ev.keep){b.append(el('b','',say),el('span','',hot.dates(p.ev)),el('p','',p.ev.why));d.append(b)}}
   if(wishOf(p.id)){const o=el('p','by-us');o.append(ic('heart'),`${wishOf(p.id).join(', ')} 찜`);d.append(o)}
   const zn=zoneAt(p.g);if(zn){const b=el('button','warn-line');b.type='button';b.append(ic('warn'),el('span','',`${zn.k} 안에 있어요. ${zn.when} 조심하세요.`));b.onclick=()=>openZone(zn);d.append(b)}
   if(p.tg?.length){const t=el('div','hash');t.append(...p.tg.map(k=>{const b=el('button','',(isStore(p.c)?'':'#')+k);b.type='button';b.onclick=()=>{cat=isStore(p.c)?p.c:'';(pos==='peek'||pos==='min')&&snap('half');tag='';pickTag(k)};return b}));d.append(t)}
@@ -1259,7 +1264,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   window.app={
     place:id=>places.get(id),
     home:()=>home,
-    all:()=>P,
+    all:()=>P.filter(p=>!gone(p)),
     pick:pickPlace,
     findClips,
     setOurs(list){ours=new Map(list);if(!ours.size)onlyOurs=false;chips();apply(true)},
@@ -1276,6 +1281,7 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
     openWay,
     here:wayHere,
     picks(){const near=P.filter(p=>p.i.length&&p.gs&&p.min<=35&&!nowOpen(p)?.shut).sort((a,b)=>b.wr-a.wr).slice(0,60);const day=Math.floor((Date.now()+324e5)/864e5),out=[];for(let i=0;i<near.length&&out.length<8;i++){const p=near[(i*7+day*8)%near.length];if(!out.includes(p)&&out.filter(x=>x.c===p.c).length<3)out.push(p)}return out},
+    hotOn:day=>{const shut=(p,d)=>p.h&&openAt(p.h,d,720)?.closed===true;return{list:hot.pick(P,day,shut),all:hot.ahead(P,day)}},
     openWon,
     openTalk,
     findStore(kind){showMap();closeDetail();endDay();endWay();every=false;hood=null;$('q').value='';cat=kind;tag='';chips();focus(mine||home,16);snap('half');apply()},

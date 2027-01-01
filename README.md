@@ -28,6 +28,7 @@ python3 -m http.server 8000 -d app
 | app/stations.json | 지도에 쓰는 역 이름. `data/stations.py`로 만듭니다 |
 | app/daily.json | 편의점, 마트, 드럭스토어, 약국. `data/daily.py`로 만듭니다 |
 | app/marts.json | 장 보기 좋은 큰 마트 설명. `data/marts.py`로 만들고, 이때 daily.json에 빠진 지점도 더합니다 |
+| data/events.py | 기간이 정해진 행사. 고친 뒤 `python3 data/events.py`, `python3 data/build.py`를 실행합니다. 홈의 오늘 핫한 곳은 이 기간을 보고 날마다 바뀝니다 |
 | app/brands.json | 편의점, 마트, 드럭스토어 체인별 소개, 후기, 영상, 사진. `data/brands.py`로 만듭니다 |
 | app/foods.json | 편의점 추천 음식 |
 | app/img | 장소 사진 |

@@ -48,6 +48,8 @@ def tags(p):
     found = [name for name, rule in RULES[p['c']] if re.search(rule, text)]
     if p['c'] == 'cafe' and len(found) > 1 and '카페' in found and found[0] != '카페':
         found.remove('카페')
+    if p.get('ev') and not p['ev'].get('keep'):
+        return [name for name in found if name != '기간 한정'][:3] + ['기간 한정']
     return found[:4] or [REST[p['c']]]
 
 if __name__ == '__main__':

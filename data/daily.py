@@ -9,21 +9,7 @@ BRAND = [('セブン', '세븐일레븐', '편의점'), ('7-Eleven', '세븐일�
   ('業務スーパー', '교무슈퍼', '슈퍼마켓'), ('ドン・キホーテ', '돈키호테', '할인점'), ('マルマン', '마루만 스토어', '슈퍼마켓'), ('ハナマサ', '니쿠노 하나마사', '슈퍼마켓'), ('ピーコック', '피콕 스토어', '슈퍼마켓'), ('peacock', '피콕 스토어', '슈퍼마켓'), ('オーケー', '오케이', '슈퍼마켓'), ('オリンピック', '올림픽', '슈퍼마켓'), ('西友', '세이유', '슈퍼마켓'), ('明治屋', '메이지야', '슈퍼마켓'), ('イオン', '이온', '슈퍼마켓'), ('ダイエー', '다이에', '슈퍼마켓'), ('コープ', '코프', '슈퍼마켓'), ('ベルクス', '벨크스', '슈퍼마켓'), ('Santoku', '산토쿠', '슈퍼마켓'), ('三徳', '산토쿠', '슈퍼마켓'), ('信濃屋', '시나노야', '슈퍼마켓'), ('紀ノ国屋', '기노쿠니야', '슈퍼마켓'),
   ('マツモトキヨシ', '마쓰모토키요시', '드럭스토어'), ('ココカラファイン', '코코카라파인', '드럭스토어'), ('トモズ', '토모즈', '드럭스토어'), ('スギ', '스기약국', '드럭스토어'), ('サンドラッグ', '선드러그', '드럭스토어'), ('ウエルシア', '웰시아', '드럭스토어'), ('ダイコクドラッグ', '다이코쿠 드러그', '드럭스토어'), ('ぱぱす', '파파스', '드럭스토어'), ('ツルハ', '쓰루하 드러그', '드럭스토어'), ('オーエスドラッグ', 'OS 드러그', '드럭스토어'), ('コスモス', '코스모스', '드럭스토어'), ('セイムス', '세임스', '드럭스토어'), ('クリエイト', '크리에이트', '드럭스토어'), ('ミネドラッグ', '미네 드러그', '드럭스토어'), ('セイジョー', '세이조', '드럭스토어')]
 KIND = {'convenience': '편의점', 'supermarket': '슈퍼마켓', 'chemist': '드럭스토어', 'pharmacy': '약국'}
-DAY = dict(Mo='월', Tu='화', We='수', Th='목', Fr='금', Sa='토', Su='일', PH='공휴일')
-
-def hours(text):
-    if not text: return ''
-    if text.strip() == '24/7': return '24시간 영업'
-    parts = []
-    for part in re.split(r'\s*;\s*', text.strip(' ;')):
-        if not re.fullmatch(r'[A-Za-z0-9:,\-+ "]*', part) or re.search(r'[a-z]{4,}|Jan|Dec|week|"', part): return ''
-        part = re.sub(r'\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b', lambda m: DAY[m[1]], part).replace('월-일', '매일')
-        part = re.sub(r'([월화수목금토일])-([월화수목금토일])', r'\1~\2', part); part = re.sub(r'(\d\d:\d\d)-(\d\d:\d\d)', r'\1~\2', part)
-        part = re.sub(r'\boff\b|\bclosed\b', '휴무', part).replace('00:00~24:00', '24시간')
-        if re.search('[A-Za-z]', part): return ''
-        parts.append(re.sub(r',(?=\S)', ', ' if '~' in part.split(',')[0] and ':' in part.split(',')[0] else '·', part) if part[:1].isdigit() is False else '매일 ' + part)
-    text = ', '.join(parts).replace('매일·공휴일', '매일').replace('매일, 공휴일', '매일')
-    return '24시간 영업' if text in ('매일 24시간', '매일 00:00~00:00', '매일 00:00~23:59') else text
+from osm_hours import hours
 
 file = root / 'data/daily-ids.json'; ids = json.loads(file.read_text()) if file.exists() else {}
 seen, out = [], []

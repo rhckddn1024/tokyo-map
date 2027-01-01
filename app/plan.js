@@ -911,7 +911,7 @@ function start() {
 document.addEventListener('place-open', ({ detail: { id, spot, slot } }) => {
   const place = id && window.app?.place(id);
   if (!place && !spot) return;
-  const add = button('btn', '일정에 추가', () => addFromPlace(place ? { title: place.k, place: place.id } : { title: '', lat: spot.lat, lng: spot.lng }, add));
+  const add = button('btn', '일정에 추가', () => addFromPlace(place ? { title: place.k, place: place.id } : { title: spot.name ?? '', lat: spot.lat, lng: spot.lng }, add));
   add.setAttribute('aria-label', `${place ? place.k : '이 위치를'} 일정에 추가`);
   slot.replaceChildren(add);
   if (opened && (id ? opened.place === id : opened.lat === spot.lat && opened.lng === spot.lng)) {

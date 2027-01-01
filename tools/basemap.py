@@ -1,13 +1,12 @@
-# 바탕 지도(app/base.json, app/bld/*.json)를 오픈스트리트맵 자료로 다시 만든다.
-#   python3 tools/basemap.py 받은폴더
-# 받은폴더에는 오버패스에서 받은 roads.json, area.json, bld*.json이 있어야 한다. 범위는 아래 상자와 같다.
+# 바탕 지도를 오픈스트리트맵 자료로 다시 만든다. 큰길, 철도, 물, 공원은 app/base.json, 골목은 app/way/*.json, 건물은 app/bld/*.json에 넣는다.
+#   python3 tools/basemap.py 꺼낸폴더      (tools/osm.py로 꺼낸 폴더)
 import glob, json, math, pathlib, sys
-S, N, W, E = 35.627, 35.7045, 139.655, 139.736
-NX, NY = 6, 6  # 건물 파일을 나누는 칸 수. index.html의 BLD와 같아야 한다.
-src = pathlib.Path(sys.argv[1]); app = pathlib.Path(__file__).parents[1] / 'app'
+S, N, W, E = 35.605, 35.735, 139.645, 139.83
+NX, NY = 14, 10  # 골목과 건물 파일을 나누는 칸 수. index.html의 NX, NY와 같아야 한다.
+app = pathlib.Path(__file__).parents[1] / 'app'
 ROAD = {'service': 'r0', 'residential': 'r1', 'unclassified': 'r1', 'living_street': 'r1', 'tertiary': 'r2', 'tertiary_link': 'r2',
         'secondary': 'r3', 'secondary_link': 'r3', 'primary': 'r4', 'primary_link': 'r4', 'trunk': 'r4', 'trunk_link': 'r4', 'motorway': 'r5', 'motorway_link': 'r5'}
-read = lambda name: json.load(open(src / name, encoding='utf8'))['elements']
+read = lambda name: json.load(open(pathlib.Path(sys.argv[1]) / name, encoding='utf8'))['elements']
 xy = lambda g: [(round((p['lon'] - 139.67) * 1e5), round((p['lat'] - 35.66) * 1e5)) for p in g if p]
 
 def thin(p, tol):  # 모양이 거의 그대로인 점을 뺀다
@@ -43,29 +42,36 @@ def close(r, tol):  # 닫힌 도형은 둘로 나눠서 점을 빼야 처음과 
     r = thin(r[:m + 1], tol)[:-1] + thin(r[m:] + r[:1], tol)[:-1]
     return r if len(r) > 2 else None
 
-base = []
-for e in read('area.json'):
-    t = e['tags']; kind = 'w' if t.get('natural') == 'water' or 'waterway' in t else 'f' if t.get('natural') == 'wood' or t.get('landuse') == 'forest' else 'g'
-    if t.get('landuse') == 'religious': continue
-    for r in rings(e):
-        if len(r) > 3 and area(r) > 60 and (r := close(r, 1.2)): base.append([kind, *pack(r)])
-for e in read('roads.json'):
-    t = e['tags']; h = t.get('highway')
-    if t.get('tunnel') not in (None, 'no', 'building_passage') or t.get('indoor') == 'yes' or t.get('layer', '0').startswith('-') and (h is None or h in ('footway', 'steps', 'path')): continue
-    if t.get('footway') in ('sidewalk', 'crossing'): continue
-    p = xy(e['geometry'])
-    if len(p) > 1: base.append([ROAD.get(h, 'p') if h else 'rail', *pack(thin(p, .8))])
-(app / 'base.json').write_text(json.dumps(base, separators=(',', ':')))
-tiles = {(i, j): [] for i in range(NX) for j in range(NY)}; seen = set()
-for f in sorted(src.glob('bld*.json')):
-    for e in read(f.name):
-        if (e['type'], e['id']) in seen or e['tags'].get('location') == 'underground': continue
-        seen.add((e['type'], e['id']))
+def main():
+    base = []; cell = lambda p: (min(NX - 1, max(0, int((139.67 + p[0] / 1e5 - W) / (E - W) * NX))), min(NY - 1, max(0, int((35.66 + p[1] / 1e5 - S) / (N - S) * NY))))
+    for e in read('area.json'):
+        t = e['tags']; kind = 'w' if t.get('natural') == 'water' or 'waterway' in t else 'f' if t.get('natural') == 'wood' or t.get('landuse') == 'forest' else 'g'
+        if t.get('landuse') == 'religious': continue
+        for r in rings(e):
+            if len(r) > 3 and area(r) > (60 if kind == 'w' else 400) and (r := close(r, 1.2)): base.append([kind, *pack(r)])
+    ways = {(i, j): [] for i in range(NX) for j in range(NY)}
+    for e in read('roads.json'):
+        t = e['tags']; h = t.get('highway')
+        if t.get('tunnel') not in (None, 'no', 'building_passage') or t.get('indoor') == 'yes' or t.get('layer', '0').startswith('-') and (h is None or h in ('footway', 'steps', 'path')): continue
+        if t.get('footway') in ('sidewalk', 'crossing'): continue
+        p = xy(e['geometry'])
+        if len(p) < 2: continue
+        kind = ROAD.get(h, 'p') if h else 'rail'; p = thin(p, .8)
+        # 골목은 가운데 점이 있는 칸에 넣는다
+        if kind in ('p', 'r0', 'r1'): ways[cell(p[len(p) // 2])].append([kind, *pack(p)])
+        else: base.append([kind, *pack(p)])
+    (app / 'base.json').write_text(json.dumps(base, separators=(',', ':')))
+    tiles = {(i, j): [] for i in range(NX) for j in range(NY)}
+    for e in read('bld.json'):
+        if e['tags'].get('location') == 'underground': continue
         for r in rings(e):
             if len(r) < 4 or area(r) < 18 or not (r := close(r, .9)): continue
-            x, y = 139.67 + r[0][0] / 1e5, 35.66 + r[0][1] / 1e5
-            tiles[min(NX - 1, max(0, int((x - W) / (E - W) * NX))), min(NY - 1, max(0, int((y - S) / (N - S) * NY)))].append(pack(r))
-(app / 'bld').mkdir(exist_ok=True)
-for (i, j), t in tiles.items(): (app / 'bld' / f'{i}-{j}.json').write_text(json.dumps(t, separators=(',', ':')))
-import collections
-print(len(base), collections.Counter(b[0] for b in base), sum(map(len, tiles.values())))
+            tiles[cell(r[0])].append(pack(r))
+    for name, cells in (('way', ways), ('bld', tiles)):
+        folder = app / name; folder.mkdir(exist_ok=True)
+        for old in folder.glob('*.json'): old.unlink()
+        for (i, j), t in cells.items(): (folder / f'{i}-{j}.json').write_text(json.dumps(t, separators=(',', ':')))
+    import collections
+    print(len(base), collections.Counter(b[0] for b in base), sum(map(len, tiles.values())))
+
+if __name__ == '__main__': main()

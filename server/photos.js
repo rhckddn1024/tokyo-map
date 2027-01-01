@@ -77,10 +77,22 @@ function checkClip(item) {
   return clip;
 }
 
-export function checkPlaces(value) {
+// 투표. 누가 골랐는지는 서버에 있던 값만 이어받습니다. 글을 고칠 때 표를 바꿔 보낼 수 없게 하려는 것입니다.
+function checkVote(item, old) {
+  const title = typeof item.title === 'string' ? item.title.trim().slice(0, 80) : '';
+  const texts = Array.isArray(item.options) ? item.options.map(one => (typeof one?.text === 'string' ? one.text.trim().slice(0, 60) : '')) : [];
+  if (!title) throw invalid('투표 제목을 적어 주세요');
+  if (texts.length < 2 || texts.length > 8 || texts.some(text => !text) || new Set(texts).size !== texts.length) throw invalid('서로 다른 항목을 2개에서 8개까지 적어 주세요');
+  const id = uuid(item.id);
+  const before = old.find(one => one.kind === 'vote' && one.id === id)?.options ?? [];
+  return { kind: 'vote', id, title, options: texts.map(text => ({ text, users: before.find(one => one.text === text)?.users ?? [] })) };
+}
+
+export function checkPlaces(value, old = []) {
   const places = value ?? [];
   if (!Array.isArray(places) || places.length > 10) throw invalid('장소와 후기는 10개까지 붙일 수 있어요');
   return JSON.stringify(places.map(place => {
+    if (place?.kind === 'vote') return checkVote(place, old);
     if (place?.kind !== undefined) return checkClip(place);
     if (place?.id !== undefined) return { id: placeId(place.id) };
     const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';

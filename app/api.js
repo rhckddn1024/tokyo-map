@@ -67,6 +67,7 @@ export const savePost = (group, id, post) => call('PUT', `groups/${group}/posts/
 export const deletePost = (group, id) => call('DELETE', `groups/${group}/posts/${id}`);
 export const likePost = (group, id, on) => call('PUT', `groups/${group}/posts/${id}/like`, { on });
 export const checkPost = (group, id, line, text, on) => call('PUT', `groups/${group}/posts/${id}/check`, { line, text, on });
+export const votePost = (group, id, vote, text, on) => call('PUT', `groups/${group}/posts/${id}/vote`, { vote, text, on });
 export const addComment = (group, post, id, body) => call('POST', `groups/${group}/posts/${post}/comments`, { id, body });
 export const deleteComment = (group, post, id) => call('DELETE', `groups/${group}/posts/${post}/comments/${id}`);
 

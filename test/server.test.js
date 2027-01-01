@@ -349,6 +349,24 @@ test('체크리스트는 그룹 사람 누구나 체크하고, 그룹 밖에서�
   assert.equal((await check(eve, { line: 1, text: '우유', on: true })).status, 404);
 });
 
+test('투표는 그룹 사람만 하고, 글쓴이도 남의 표를 바꾸지 못한다', async () => {
+  const [id, vote] = [randomUUID(), randomUUID()];
+  const place = options => ({ kind: 'vote', id: vote, title: '점심', options });
+  const save = places => call('PUT', `groups/${grp}/posts/${id}`, { body: '', places }, ann.cookie);
+  assert.equal((await save([place([{ text: '라멘' }, { text: '초밥', users: [bob.id] }])])).status, 204);
+  const options = async () => (await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body.posts.find(post => post.id === id).places[0].options;
+  assert.deepEqual(await options(), [{ text: '라멘', users: [] }, { text: '초밥', users: [] }]);
+  const pick = (who, text, on) => call('PUT', `groups/${grp}/posts/${id}/vote`, { vote, text, on }, who.cookie);
+  await Promise.all([pick(ann, '라멘', true), pick(bob, '라멘', true), pick(bob, '초밥', true)]);
+  await pick(bob, '초밥', false);
+  assert.deepEqual((await options()).map(one => one.users.length), [2, 0]);
+  assert.equal((await pick(eve, '라멘', true)).status, 404);
+  assert.equal((await pick(bob, '피자', true)).status, 409);
+  await save([place([{ text: '라멘', users: [] }, { text: '초밥', users: [ann.id] }, { text: '카레' }])]);
+  assert.deepEqual((await options()).map(one => one.users.length), [2, 0, 0]);
+  assert.equal((await save([place([{ text: '라멘' }])])).status, 400);
+});
+
 test('일정을 추가하면 그룹 글 목록에 소식이 뜨고, 지우면 빠진다', async () => {
   const event = await add({ title: '디즈니' });
   const list = async () => (await call('GET', `groups/${grp}/posts`, null, bob.cookie)).body;

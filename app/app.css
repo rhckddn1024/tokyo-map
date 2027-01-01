@@ -464,3 +464,40 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .photo-list b{font-size:18px;font-weight:700;line-height:1.4}.photo-list strong{flex:none;font-size:17px;font-variant-numeric:tabular-nums}
 .photo-list small{display:block;margin-top:2px;font-size:15px;line-height:1.5}
 .photo-list p{margin:3px 0 0;font-size:14px;color:var(--sub)}
+
+/* 가족 위치 */
+.live-row{margin:0 20px 14px!important;padding:10px 16px!important;border:0!important;border-radius:14px;background:var(--soft)}
+.live-page{padding:4px 20px 40px}
+.live-list{margin:12px 0 16px!important}
+.live-card{padding:14px 0;border-top:1px solid var(--line)}
+.live-who{display:flex;align-items:center;gap:14px}
+.live-who>div{flex:1;min-width:0}
+.live-who b{display:block;font-size:18px;font-weight:700}
+.live-who p{font-size:16px;line-height:1.45}
+.live-who small{display:block;font-size:14px;color:var(--sub)}
+.live-who .late{color:var(--warn,#c0392b);font-weight:600}
+.live-card .actions{margin-top:12px}
+.live-help{margin-top:20px}
+.live-help .sub{margin:0 0 10px;font-size:15px;line-height:1.55}
+.live-help{padding-top:20px;border-top:1px solid var(--line)}
+.live-help .part{padding:0!important;margin:0 0 8px!important;border:0}
+.part-sub{margin:4px 20px 0!important}
+.panel.ringing h2{font-size:24px}
+/* 한 사람 기록 */
+.person{display:flex;align-items:center;gap:14px;padding:18px 20px 16px}
+.person>div{flex:1;min-width:0}
+.person b{display:block;font-size:20px;font-weight:700}
+.person small{display:block;color:var(--sub);font-size:15px}
+.trail-open{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 4px}
+.trail-open .ic{width:20px;height:20px}
+.trail-facts{display:flex;gap:28px;padding:6px 0 16px;border-bottom:1px solid var(--line)}
+.trail-facts small{display:block;font-size:14px;color:var(--sub)}
+.trail-facts b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.trail ol{margin:6px 0 0;padding:0;list-style:none}
+.trail li button{display:grid;grid-template-columns:30px 54px 1fr;align-items:center;gap:0 8px;width:100%;min-height:58px;padding:6px 0;text-align:left}
+.trail li i{display:grid;place-items:center;width:28px;height:28px;border:3px solid var(--ink);border-radius:50%;font-style:normal;font-size:14px;font-weight:800}
+.trail time{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.trail li b{display:block;font-size:17px;font-weight:600;line-height:1.35}
+.trail li small{font-size:14px;color:var(--sub)}
+.day-pin .face{width:42px;height:42px;margin:-4px;box-shadow:var(--shadow)}
+.day-pin .face+b{top:44px}

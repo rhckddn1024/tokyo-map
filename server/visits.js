@@ -1,4 +1,5 @@
 import { requireMember } from './groups.js';
+import { cutTrail, dropTrails } from './live.js';
 import { Fail, coordinate, empty, invalid, json, placeId, readBody, uuid } from './http.js';
 
 const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -88,11 +89,12 @@ export async function editVisit(request, env, user, id) {
 }
 
 export async function deleteVisit(request, env, user, id) {
-  await env.DB.prepare('DELETE FROM visits WHERE id = ? AND user = ?').bind(id, user.id).run();
+  const visit = await env.DB.prepare('DELETE FROM visits WHERE id = ? AND user = ? RETURNING date, start, end').bind(id, user.id).first();
+  if (visit) await cutTrail(env, user.id, visit);
   return empty();
 }
 
 export async function deleteVisits(request, env, user) {
-  await env.DB.prepare('DELETE FROM visits WHERE user = ?').bind(user.id).run();
+  await env.DB.batch([env.DB.prepare('DELETE FROM visits WHERE user = ?').bind(user.id), dropTrails(env, user.id)]);
   return empty();
 }

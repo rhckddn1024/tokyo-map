@@ -32,12 +32,13 @@ app/
   weather.js          도쿄 날씨 예보. Open-Meteo에서 받고 보내는 정보는 없습니다
   walk.js  walk/      걸어가는 길찾기와 길 자료 (data/walk.py로 만듭니다)
   rail.js  rail.json  전철 길찾기와 노선 자료 (data/rail.py로 만듭니다)
+  live.js             가족 위치와 크게 울리는 알람
   hours.js            영업시간 문구를 읽어 여는지 계산. 읽지 못하면 null을 줍니다
   group.js            구성원, 갔던 곳, 서로의 찜, 그룹 설정, 내 설정
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산
   app.css  plan.css   공통 모양, 캘린더 모양
   sw.js               오프라인 저장
-server/               index(주소), auth(계정), groups, events, notes, photos, visits, http(응답 형식)
+server/               index(주소), auth(계정), groups, events, notes, photos, visits, live(가족 위치, 알람, 지나온 길), push(웹 알림), http(응답 형식)
 migrations/           DB 표를 바꾸는 SQL. 번호 순서로 실행됩니다
 test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm test)
 ```
@@ -77,6 +78,11 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `GET·PUT·DELETE notes` | 내 메모. 글과 메모에는 `photos`(6장까지)와 `places`(10개까지)를 붙입니다. `places`에는 장소뿐 아니라 후기, 게시물, 영상, 메뉴도 들어갑니다(`{kind, title, text, from, url?, place?}`, `kind`는 `review`, `insta`, `video`, `menu`) |
 | `PUT·GET photos/:id` | 사진 올리기와 보기. 내 사진, 같은 그룹 사람의 프로필, 내 그룹 글의 사진만 보입니다 |
 | `GET·PUT·PATCH·DELETE visits` | 내가 갔던 곳 |
+| `GET·PUT live` `{groups}`, `GET groups/:id/live` | 내 위치를 보여 줄 그룹, 그 그룹 사람들의 지금 위치 |
+| `PUT here` `{lat, lng, acc, battery, line}` | 휴대폰이 보내는 지금 위치와 지나온 길. 답에 나에게 온 알람(`ring`)이 들어 있습니다 |
+| `GET groups/:id/trail/:user?date=` | 그날 지나온 길 `[초, 위도, 경도]` |
+| `POST groups/:id/ring/:user`, `GET ring`, `POST ring/heard` | 알람 보내기, 나에게 온 알람, 확인 |
+| `GET·PUT·DELETE push` | 웹 알림 열쇠, 이 기기에서 알림 받기와 끄기 |
 
 실패하면 `{error, message}`로 답하고, `message`는 화면에 그대로 보여 주는 해요체 문장입니다.
 
@@ -93,7 +99,17 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - 자동 기록과 그룹 공개는 둘 다 꺼진 채로 시작하고, 본인만 켤 수 있습니다.
 - 웹에서는 앱을 켜 둔 동안만 위치를 받습니다. 아이폰은 이 방식만 됩니다.
 - 안드로이드 설치 앱(`android/`)은 웹 주소를 그대로 띄우고, 화면이 꺼져도 기록합니다. `window.StayNative`(`isOn()`, `start(origin)`, `stop()`, `places(json)`, `share(text)`, `save(name, text)`)로 화면과 연결하고 결과는 `window.stayAnswer(ok)`로 받습니다. 가게에서 나오면 별점 알림을 보내고, 누르면 `#group/review/:visit`이 열립니다.
+- 앱 1.2부터는 `version()`, `askLive()`, `live(on)`, `testRing()`, `speak(text)`도 있습니다. 다른 앱에서 공유한 글은 `#add=글` 주소로 화면에 넘깁니다.
 - 앱은 `bash android/build.sh`로 만들고 `app/tokyo-map.apk`에 넣어 배포합니다. 머문 곳 계산을 고치면 `app/stay.js`와 `android/src/tokyomap/Stay.java`를 같이 고칩니다.
+
+- 기록을 켜 두면 25m 넘게 움직일 때마다 점을 하나씩 남겨 지나온 길로 저장합니다. 공개 범위는 갔던 곳과 같고, 나만 보기로 숨긴 곳에 있던 시간과 그 둘레 150m 안의 길은 서버에서 뺍니다.
+
+## 가족 위치와 알람
+
+- 지금 위치는 본인이 켠 그룹에만 보입니다. 꺼진 채로 시작하고, 켜져 있는 동안 본인 화면과 안드로이드 알림에 표시됩니다. 끄면 서버에서 마지막 위치를 바로 지웁니다.
+- 표를 새로 만들지 않고 `notes`에 `live:사용자`, `ring:사용자`, `trail:사용자:날짜`, `push:사용자`라는 id로 둡니다. id에 `:`가 들어 있는 줄은 메모 목록과 메모 삭제에서 뺍니다.
+- 알람은 위치를 켠 같은 그룹 사람에게만 보낼 수 있고 10분이 지나면 사라집니다. 안드로이드 앱은 30초마다 확인해서 알람 소리로 울리므로 무음이어도 들립니다. 방해 금지에서 알람까지 막아 두면 들리지 않습니다.
+- 아이폰과 브라우저는 웹 알림으로 받습니다. 알림에는 내용을 담지 않고 서비스 워커가 `GET ring`으로 읽습니다. 알림 열쇠는 `SESSION_KEY`에서 만들어 쓰므로 `SESSION_KEY`를 바꾸면 알림도 다시 켜야 합니다. 아이폰의 무음을 뚫고 소리를 내는 방법은 웹에 없습니다.
 
 ## 주의 구역
 

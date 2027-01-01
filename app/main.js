@@ -1,6 +1,7 @@
 // 지도가 장소를 다 읽은 다음 나머지 화면을 시작합니다. 지도는 이 파일이 실패해도 동작합니다.
 import { start as startHome } from './home.js';
 import { start as startGroup } from './group.js';
+import { start as startLive } from './live.js';
 import { loadMe } from './me.js';
 import { start as startMemo } from './memo.js';
 import { start as startPlan } from './plan.js';
@@ -15,6 +16,7 @@ function start() {
   startPlan();
   startMemo();
   startGroup();
+  startLive();
   startReview();
   startSwipe();
   loadMe();

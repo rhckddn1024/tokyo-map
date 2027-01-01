@@ -99,6 +99,18 @@ export const deleteComment = (group, post, id) => call('DELETE', `groups/${group
 export const photoUrl = id => `/api/photos/${id}`;
 export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
 
+export const myLive = () => call('GET', 'live');
+export const setLive = groups => call('PUT', 'live', { groups });
+export const saveHere = here => call('PUT', 'here', here);
+export const groupLive = group => call('GET', `groups/${group}/live`);
+export const groupTrail = (group, user, date) => call('GET', `groups/${group}/trail/${user}?date=${date}`);
+export const ringMember = (group, user) => call('POST', `groups/${group}/ring/${user}`);
+export const myRing = () => call('GET', 'ring');
+export const heardRing = () => call('POST', 'ring/heard');
+export const pushKey = () => call('GET', 'push');
+export const savePush = endpoint => call('PUT', 'push', { endpoint });
+export const dropPush = endpoint => call('DELETE', 'push', { endpoint });
+
 export const translatePhoto = blob => call('POST', 'translate', blob);
 
 export const getReviews = () => call('GET', 'reviews');

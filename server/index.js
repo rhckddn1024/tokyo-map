@@ -2,6 +2,8 @@ import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan } from './events.js';
 import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
+import { groupLive, groupTrail, heardRing, myLive, myRing, ringMember, saveHere, setLive } from './live.js';
+import { dropPush, pushKey, savePush } from './push.js';
 import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
@@ -45,6 +47,17 @@ const ROUTES = Object.entries({
   'DELETE /api/notes/*': deleteNote,
   'PUT /api/photos/*': savePhoto,
   'GET /api/photos/*': getPhoto,
+  'GET /api/live': myLive,
+  'PUT /api/live': setLive,
+  'PUT /api/here': saveHere,
+  'GET /api/groups/*/live': groupLive,
+  'GET /api/groups/*/trail/*': groupTrail,
+  'POST /api/groups/*/ring/*': ringMember,
+  'GET /api/ring': myRing,
+  'POST /api/ring/heard': heardRing,
+  'GET /api/push': pushKey,
+  'PUT /api/push': savePush,
+  'DELETE /api/push': dropPush,
   'POST /api/translate': translatePhoto,
   'GET /api/reviews': listReviews,
   'PUT /api/reviews/*': saveReview,

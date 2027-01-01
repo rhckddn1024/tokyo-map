@@ -180,11 +180,31 @@ function searchable(rows, textOf, drawList) {
 function drawNotes() {
   if (!notes) return loading();
   if (!notes.length) return el('div', 'blank', el('h2', '', '적어 둔 메모가 없어요'), el('p', 'sub', '예약 번호나 사고 싶은 물건을 적어 두세요. 다른 사람에게는 보이지 않아요.'));
-  return searchable(notes, note => [note.body, ...note.places.flatMap(item => [placeName(item), item.text])], list => el('ul', 'notes', ...list.map(note => el('li', '', link('', `#memo/note/${note.id}`,
+  return searchable(notes, note => [note.body, ...note.places.flatMap(item => [placeName(item), item.text])], drawNoteList);
+}
+
+function drawNoteList(list) {
+  return el('ul', 'notes', ...list.map(note => el('li', '', link('', `#memo/note/${note.id}`,
     el('span', '', el('b', '', titleOf(note)), restOf(note.body) && el('p', '', restOf(note.body)),
       note.places.length > 0 && note.body && el('small', 'at', icon(note.places[0].kind ? 'talk' : 'map'), el('span', '', placeName(note.places[0])), note.places.length > 1 && ` 외 ${note.places.length - 1}개`),
       el('small', '', [progress(note.body), ago(note.at)].filter(Boolean).join(', '))),
-    note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' }))))));
+    note.photos.length > 0 && Object.assign(el('img'), { src: api.photoUrl(note.photos[0]), alt: '', loading: 'lazy' })))));
+}
+
+/* 한 사람이 쓴 글만 모아 보기. 내 메모는 내 화면에만 나옵니다. */
+export function drawWritten(user) {
+  const mine = user === me.user.id;
+  if (!posts || (mine && !notes)) return [loading()];
+  const list = posts.filter(post => post.user === user);
+  if (!list.length && !(mine && notes.length)) return [el('div', 'blank', el('h2', '', mine ? '적어 둔 메모가 없어요' : '그룹에 쓴 글이 없어요'), mine && link('btn', '#memo/note/new', '새 메모 쓰기'))];
+  return [
+    mine && el('h2', 'part', '내 메모'), mine && (notes.length ? el('p', 'sub part-sub', '나만 볼 수 있어요.') : el('p', 'sub part-sub', '적어 둔 메모가 없어요.')), mine && notes.length > 0 && drawNoteList(notes),
+    (mine || list.length > 0) && el('h2', 'part', '그룹에 쓴 글'), list.length ? drawPosts(list) : mine && el('p', 'sub part-sub', '그룹에 쓴 글이 없어요.'),
+  ].filter(Boolean);
+}
+export async function loadWritten(user) {
+  if (postsOf !== group()?.id) posts = null;
+  await Promise.all([loadPosts(), user === me.user.id && loadNotes()]);
 }
 
 function likeButton(post) {
@@ -272,9 +292,11 @@ function drawNews(items) {
 function drawFeed() {
   if (!posts) return loading();
   if (!posts.length && !news.length) return el('div', 'blank', el('h2', '', '첫 글을 올려 보세요'), el('p', 'sub', `${group().name} 사람들이 보고 댓글을 달 수 있어요.`));
-  return searchable(timeline(), row => (row.items ? row.items.map(item => item.title) : [row.post.body, row.post.name, ...row.post.comments.map(item => item.body), ...row.post.places.flatMap(item => [placeName(item), item.text])]), list => el('ul', 'feed', ...list.map(({ post, items }) => (items ? drawNews(items) : el('li', '', ...drawPostBody(post),
-    el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글'))))))));
+  return searchable(timeline(), row => (row.items ? row.items.map(item => item.title) : [row.post.body, row.post.name, ...row.post.comments.map(item => item.body), ...row.post.places.flatMap(item => [placeName(item), item.text])]), list => el('ul', 'feed', ...list.map(({ post, items }) => (items ? drawNews(items) : drawRow(post)))));
 }
+const drawRow = post => el('li', '', ...drawPostBody(post),
+  el('div', 'post-acts', likeButton(post), link('talk', `#memo/post/${post.id}`, icon('talk'), el('span', '', post.comments.length ? String(post.comments.length) : '댓글'))));
+const drawPosts = list => el('ul', 'feed', ...list.map(drawRow));
 
 function drawPost(id) {
   if (!posts) return [loading()];

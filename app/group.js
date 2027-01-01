@@ -3,6 +3,8 @@ import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
 import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
 import * as track from './track.js';
+import { drawLive, liveOf, liveRow, stopLive, updateRow } from './live.js';
+import { drawWritten, loadWritten } from './memo.js';
 import { canSave, missing, saveAll } from './saved.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
 
@@ -16,8 +18,9 @@ let visits = null;
 let favs = null;
 let loadedFor = '';
 let problem = '';
+let lines = {};
 
-const route = () => ({ open: /^#group(\/|$)/.test(location.hash), page: location.hash.split('/')[1] ?? '' });
+const route = () => ({ open: /^#group(\/|$)/.test(location.hash), page: location.hash.split('/')[1] ?? '', who: /^#group\/p\/([\w-]+)$/.exec(location.hash)?.[1] ?? null });
 const places = () => window.app?.all() ?? [];
 
 function handle(error) {
@@ -95,9 +98,58 @@ function drawLine(member) {
       if (visit.hide) stop.append(icon('lock'));
       return el('li', '', stop, mine && place && rateLine(place, visit));
     })));
-  } else block.append(el('p', 'sub', !mine && !member.share ? '갔던 곳을 공개하지 않았어요.' : '이날 기록이 없어요.'));
+  } else if (!trailOf(member.id)) block.append(el('p', 'sub', !mine && !member.share ? '갔던 곳을 공개하지 않았어요.' : '이날 기록이 없어요.'));
+  if (list.some(visit => visit.lat !== null || visit.place) || trailOf(member.id)) {
+    const open = button('btn wide trail-open', '', () => openTrail(member, list));
+    open.append(icon('map'), '지도에서 하루 기록 보기');
+    block.append(open);
+  }
   return block;
 }
+
+/* 하루 이동 기록. 지나온 길과 머문 곳을 지도에 그리고, 아래에 시간순으로 적습니다. */
+const trailOf = user => (lines[`${user} ${day}`]?.length > 1 ? lines[`${user} ${day}`] : null);
+const atOf = visit => { const place = visit.place && window.app.place(visit.place); return place ? place.g : visit.lat !== null ? [visit.lat, visit.lng] : null; };
+function openTrail(member, list) {
+  const line = trailOf(member.id) ?? [];
+  const back = location.hash;
+  let length = 0;
+  for (let i = 1; i < line.length; i++) length += track.meters({ lat: line[i - 1][1], lng: line[i - 1][2] }, { lat: line[i][1], lng: line[i][2] });
+  const rows = list.map(visit => ({ visit, at: atOf(visit), ...nameOf(visit) }));
+  const dots = rows.filter(row => row.at);
+  const times = [...line.map(([t]) => t * 1000), ...list.flatMap(visit => [Date.parse(visit.start), Date.parse(visit.end)])];
+  const [first, last] = [Math.min(...times), Math.max(...times)];
+  const fact = (label, value) => el('div', '', el('small', '', label), el('b', '', value));
+  const panel = el('div', 'trail', el('div', 'trail-facts',
+    fact('다닌 시간', last - first >= 6e4 ? minutesText(Math.round((last - first) / 6e4)) : clock(first)),
+    length > 0 && fact('이동 거리', length < 1000 ? `${Math.round(length / 10) * 10}m` : `${(length / 1000).toFixed(1)}km`), fact('머문 곳', `${list.length}곳`)));
+  let n = 0;
+  const steps = el('ol', '', ...rows.map(row => {
+    const node = button('', '', () => (row.at ? window.app.focus(row.at) : openStop(row.visit, member.id === me.user.id)));
+    node.append(el('i', '', row.at ? String(++n) : '·'), el('time', '', clock(row.visit.start)), el('span', '', el('b', '', row.text), stayText(row.visit) && el('small', '', `${stayText(row.visit)} 머물렀어요`)));
+    return el('li', '', node);
+  }));
+  panel.append(list.length ? steps : el('p', 'sub', '20분 넘게 머문 곳이 없어서 지나온 길만 보여요.'));
+  window.app.showDay({
+    title: `${member.name}, ${dateText(day)}`, panel, line: line.map(([, lat, lng]) => [lat, lng]), color: `var(--line-${member.color})`,
+    stops: dots.map(row => ({ start: clock(row.visit.start), title: row.text, lat: row.at[0], lng: row.at[1], open: () => openStop(row.visit, member.id === me.user.id) })),
+    back: () => { location.hash = back; },
+  });
+}
+
+/* 한 사람의 기록 모아 보기. 내 것이면 메모와 설정까지 나옵니다. */
+function drawPerson(member) {
+  const mine = member.id === me.user.id;
+  const live = liveOf(member.id);
+  return [
+    el('header', 'head sub-head', iconButton('back', '뒤로', () => (history.length > 1 ? history.back() : (location.hash = '#group'))), el('h1', '', mine ? '내 기록' : `${member.name}님 기록`), mine && iconButton('gear', '내 설정', () => { location.hash = '#group/me'; })),
+    el('div', 'person', face(member, 'big'), el('div', '', el('b', '', member.name), el('small', '', mine ? me.user.login : member.share ? '갔던 곳을 공개하고 있어요' : '갔던 곳은 공개하지 않았어요')),
+      live && !mine && link('btn', '#group/live', '지금 위치')),
+    segment('볼 내용', [['visits', '이동 기록'], ['favs', '찜'], ['reviews', '후기'], ['memos', mine ? '메모' : '글']], tab, key => { tab = key; draw(); load(); }),
+    problem ? el('p', 'alert bar', problem) : '', ...drawTab(),
+  ].filter(Boolean);
+}
+const drawTab = () => (tab === 'visits' ? drawVisits() : tab === 'reviews' ? drawFeed(only) : tab === 'memos' ? drawWritten(only ?? me.user.id) : drawFavs()).filter(Boolean);
 
 function drawVisits() {
   const members = [...group().members].sort((a, b) => (b.id === me.user.id) - (a.id === me.user.id)).filter(member => !only || member.id === only);
@@ -111,7 +163,7 @@ function drawVisits() {
   const start = !track.isOn() && !only && el('div', 'hint-box',
     el('p', '', el('b', '', track.ready() ? '갔던 곳을 자동으로 기록해 보세요' : '1월 7일부터 자동으로 기록할 수 있어요'), '한곳에 20분 넘게 있으면 기록돼요. 처음에는 나만 볼 수 있어요.'),
     track.ready() && button('btn key', '기록 켜기', turnOn));
-  return [bar, start, installHint(), visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), button('btn wide add', '갔던 곳 직접 추가', openAdd)];
+  return [bar, start, installHint(), visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), (!only || only === me.user.id) && button('btn wide add', '갔던 곳 직접 추가', openAdd)];
 }
 
 // 안드로이드 브라우저에서 열었을 때만 설치 앱을 알려 줍니다. 설치 앱 안에서는 보이지 않습니다.
@@ -123,6 +175,7 @@ const installHint = () => canInstall() && !only && el('div', 'hint-box',
 function setDay(date) {
   day = date;
   visits = null;
+  lines = {};
   draw();
   load();
 }
@@ -265,24 +318,25 @@ function drawProfile() {
     }
   });
   return [
-    el('header', 'head sub-head', iconButton('back', '그룹으로', () => { location.hash = '#group'; }), el('h1', '', '내 설정')),
+    el('header', 'head sub-head', iconButton('back', '내 기록으로', () => { location.hash = `#group/p/${me.user.id}`; }), el('h1', '', '내 설정')),
     el('div', 'profile', face(me.user, 'big'), el('div', '', el('b', '', me.user.name), el('small', '', me.user.login))),
     el('div', 'photo-acts', choose, me.user.photo && button('text', '사진 지우기', () => run(form, alert, () => setPhoto(null)))),
     form,
     el('h2', 'part', '갔던 곳'),
     !track.ready() ? el('p', 'sub', '1월 7일부터 자동으로 기록할 수 있어요.') : toggle('자동으로 기록하기', track.canRunHidden() ? '화면을 꺼도 기록해요. 한곳에 20분 넘게 있으면 남아요.' : '앱을 켜 둔 동안만 기록돼요. 안드로이드 앱은 화면을 꺼도 기록해요.', track.isOn(), on => track.setOn(on)),
     canInstall() && installLink('btn'),
-    ...me.groups.map(item => toggle(`${item.name}에 공개`, '이 그룹 사람들이 내가 갔던 곳과 머문 시간을 볼 수 있어요.', item.members.find(member => member.id === me.user.id).share, async on => {
+    ...me.groups.map(item => toggle(`${item.name}에 공개`, '이 그룹 사람들이 내가 갔던 곳, 머문 시간, 지나온 길을 볼 수 있어요.', item.members.find(member => member.id === me.user.id).share, async on => {
       await api.editShare(item.id, on);
       await loadMe();
     })),
-    button('text danger', '갔던 곳 모두 지우기', () => ask('갔던 곳을 모두 지울까요?', '모든 날짜의 기록이 지워지고 되돌릴 수 없어요.', '모두 지우기', async () => {
+    button('text danger', '갔던 곳 모두 지우기', () => ask('갔던 곳을 모두 지울까요?', '모든 날짜의 기록과 지나온 길이 지워지고 되돌릴 수 없어요.', '모두 지우기', async () => {
       await api.deleteVisits();
       visits = null;
+      lines = {};
     })),
     ...drawSave(),
     el('h2', 'part', '계정'),
-    button('text', '로그아웃', () => leave().catch(error => showToast(error.message))),
+    button('text', '로그아웃', () => stopLive().then(leave).catch(error => showToast(error.message))),
     button('text danger', '계정 삭제', () => ask('계정을 삭제할까요?', '메모, 찜, 갔던 곳, 올린 글이 모두 지워지고 되돌릴 수 없어요.', '계정 삭제', async () => {
       await api.deleteMe();
       signedOut();
@@ -319,23 +373,27 @@ function drawSave() {
 const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));
 
 function draw() {
-  const { open, page } = route();
+  const { open, page, who } = route();
   if (!open) return;
   const need = page === 'me' ? null : { title: '그룹', text: '그룹을 만들면 서로의 찜과 갔던 곳, 일정을 같이 볼 수 있어요.' };
   const blocked = gate('서로의 찜과 갔던 곳을 보려면 로그인해 주세요.', need);
   if (blocked) return root.replaceChildren(...blocked);
   if (page === 'me') return root.replaceChildren(...drawProfile());
   const item = group();
-  if (only && !item.members.some(member => member.id === only)) only = null;
+  if (page === 'live') { const top = root.scrollTop; root.replaceChildren(...drawLive()); root.scrollTop = top; return; }
+  only = who;
+  const picked = who && item.members.find(member => member.id === who);
+  if (who && !picked) return root.replaceChildren(el('header', 'head sub-head', iconButton('back', '그룹으로', () => { location.hash = '#group'; }), el('h1', '', '기록')), el('div', 'blank', el('h2', '', '이 그룹에 없는 사람이에요'), link('btn', '#group', '그룹으로')));
+  if (picked) { const top = root.scrollTop; root.replaceChildren(...drawPerson(picked)); root.scrollTop = top; return; }
+  if (tab === 'memos') tab = 'visits';
   const members = el('div', 'members', ...item.members.map(member => {
-    const node = button('', '', () => { only = only === member.id ? null : member.id; draw(); });
+    const node = button('', '', () => { location.hash = `#group/p/${member.id}`; });
     node.append(face(member, 'big'), el('span', '', member.name));
-    node.setAttribute('aria-pressed', only === member.id);
+    node.setAttribute('aria-label', `${member.name}님 기록 보기`);
     return node;
   }), el('button', 'invite', el('span', 'face big', icon('plus')), el('span', '', '초대')));
   members.lastChild.type = 'button';
   members.lastChild.addEventListener('click', openInvite);
-  if (only) members.classList.add('some');
   const asks = item.asks.map(person => {
     const act = (label, className, task) => {
       const node = button(className, label, async () => {
@@ -348,16 +406,16 @@ function draw() {
   });
   const top = root.scrollTop;
   root.replaceChildren(
-    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members,
+    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members, updateRow() || '', liveRow(),
     segment('볼 내용', [['visits', '갔던 곳'], ['reviews', '후기'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
-    problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : tab === 'reviews' ? drawFeed(only) : drawFavs()).filter(Boolean));
+    problem ? el('p', 'alert bar', problem) : '', ...drawTab());
   root.scrollTop = top;
 }
 
 async function load() {
   const { open, page } = route();
   const item = group();
-  if (!open || page === 'me' || me.state !== 'in' || document.hidden) return;
+  if (!open || page === 'me' || page === 'live' || me.state !== 'in' || document.hidden) return;
   if (!item) return checkGroups().catch(handle);
   const want = `${item.id} ${day}`;
   try {
@@ -366,7 +424,12 @@ async function load() {
       const next = (await api.groupVisits(item.id, day)).visits;
       if (want !== `${group()?.id} ${day}`) return;
       visits = next;
+      const shown = item.members.filter(member => (!only || member.id === only) && (member.id === me.user.id || member.share));
+      const found = await Promise.all(shown.map(member => api.groupTrail(item.id, member.id, day).then(({ line }) => [`${member.id} ${day}`, line], () => null)));
+      if (want !== `${group()?.id} ${day}`) return;
+      lines = Object.fromEntries(found.filter(Boolean));
     } else if (tab === 'reviews') await loadReviews();
+    else if (tab === 'memos') await loadWritten(only);
     else favs = (await api.groupFavs(item.id)).favs;
     loadedFor = item.id;
     problem = '';
@@ -415,6 +478,7 @@ export function start() {
   });
   document.addEventListener('app-ready', draw);
   document.addEventListener('visits-change', load);
+  document.addEventListener('live-change', () => { if (['', 'live'].includes(route().page)) draw(); });
   document.addEventListener('reviews-change', draw);
   document.addEventListener('visibilitychange', load);
   setInterval(load, POLL);

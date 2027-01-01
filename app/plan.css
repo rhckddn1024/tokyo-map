@@ -66,3 +66,6 @@
 .plan-closed{display:flex;align-items:flex-start;gap:6px;margin:2px 0;font-size:14px;font-weight:600;line-height:1.45;color:var(--food)}
 .plan-closed[hidden]{display:none}
 .plan-closed .ic{flex:none;width:17px;height:17px;margin-top:1px}
+.plan-line .move{min-height:0;padding:0}
+.plan-move{display:inline-flex;align-items:center;gap:4px;min-height:36px;margin:0 0 6px 110px;padding:0 12px;border-radius:18px;background:var(--soft);font-size:14px;font-weight:600;color:var(--sub)}
+.plan-move .ic{width:13px;height:13px}

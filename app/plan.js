@@ -1,6 +1,7 @@
 import { addEvent, editEvent, getPlan } from './api.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
-import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, setBusy, shift, showToast, today, utc } from './ui.js';
+import { meters } from './stay.js';
+import { alertLine, button, face, iconButton, closeSheet, closeToast, currentSheet, dateText, el, field, fill, icon, link, minutesText, openSheet, setBusy, shift, showToast, clock, today, utc } from './ui.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-06';
@@ -181,6 +182,52 @@ function showOnMap(date) {
   window.app.showDay({ title: dateText(date), stops, back: () => { location.hash = `#plan/${date}`; } });
 }
 
+const pointOf = event => {
+  if (!located(event)) return null;
+  const [lat, lng] = event.place ? window.app.place(event.place).g : [event.lat, event.lng];
+  return { lat, lng };
+};
+// 앞뒤 일정 사이 이동. 직선거리에 1.3을 곱하고 1분에 75m를 걷는 것으로 계산합니다.
+function drawMove(before, after) {
+  const [a, b] = [before, after].map(pointOf);
+  const far = a && b ? meters(a, b) * 1.3 : 0;
+  if (far < 60) return null;
+  const walk = Math.max(1, Math.round(far / 75));
+  const onFoot = walk <= 25;
+  const node = link('plan-move', `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${onFoot ? 'walking' : 'transit'}`,
+    onFoot ? `걸어서 약 ${walk}분` : `약 ${(far / 1000).toFixed(1)}km, 지하철 길찾기`, icon('next'));
+  node.target = '_blank';
+  node.rel = 'noopener';
+  return el('li', 'move', node);
+}
+
+// 하루 일정을 글로 바꿔 카카오톡 같은 앱으로 보냅니다.
+async function shareDay(date) {
+  const text = [`${dateText(date)} 일정`, ...eventsOn(date).map(event => [event.start ?? '시간 미정', event.title, event.memo && `(${event.memo})`].filter(Boolean).join(' '))].join('\n');
+  const url = `${location.origin}/#plan/${date}`;
+  if (navigator.share) return navigator.share({ text, url }).catch(() => {});
+  await navigator.clipboard.writeText(`${text}\n${url}`);
+  showToast('일정을 복사했어요');
+}
+
+/* 지도 목록 맨 위에 붙는 다음 일정 */
+function drawNext() {
+  const box = document.getElementById('next');
+  if (!box) return;
+  if (me.state !== 'in' || !ready()) return box.replaceChildren();
+  const now = clock(Date.now());
+  const day = today();
+  const left = ({ start, min }) => { const [h, m] = start.split(':').map(Number); const [a, b] = now.split(':').map(Number); return h * 60 + m + min > a * 60 + b; };
+  const next = plan.events.filter(event => !event.gone && (event.date > day || (event.date === day && event.start && left(event))))
+    .sort((a, b) => `${a.date}${a.start ?? '99'}`.localeCompare(`${b.date}${b.start ?? '99'}`))[0];
+  if (!next) return box.replaceChildren();
+  const away = Math.round((utc(next.date) - utc(day)) / 864e5);
+  const when = away === 0 ? (next.start <= now ? '지금' : '오늘') : away === 1 ? '내일' : `${dateText(next.date)}, ${away}일 뒤`;
+  const closed = closedText(next);
+  box.replaceChildren(link('next-card', `#plan/${next.date}`, icon('calendar'),
+    el('span', '', el('small', '', '다음 일정, ', [when, next.start].filter(Boolean).join(away > 1 ? ', ' : ' ')), el('b', '', next.title), closed && el('small', 'plan-closed', closed)), icon('next')));
+}
+
 function drawDay(date, notice) {
   const back = link('sq', '#plan', icon('back'));
   back.setAttribute('aria-label', '캘린더로 돌아가기');
@@ -192,6 +239,7 @@ function drawDay(date, notice) {
     head.append(move);
   }
   const events = eventsOn(date);
+  if (events.length) head.insertBefore(iconButton('share', '이날 일정 보내기', () => shareDay(date)), head.children[2] ?? null);
   const add = () => el('div', 'plan-add', events.some(located) && button('btn wide', '지도에서 보기', () => showOnMap(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
   if (!events.length) {
     return [head, ...notice, el('div', 'blank', el('h2', '', '비어 있는 날이에요'), el('p', 'sub', '지도에서 가고 싶은 곳을 열고 "일정에 추가"를 눌러도 돼요.')), add()];
@@ -201,11 +249,11 @@ function drawDay(date, notice) {
   const parts = [head, ...notice];
   let end = 0;
   if (timed.length) {
-    parts.push(el('ol', 'plan-line', ...timed.map(event => {
+    parts.push(el('ol', 'plan-line', ...timed.flatMap((event, i) => {
       const [hour, min] = event.start.split(':').map(Number);
       const clash = hour * 60 + min < end;
       end = Math.max(end, endOf(event));
-      return drawEvent(event, clash);
+      return [i > 0 && drawMove(timed[i - 1], event), drawEvent(event, clash)].filter(Boolean);
     })));
   }
   if (loose.length) parts.push(el('h2', 'plan-loose', '시간 미정'), el('ul', 'plan-line loose', ...loose.map(event => drawEvent(event))));
@@ -514,6 +562,7 @@ async function load() {
   if (next) [plan, planOf] = [next, target];
   problem = failed;
   if (changed) draw();
+  drawNext();
 }
 
 const refresh = () => {
@@ -542,15 +591,20 @@ function start() {
   };
   onMe(async () => {
     draw();
+    drawNext();
     if (me.state !== 'in' || !group()) return;
     if (waiting && isOpen()) {
       await load();
       if (waiting && ready()) resume();
-    } else refresh();
+    } else load();
   });
   addEventListener('hashchange', move);
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, POLL);
+  // 캘린더를 열지 않아도 지도에 다음 일정이 보이게 가끔 확인합니다.
+  const peek = () => { if (!isOpen() && !document.hidden && me.state === 'in') load(); };
+  document.addEventListener('visibilitychange', peek);
+  setInterval(peek, 180_000);
   move();
 }
 

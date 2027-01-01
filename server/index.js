@@ -2,7 +2,7 @@ import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan } from './events.js';
 import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
-import { addComment, deleteComment, deleteNote, deletePost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
+import { addComment, deleteComment, deleteNote, deletePost, checkPost, likePost, listNotes, listPosts, saveNote, savePost } from './notes.js';
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
@@ -34,6 +34,7 @@ const ROUTES = Object.entries({
   'PUT /api/groups/*/posts/*': savePost,
   'DELETE /api/groups/*/posts/*': deletePost,
   'PUT /api/groups/*/posts/*/like': likePost,
+  'PUT /api/groups/*/posts/*/check': checkPost,
   'POST /api/groups/*/posts/*/comments': addComment,
   'DELETE /api/groups/*/posts/*/comments/*': deleteComment,
   'GET /api/notes': listNotes,

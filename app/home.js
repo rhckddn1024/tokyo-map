@@ -1,71 +1,120 @@
-/* 홈: 오늘 일정, 날씨, 여행 중에 자주 쓰는 도구 */
+/* 홈: 날씨, 오늘 일정, 자주 쓰는 도구, 근처 추천, 조사 요청 */
 import { group, me, onMe } from './me.js';
 import { homePlan } from './plan.js';
 import { canSave, missing } from './saved.js';
+import { scene, skyIcon } from './scene.js';
 import { ready as located } from './track.js';
-import { button, dateText, el, face, icon, link, today, utc } from './ui.js';
-import { weatherText } from './weather.js';
+import { button, clock, dateText, el, face, icon, link, today, utc } from './ui.js';
+import { weatherDays, weatherOn, wordOf } from './weather.js';
+import { loadWanted, wantedBox } from './wanted.js';
 
 const FIRST_DAY = '2027-01-07';
 const LAST_DAY = '2027-02-04';
+const WEEK = '일월화수목금토';
 const root = document.getElementById('home');
 const isOpen = () => /^#home(\/|$)/.test(location.hash);
-const days = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
+const between = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 let left = 0;
+let picked = null;
 
 function title() {
   const day = today();
-  if (day < FIRST_DAY) return `출발까지 ${days(day, FIRST_DAY)}일`;
-  return day > LAST_DAY ? '도쿄 여행' : `여행 ${days(FIRST_DAY, day) + 1}일째`;
+  if (day < FIRST_DAY) return `출발까지 ${between(day, FIRST_DAY)}일`;
+  return day > LAST_DAY ? '도쿄 여행' : `여행 ${between(FIRST_DAY, day) + 1}일째`;
+}
+
+// 그날 옷차림과 우산
+function tip({ high, low, rain }) {
+  if (rain !== null && rain >= 50) return '우산을 챙기세요';
+  if (low <= 0) return '아침저녁으로 영하까지 떨어져요. 장갑을 챙기세요';
+  if (high < 10) return '하루 종일 추워요. 두꺼운 겉옷을 입으세요';
+  return '낮에는 겉옷 하나면 괜찮아요';
 }
 
 function sky() {
   const day = today();
-  const dates = day < FIRST_DAY ? [[day, '오늘 도쿄'], [FIRST_DAY, '도착하는 날']] : [[day, '오늘'], [new Date(utc(day) + 864e5).toISOString().slice(0, 10), '내일']];
-  const list = dates.map(([date, name]) => [name, weatherText(date)]).filter(([, text]) => text);
-  if (!list.length) return null;
-  const source = Object.assign(link('', 'https://open-meteo.com/', '날씨 예보 Open-Meteo'), { target: '_blank', rel: 'noopener' });
-  return el('section', 'home-sky', el('dl', '', ...list.flatMap(([name, text]) => [el('dt', '', name), el('dd', '', text)])), source);
+  const date = picked && weatherOn(picked) ? picked : day;
+  const now = weatherOn(date);
+  const hour = Number(clock(Date.now()).slice(0, 2));
+  const night = date === day && (hour >= 17 || hour < 6);
+  const close = date === day && now?.hours.reduce((best, one) => (Math.abs(one[0] - hour) < Math.abs(best[0] - hour) ? one : best), now.hours[0]);
+  const code = close ? close[2] : now?.code ?? 0;
+  const view = scene(code, night);
+  const box = el('header', 'sky');
+  box.style.setProperty('--sky', view.sky);
+  box.style.setProperty('--sky-ink', view.ink);
+  const top = el('div', 'sky-top', el('div', '', el('h1', '', title()), el('p', '', `${date === day ? '오늘 ' : ''}${dateText(date)} 도쿄`)));
+  if (me.user) {
+    const profile = link('me-link', '#group/me', face(me.user));
+    profile.setAttribute('aria-label', `${me.user.name}, 프로필과 설정`);
+    top.append(profile);
+  }
+  box.append(view.svg, top);
+  if (!now) return [box];
+  box.append(el('div', 'sky-now', el('strong', '', `${close ? close[1] : now.high}°`), el('p', '', el('b', '', wordOf(code)), el('span', '', `최고 ${now.high}°, 최저 ${now.low}°`), now.rain !== null && el('span', '', `비 올 확률 ${now.rain}%`))));
+  const hours = el('ol', 'sky-hours', ...now.hours.map(([at, temp, one, rain]) => el('li', '', el('small', '', `${at}시`), skyIcon(one, at >= 18 || at < 6), el('b', '', `${temp}°`), now.hours.some(item => item[3] >= 30) && el('small', 'wet', rain >= 30 ? `${rain}%` : ''))));
+  const strip = el('div', 'sky-days');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', '날짜별 예보');
+  for (const one of weatherDays().filter(item => item >= day)) {
+    const { code: look, high, low, rain } = weatherOn(one);
+    const at = utc(one);
+    const node = button('', '', () => { picked = one; draw(); });
+    node.setAttribute('aria-pressed', one === date);
+    node.setAttribute('aria-label', `${dateText(one)} ${wordOf(look)}, 최고 ${high}도, 최저 ${low}도`);
+    node.append(el('small', '', one === day ? '오늘' : WEEK[at.getUTCDay()]), el('span', '', `${at.getUTCMonth() + 1}/${at.getUTCDate()}`), skyIcon(look), el('b', '', `${high}°`), el('small', '', `${low}°`), el('small', 'wet', rain >= 30 ? `${rain}%` : ''));
+    strip.append(node);
+  }
+  return [box, el('section', 'sky-more', el('p', 'sky-tip', tip(now)), hours, strip)];
 }
 
-function tool(name, text, action) {
+function tool(name, text, color, action) {
   const node = button('', '', action);
-  node.append(icon(name), el('span', '', text));
+  const mark = el('i', '', icon(name));
+  mark.style.setProperty('--c', color);
+  node.append(mark, el('span', '', text));
   return node;
 }
 
 function tools() {
-  const app = () => window.app;
+  const app = window.app;
   const back = () => { location.hash = '#home'; };
   return el('div', 'home-tools',
-    tool('won', '엔화 계산', () => app()?.openWon()),
-    tool('talk', '일본어·긴급 전화', () => app()?.openTalk()),
-    tool('conv', '편의점 찾기', () => app()?.findStore('conv')),
-    located() ? tool('home', '숙소로 가는 길', () => app()?.openWay({ from: app().here(), to: { g: app().home(), name: '숙소' }, back })) : tool('drug', '약국 찾기', () => app()?.findStore('drug')));
+    tool('won', '엔화 계산', 'var(--mart)', () => app.openWon()),
+    tool('talk', '일본어', 'var(--bath)', () => app.openTalk()),
+    tool('phone', '긴급 전화', 'var(--food)', () => app.openTalk('전화')),
+    tool('conv', '편의점', 'var(--conv)', () => app.findStore('conv')),
+    located() ? tool('home', '숙소 가기', 'var(--cafe)', () => app.openWay({ from: app.here(), to: { g: app.home(), name: '숙소' }, back })) : tool('drug', '약국', 'var(--drug)', () => app.findStore('drug')));
+}
+
+function picks() {
+  const list = window.app.picks();
+  if (!list.length) return null;
+  return el('section', 'home-part', el('div', 'home-title', el('h2', '', '숙소 근처 추천'), link('', '#', '지도 보기')), el('ul', 'home-cards', ...list.map(place => {
+    const node = button('', '', () => window.app.openPlace(place.id));
+    node.append(Object.assign(el('img'), { src: place.i[0][0], alt: '', loading: 'lazy' }), el('b', '', place.k), el('small', '', [place.tg?.[0], `★ ${place.gs.toFixed(1)}`].filter(Boolean).join(', ')), el('small', '', place.ride ? `전철 ${place.ride}분` : `걸어서 ${place.min}분`));
+    return el('li', '', node);
+  })));
 }
 
 export function draw() {
   if (!isOpen()) return;
-  const day = today();
   const top = root.scrollTop;
-  const head = el('header', 'head home-head', el('div', '', el('h1', '', title()), el('p', '', dateText(day))));
-  if (me.user) {
-    const profile = link('me-link', '#group/me', face(me.user));
-    profile.setAttribute('aria-label', `${me.user.name}, 프로필과 설정`);
-    head.append(profile);
-  }
-  const offer = left > 0 && link('home-row', '#group/me', icon('down'), el('span', '', el('b', '', '지도와 사진 미리 받기'), el('small', '', '와이파이에서 받아 두면 인터넷이 없어도 볼 수 있어요')), icon('next'));
-  root.replaceChildren(...[head, sky(), tools(), ...homePlan(), me.state === 'in' && group() && offer].filter(Boolean));
+  const [days, cards] = ['.sky-days', '.home-cards'].map(name => root.querySelector(name)?.scrollLeft ?? 0);
+  const offer = me.state === 'in' && group() && left > 0 && link('home-row', '#group/me', icon('down'), el('span', '', el('b', '', '지도와 사진 미리 받기'), el('small', '', '인터넷이 없어도 볼 수 있어요')), icon('next'));
+  root.replaceChildren(...[...sky(), tools(), ...homePlan(), picks(), wantedBox(), offer].filter(Boolean));
   root.scrollTop = top;
+  if (root.querySelector('.sky-days')) root.querySelector('.sky-days').scrollLeft = days;
+  if (root.querySelector('.home-cards')) root.querySelector('.home-cards').scrollLeft = cards;
 }
 
 export function start() {
-  onMe(draw);
+  const check = () => { if (canSave()) missing().then(list => { if (left !== list.length) { left = list.length; draw(); } }).catch(() => {}); };
+  onMe(() => { draw(); loadWanted(); });
   document.addEventListener('plan-change', draw);
-  addEventListener('hashchange', () => { if (isOpen()) { draw(); check(); } });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
-  setInterval(draw, 60_000);
-  const check = () => { if (canSave()) missing().then(list => { left = list.length; draw(); }).catch(() => {}); };
+  addEventListener('hashchange', () => { if (isOpen()) { picked = null; draw(); check(); loadWanted(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); loadWanted(); } });
+  setInterval(draw, 300_000);
   draw();
   check();
 }

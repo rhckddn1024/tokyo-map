@@ -319,8 +319,8 @@ async function shareDays(days) {
 /* 홈에 보이는 일정. 여행 전에는 일정이 있는 첫날을, 여행 중에는 오늘을 보여 줍니다. */
 const tellHome = () => document.dispatchEvent(new Event('plan-change'));
 export function homePlan() {
-  if (me.state === 'out') return [el('section', 'home-empty', el('h2', '', '오늘 일정'), el('p', 'sub', '로그인하면 가족과 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '로그인'))];
-  if (me.state === 'in' && !group()) return [el('section', 'home-empty', el('h2', '', '오늘 일정'), el('p', 'sub', '그룹을 만들거나 가입하면 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '그룹 시작하기'))];
+  if (me.state === 'out') return [el('section', 'home-part', el('h2', '', '오늘 일정'), el('p', 'sub', '로그인하면 가족과 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '로그인'))];
+  if (me.state === 'in' && !group()) return [el('section', 'home-part', el('h2', '', '오늘 일정'), el('p', 'sub', '그룹을 만들거나 가입하면 함께 짠 일정이 여기에 보여요.'), link('btn key', '#group', '그룹 시작하기'))];
   if (!ready()) return [];
   const now = today();
   const days = [...new Set(plan.events.filter(event => !event.gone && event.date >= now).map(event => event.date))].sort();
@@ -336,8 +336,12 @@ export function homePlan() {
   const timed = events.filter(event => event.start);
   const rows = events.map(event => {
     const closed = closedText(event);
-    const row = button(`agenda-row${over(event) ? ' over' : ''}`, '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
-    row.append(el('time', '', event.start ?? '미정'), el('span', '', event.title, on(event) && el('em', '', '지금'), closed && el('small', 'plan-closed', closed)));
+    const row = button(`home-event${over(event) ? ' over' : ''}`, '', () => (located(event) ? openEventPlace(event) : openInfo(event)));
+    const place = event.place && window.app.place(event.place);
+    const shot = place?.i?.[0]?.[0];
+    const pic = shot ? Object.assign(el('img', 'home-pic'), { src: shot, alt: '', loading: 'lazy' }) : el('i', `home-pic ${place?.c ?? ''}`, icon(place?.c ?? 'calendar'));
+    row.append(pic, el('span', '', el('b', '', event.title), el('small', '', [event.start ?? '시간 미정', minutesText(event.min)].join(', ')), closed && el('small', 'plan-closed', closed)));
+    if (on(event)) row.append(el('em', '', '지금'));
     const before = event === timed[0] ? goOut(event) : event.start && event === timed.find(one => !over(one) && !on(one)) && drawMove(timed[timed.indexOf(event) - 1], event);
     return [before && !over(event) && before, el('li', '', row)];
   }).flat().filter(Boolean);
@@ -345,7 +349,7 @@ export function homePlan() {
   const next = date === now && inTrip(tomorrow) && eventsOn(tomorrow).length > 0 && link('home-row', `#plan/${tomorrow}`, icon('calendar'), el('span', '', el('b', '', '내일 일정'), el('small', '', eventsOn(tomorrow).map(event => event.title).join(', '))), icon('next'));
   const body = events.length ? el('ul', 'home-list', ...rows) : el('p', 'sub', '아직 일정이 없어요.');
   const acts = !events.length && inTrip(date) && el('div', 'plan-add', button('btn wide', '코스 짜기', () => openCourse(date)), button('btn key wide', '일정 추가', () => openForm(null, { date })));
-  return [el('section', 'home-plan', head, body, acts), next, bookingButton()].filter(Boolean);
+  return [el('section', 'home-part', head, body, acts, next, bookingButton())];
 }
 
 /* 순서 정리: 왔다 갔다 하지 않게 하루 일정의 순서와 시각을 다시 짭니다. */

@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * app/sw.js의 TILES와 PHOTOS 버전을 앱을 만들 때 적어 두고(assets/versions.txt), 웹의 버전이 더 새로우면 쓰지 않는다.
  */
 final class Pack {
-    private static final Pattern HEAVY = Pattern.compile("/((?:way|bld|walk)/\\d+-\\d+\\.json|shops\\.json|img/[\\w/.-]+|voice/\\d+\\.mp3)");
+    private static final Pattern HEAVY = Pattern.compile("/((?:way|bld|walk)/\\d+-\\d+\\.json|shops\\.json|img/[\\w/.-]+|voice/[wm]\\d+\\.mp3)");
     static String[] own;
 
     private Pack() {}

@@ -1,6 +1,7 @@
 import { addEvent, editEvent, getPlan, groupFavs, keepShots, keptShot, offlineSince, photoUrl, saveShots } from './api.js';
 import { attachBox } from './attach.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
+import { bookBox, openBooking } from './booking.js';
 import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { bestOrder, travel, walkThrough } from './route.js';
 import { meters } from './stay.js';
@@ -207,37 +208,6 @@ function openShots(event) {
   fill(dialog, `${event.title} 사진`, () => dialog.close(), el('p', 'sub', '예약 확인 화면이나 표를 넣어 두세요. 그룹 사람 모두가 볼 수 있고, 인터넷이 없어도 열려요.'), box.strip, box.tools, alert, keep);
 }
 
-/* AI 비서 앱 피클에 예약을 부탁합니다. 공개된 연동 방법이 없어서 부탁할 글을 만들어 복사하고 앱을 엽니다. */
-const PICKLE = /iPhone|iPad/.test(navigator.userAgent) ? 'https://apps.apple.com/app/id6795790129' : 'https://play.google.com/store/apps/details?id=com.pickle.client';
-function openPickle(place, when = {}) {
-  const dialog = openSheet();
-  const days = [];
-  for (let day = today() > FIRST_DAY ? today() : FIRST_DAY; day <= LAST_DAY; day = shift(day, 1)) days.push([day, dateText(day)]);
-  const date = select('date', days, when.date ?? lastDay);
-  const start = select('start', timeOptions(when.start ?? '18:00').slice(1), when.start ?? '18:00');
-  const many = select('many', Array.from({ length: 10 }, (_, i) => [String(i + 1), `${i + 1}명`]), String(Math.min(10, Math.max(2, group()?.members.length ?? 2))));
-  const text = Object.assign(el('textarea', 'input area pickle-text'), { rows: 8 });
-  const write = () => {
-    const [, month, day] = date.value.split('-').map(Number);
-    text.value = [`도쿄에 있는 가게 예약을 부탁해.`, `가게: ${place.j || place.k} (${place.k})`, place.a && `주소: ${place.a}`, `날짜: 2027년 ${month}월 ${day}일, 일본 시간 ${start.value}`, `인원: ${many.value}명`, place.bk && `예약 페이지: ${place.bk[0]}`,
-      '인터넷으로 예약이 안 되면 가게에 일본어로 전화해 줘. 그 시간이 안 되면 바로 예약하지 말고 가능한 시간부터 알려 줘. 예약금이나 취소 수수료가 있으면 먼저 물어봐 줘. 예약이 되면 예약 번호와 확인 화면을 보내 줘.'].filter(Boolean).join('\n');
-  };
-  for (const node of [date, start, many]) node.addEventListener('change', write);
-  write();
-  const alert = alertLine();
-  const go = button('btn key wide', '복사하고 피클 열기', async () => {
-    try { await navigator.clipboard.writeText(text.value); } catch {
-      text.select();
-      if (!document.execCommand('copy')) { alert.textContent = '복사하지 못했어요. 글을 길게 눌러 직접 복사해 주세요'; return; }
-    }
-    showToast('복사했어요. 피클 대화창에 붙여 넣어 주세요');
-    dialog.close();
-    Object.assign(link('', PICKLE), { target: '_blank', rel: 'noopener' }).click();
-  });
-  fill(dialog, '피클에 예약 부탁', () => dialog.close(), el('p', 'sub', '전화로만 예약받는 일본 가게에도 일본어로 대신 전화해 주는 AI 앱이에요. 아래 글을 피클 대화창에 붙여 넣으면 돼요.'),
-    el('div', 'pair', field('날짜', date), field('시각', start)), field('인원', many), field('보낼 글', text), alert, go);
-}
-
 function openInfo(event) {
   const dialog = openSheet();
   const rows = [
@@ -318,12 +288,12 @@ function openBookings() {
       if (!done && !shotsOf(saved).length) showToast('예약 확인 화면을 넣어 둘까요?', button('text', '사진 넣기', () => openShots(saved)));
     }));
     mark.setAttribute('aria-label', `${event.title} ${done ? '예약 완료 취소' : '예약했어요'}`);
-    const go = place.bk && Object.assign(link('btn', place.bk[0], '예약 페이지'), { target: '_blank', rel: 'noopener' });
-    const ask = !done && button('btn', '피클에 부탁', () => openPickle(place, event));
+    const go = place.bk?.[0] && Object.assign(link('btn', place.bk[0], '예약 페이지'), { target: '_blank', rel: 'noopener' });
+    const ask = !done && button('btn', '예약 방법', () => openBooking(place, { ...event, many: group()?.members.length }));
     return el('li', '', name, el('div', 'book-acts', !done && go, ask, mark));
   }));
   show();
-  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '예약 페이지에서 직접 하거나 피클에 맡기고, 끝나면 표시해 두세요. 확인 화면을 사진으로 넣으면 그룹 사람 모두가 볼 수 있어요.'), list, alert);
+  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '예약 페이지나 전화로 예약하고, 끝나면 표시해 두세요. 확인 화면을 사진으로 넣으면 그룹 사람 모두가 볼 수 있어요.'), list, alert);
 }
 
 function drawEvent(event, clash) {
@@ -1059,11 +1029,8 @@ document.addEventListener('place-open', ({ detail: { id, spot, slot } }) => {
   const add = button('btn', '일정에 추가', () => addFromPlace(place ? { title: place.k, place: place.id } : { title: spot.name ?? '', lat: spot.lat, lng: spot.lng }, add));
   add.setAttribute('aria-label', `${place ? place.k : '이 위치를'} 일정에 추가`);
   slot.replaceChildren(add);
-  if (place && (booking(place) || place.c === 'food')) {
-    const ask = button('btn wide book-go', '피클에 예약 부탁', () => openPickle(place, opened && opened.place === id ? opened : undefined));
-    const row = slot.parentElement;
-    row.after(ask);
-  }
+  const box = place && bookBox(place, booking(place), { ...(opened?.place === id ? opened : {}), many: Math.min(10, Math.max(2, group()?.members.length ?? 5)) });
+  if (box) slot.parentElement.after(box);
   if (opened && (id ? opened.place === id : opened.lat === spot.lat && opened.lng === spot.lng)) {
     const head = slot.closest('#detail')?.querySelector('.dh');
     if (head) head.after(drawNote(opened));

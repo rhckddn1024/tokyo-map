@@ -1,7 +1,7 @@
-/* 조사하기: 지도에 없는 곳을 요청합니다. 한 시간마다 요청을 모아 조사하고, 결과는 asked.json에 적힙니다. */
+/* 조사하기: 이름을 적으면 먼저 지도에서 찾아 보여 주고, 없으면 조사를 요청합니다. 하루 세 번 요청을 모아 조사하고, 결과는 asked.json에 적힙니다. */
 import { deletePost, getWanted, savePost } from './api.js';
 import { group, me } from './me.js';
-import { alertLine, ago, ask, button, el, field, fill, input, openSheet, run, showToast } from './ui.js';
+import { alertLine, ago, ask, button, el, field, fill, icon, input, openSheet, run, showToast } from './ui.js';
 
 let list = [];
 let done = {};
@@ -44,12 +44,44 @@ export function openWanted(known = {}) {
   if (me.state !== 'in' || !group()) { location.hash = '#group'; return; }
   const dialog = openSheet();
   const alert = alertLine();
-  const name = input({ name: 'name', maxLength: 60, placeholder: '예: 이치란 시부야점', required: true, autocomplete: 'off' });
+  const name = input({ name: 'name', maxLength: 60, placeholder: '가게 이름이나 메뉴', required: true, autocomplete: 'off' });
   const hint = input({ name: 'hint', maxLength: 300, placeholder: '동네, 인스타그램이나 구글 지도 링크', autocomplete: 'off' });
   name.value = (known.name ?? '').slice(0, 60);
   hint.value = (known.hint ?? '').slice(0, 300);
+  // 이름을 적는 동안 이미 있는 곳을 찾습니다. 늦게 온 결과는 버립니다.
+  const found = el('div', 'wanted-found');
+  found.setAttribute('aria-live', 'polite');
+  let turn = 0;
+  let wait = 0;
+  let auto = '';
+  const spot = (place, text, mark, action) => {
+    const node = button('spot', '', action);
+    node.append(el('i', place.c, icon(place.c)), el('span', '', el('b', '', place.k), el('small', '', text)), mark);
+    return el('li', '', node);
+  };
+  const far = place => (place.min <= 45 ? `걸어서 ${place.min}분` : `${(place.d / 1000).toFixed(1)}km`);
+  const search = async () => {
+    const mine = ++turn;
+    const text = name.value.trim();
+    if (text.length < 2 || /^https?:/.test(text) || !window.app?.lookup) { found.replaceChildren(); return; }
+    const { known: here, rest } = await window.app.lookup(text);
+    if (mine !== turn) return;
+    found.replaceChildren(...[
+      here.length > 0 && el('h3', 'wanted-title', '지도에 있는 곳'),
+      here.length > 0 && el('ul', 'spots', ...here.map(place => spot(place, [place.gs && `★ ${place.gs.toFixed(1)}`, far(place), place.w].filter(Boolean).join(', '), icon('next'), () => { dialog.close(); window.app.openPlace(place.id); }))),
+      rest.length > 0 && el('h3', 'wanted-title', '아직 조사하지 않은 곳'),
+      rest.length > 0 && el('ul', 'spots', ...rest.map(place => spot(place, [place.kind, place.j !== place.k && place.j, far(place)].filter(Boolean).join(', '), icon('plus'), () => {
+        name.value = (place.k === place.j ? place.k : `${place.k} (${place.j})`).slice(0, 60);
+        hint.value = auto = `${place.kind}, ${place.g.join(', ')}`;
+        turn++;
+        found.replaceChildren(el('p', 'sub', '위치까지 넣었어요. 아래 단추를 누르면 이 가게를 조사해요.'));
+        send.scrollIntoView({ block: 'nearest' });
+      }))),
+      !here.length && !rest.length && el('p', 'sub', '지도에 없는 곳이에요. 아래에서 조사를 요청하세요.'),
+    ].filter(Boolean));
+  };
   const send = button('btn key wide', '조사 요청', () => form.requestSubmit());
-  const form = el('form', 'form', field('이름', name), field('위치나 링크 (선택)', hint), alert, send);
+  const form = el('form', 'form', field('이름', name), found, field('위치나 링크 (선택)', hint), alert, send);
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!name.value.trim()) { alert.textContent = '이름을 적어 주세요'; name.focus(); return; }
@@ -57,12 +89,13 @@ export function openWanted(known = {}) {
       await savePost(group().id, crypto.randomUUID(), { body: '', places: [{ kind: 'wanted', name: name.value.trim(), hint: hint.value.trim() }] });
       await loadWanted();
       dialog.close();
-      showToast('요청했어요. 한두 시간 뒤에 확인해 보세요');
+      showToast('요청했어요. 다음 확인 때 조사해서 넣어요');
     });
   });
+  name.addEventListener('input', () => { if (auto && hint.value === auto) hint.value = auto = ''; clearTimeout(wait); wait = setTimeout(search, 200); });
   const items = el('ul', 'wanted', ...list.map(item => row(item, true)));
-  fill(dialog, '지도에 없는 곳 조사하기', () => dialog.close(),
-    el('p', 'sub', '위치, 영업시간, 가격, 후기를 찾아서 지도에 추가해요. 한 시간마다 확인하니 한두 시간쯤 걸려요. 적은 내용은 공개되니 개인 정보는 쓰지 마세요.'),
+  fill(dialog, '조사하기', () => dialog.close(),
+    el('p', 'sub', '지도에 없는 곳은 위치, 영업시간, 가격, 후기를 찾아서 넣어요. 오전 7시, 오후 3시, 오후 11시쯤 요청을 확인해요. 적은 내용은 공개되니 개인 정보는 쓰지 마세요.'),
     form, list.length > 0 && el('h3', 'wanted-title', '요청한 곳'), list.length > 0 && items);
 }
 

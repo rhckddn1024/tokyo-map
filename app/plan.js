@@ -63,7 +63,7 @@ function drawAgenda() {
   const past = days.filter(date => date < today());
   const list = el('ol', 'agenda', ...days.filter(date => date >= today()).map(drawOne));
   const more = past.length > 0 && button('btn agenda-more', `지난 일정 ${past.length}일 보기`, () => { list.prepend(...past.map(drawOne)); more.remove(); });
-  return [...head, more, list, el('div', 'plan-add', button('btn wide', '전체 일정 보내기', () => shareDays(days)))].filter(Boolean);
+  return [...head, bookingButton(), more, list, el('div', 'plan-add', button('btn wide', '전체 일정 보내기', () => shareDays(days)))].filter(Boolean);
 }
 
 function drawCalendar() {
@@ -96,7 +96,7 @@ function drawCalendar() {
   }
   const members = el('ul', 'plan-who', ...group().members.map(member => el('li', '', face(member, 'tiny'), member.name)));
   members.setAttribute('aria-label', '일정을 추가한 사람의 색');
-  return [pageHead('캘린더', groupSwitch()), viewPicker(), group().members.length > 1 && members, week, grid].filter(Boolean);
+  return [pageHead('캘린더', groupSwitch()), viewPicker(), group().members.length > 1 && members, week, grid, bookingButton()].filter(Boolean);
 }
 
 function onHold(node, action) {
@@ -181,8 +181,43 @@ function closedText({ place, date, start, min }) {
 const booking = place => {
   const text = place ? `${place.o} / ${place.h} / ${place.p}`.replace(/카페는 예약이 필요/g, '') : '';
   if (/예매[가를]? ?(꼭 )?필요|예매 필수|온라인으로 예매/.test(text)) return '예매가 필요해요';
-  return /예약이? ?(꼭 )?필요|예약이? 필수|예약제|예약하고 가세요/.test(text) ? '예약이 필요해요' : '';
+  if (/예약이? ?(꼭 )?필요|예약이? 필수|예약제|예약하고 가세요/.test(text)) return '예약이 필요해요';
+  if (/매진|미리 예매|예매 (평일 |성인 )?\d/.test(text)) return '미리 예매하는 게 좋아요';
+  return /예약하세요|예약하고 가는 게/.test(text) ? '미리 예약하는 게 좋아요' : '';
 };
+
+/* 예약할 곳: 남은 일정 가운데 예약이나 예매가 필요한 곳을 모읍니다. 마친 표시는 일정 메모에 적어서 그룹 모두가 봅니다. */
+const DONE = '예약 완료';
+const booked = event => event.memo.split('\n').includes(DONE);
+const toBook = () => plan.events
+  .filter(event => !event.gone && event.date >= today() && booking(event.place && window.app.place(event.place)))
+  .sort((a, b) => (a.date + (a.start ?? '')).localeCompare(b.date + (b.start ?? '')));
+function bookingButton() {
+  const list = toBook();
+  if (!list.length) return null;
+  const left = list.filter(event => !booked(event)).length;
+  return el('div', 'plan-book', button('btn wide', left ? `예약할 곳 ${left}곳` : `예약 ${list.length}곳 모두 완료`, openBookings));
+}
+function openBookings() {
+  const dialog = openSheet();
+  const list = el('ol', 'order course');
+  const alert = alertLine();
+  const show = () => list.replaceChildren(...toBook().map(event => {
+    const place = window.app.place(event.place);
+    const done = booked(event);
+    const name = button('book-name', '', () => { dialog.close(); openEventPlace(event); });
+    name.append(el('b', '', event.title), el('small', '', `${dateText(event.date)} ${event.start ?? '시간 미정'}`), el('small', done ? '' : 'plan-closed', done ? DONE : booking(place)));
+    const mark = button(done ? 'btn' : 'btn key', done ? '취소' : '예약했어요', () => run(dialog, alert, async () => {
+      const memo = done ? event.memo.split('\n').filter(line => line !== DONE).join('\n') : [event.memo, DONE].filter(Boolean).join('\n');
+      accept(await change(event, { memo }));
+      show();
+    }));
+    mark.setAttribute('aria-label', `${event.title} ${done ? '예약 완료 취소' : '예약했어요'}`);
+    return el('li', '', name, mark);
+  }));
+  show();
+  fill(dialog, '예약할 곳', () => dialog.close(), el('p', 'sub', '이름을 누르면 장소 정보와 링크를 볼 수 있어요. 예약을 마치고 표시하면 그룹 사람들에게도 보여요.'), list, alert);
+}
 
 function drawEvent(event, clash) {
   const place = event.place && window.app.place(event.place);
@@ -196,7 +231,7 @@ function drawEvent(event, clash) {
   const body = el('span', 'plan-body', el('b', '', event.title), el('small', '', `${minutesText(event.min)}${clash ? ', 앞 일정과 시간이 겹쳐요' : ''}`));
   const closed = closedText(event);
   if (closed) body.append(el('span', 'plan-closed', icon('warn'), closed));
-  if (place && booking(place)) body.append(el('span', 'plan-closed', icon('warn'), booking(place)));
+  if (place && booking(place) && !booked(event)) body.append(el('span', 'plan-closed', icon('warn'), booking(place)));
   if (event.memo) body.append(el('span', 'plan-memo', event.memo));
   body.append(el('span', 'plan-by', face(who, 'tiny'), `${who.name} 추가`));
   const row = button('plan-row', '', () => (located(event) ? openEventPlace(event) : openInfo(event)));

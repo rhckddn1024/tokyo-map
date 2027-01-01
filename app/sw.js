@@ -1,6 +1,6 @@
 // 앱 파일과 장소 데이터는 처음 열 때, 사진은 한 번 본 것부터 저장한다.
 // 저장 방식을 바꾸면 버전 숫자를 올린다.
-const CACHE='tokyo-map-v33';
+const CACHE='tokyo-map-v34';
 // 지도 칸(골목, 건물)은 크기가 커서 따로 둔다. tools/basemap.py를 다시 돌렸을 때만 숫자를 올린다.
 const TILES='tokyo-tiles-1';
 // 숙소에서 가까운 칸은 처음에 받아 두고, 나머지는 지도에서 본 곳만 저장한다.

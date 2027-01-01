@@ -100,3 +100,5 @@
 .plan-add .btn{min-width:0;padding-inline:8px}
 .course .btn{flex:none;min-height:44px}
 .course .plan-closed{color:var(--food)}
+.plan-book{padding:12px 20px 16px}
+.book-name{flex:1;min-width:0;min-height:44px;padding:0;text-align:left}

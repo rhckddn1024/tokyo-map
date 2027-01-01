@@ -1,11 +1,306 @@
 {
-"세븐일레븐":[["img/248.webp",640,480,"LERK","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:7-Eleven_store_Toyosu_store_Tokyo_Japan_20140319.jpg",1],["img/249.webp",640,480,"Corpse Reviver","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Interior_of_Seven-Eleven.jpg",1],["img/250.webp",640,427,"Rebirth10","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:SEVEN-Bank_ATM_at_Osaka.jpg",1]],
-"로손":[["img/251.webp",640,427,"Rsa","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:LAWSON_Ino_Ekimae_Store_20210807.jpg",1],["img/252.webp",640,427,"京浜にけ","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Kawasaki_Lawson_Shukugawara_201804.jpg",1]],
-"패밀리마트":[["img/253.webp",427,640,"Asacyan","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:FamilyMart_kinosaki_01.JPG",1],["img/254.webp",640,479,"Tokumeigakarinoaoshima","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:FamilyMart_Osaka_Business_Park_store.jpg",1]],
-"미니스톱":[["img/255.webp",640,480,"Miyuki Meinaka","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Ministop_Mie_Univ._Shop.jpg",1]],
-"로손 스토어 100":[["img/256.webp",640,480,"Kirakirameister","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:LAWSON_STORE_100_Ibaraki_Tamakushi.JPG",1],["img/257.webp",640,360,"運転太郎","CC BY 3.0","https://commons.wikimedia.org/wiki/File:%E3%83%AD%E3%83%BC%E3%82%BD%E3%83%B3_%EF%BC%AC%EF%BC%B3_%E5%85%AB%E7%8E%8B%E5%AD%90%E4%B8%87%E7%94%BA_-_panoramio.jpg",1]],
-"데일리 야마자키":[["img/258.webp",640,482,"Chacmool","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Daily_Yamazaki-HimejiBesshosado_Sep_2025.jpg",1],["img/259.webp",640,480,"Ono inafu gt7","CC0","https://commons.wikimedia.org/wiki/File:%E3%83%87%E3%82%A4%E3%83%AA%E3%83%BC%E3%83%A4%E3%83%9E%E3%82%B6%E3%82%AD.jpg",1]],
-"뉴데이즈":[["img/260.webp",640,427,"MaedaAkihiko","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:JRE_Shin-Kiba-STA_NEWDAYS.jpg",1],["img/261.webp",640,427,"MaedaAkihiko","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:JRE_Shinjuku-STA_Platform3-4_KIOSK.jpg",1]],
-"마쓰모토키요시":[["img/262.webp",640,480,"Corpse Reviver","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Matsumoto_KiYoshi_Himeji-Ekimae_01.jpg",1],["img/263.webp",640,480,"ITA-ATU","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Matukiyo_Musashino-yahatacho.JPG",1]],
-"돈키호테":[["img/264.webp",640,429,"Aimaimyi","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Don_Quijote_Headquarters_-01.jpg",1],["img/265.webp",640,480,"毒島みるく","CC0","https://commons.wikimedia.org/wiki/File:Product_display_in_Don_Quijote_Shibuya_branch.jpg",1]]
+ "세븐일레븐": [
+  [
+   "img/248.webp",
+   640,
+   480,
+   "LERK",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:7-Eleven_store_Toyosu_store_Tokyo_Japan_20140319.jpg",
+   1
+  ],
+  [
+   "img/249.webp",
+   640,
+   480,
+   "Corpse Reviver",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Interior_of_Seven-Eleven.jpg",
+   1
+  ],
+  [
+   "img/250.webp",
+   640,
+   427,
+   "Rebirth10",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:SEVEN-Bank_ATM_at_Osaka.jpg",
+   1
+  ]
+ ],
+ "로손": [
+  [
+   "img/251.webp",
+   640,
+   427,
+   "Rsa",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:LAWSON_Ino_Ekimae_Store_20210807.jpg",
+   1
+  ],
+  [
+   "img/252.webp",
+   640,
+   427,
+   "京浜にけ",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Kawasaki_Lawson_Shukugawara_201804.jpg",
+   1
+  ]
+ ],
+ "패밀리마트": [
+  [
+   "img/253.webp",
+   427,
+   640,
+   "Asacyan",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:FamilyMart_kinosaki_01.JPG",
+   1
+  ],
+  [
+   "img/254.webp",
+   640,
+   479,
+   "Tokumeigakarinoaoshima",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:FamilyMart_Osaka_Business_Park_store.jpg",
+   1
+  ]
+ ],
+ "미니스톱": [
+  [
+   "img/255.webp",
+   640,
+   480,
+   "Miyuki Meinaka",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:Ministop_Mie_Univ._Shop.jpg",
+   1
+  ]
+ ],
+ "로손 스토어 100": [
+  [
+   "img/256.webp",
+   640,
+   480,
+   "Kirakirameister",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:LAWSON_STORE_100_Ibaraki_Tamakushi.JPG",
+   1
+  ],
+  [
+   "img/257.webp",
+   640,
+   360,
+   "運転太郎",
+   "CC BY 3.0",
+   "https://commons.wikimedia.org/wiki/File:%E3%83%AD%E3%83%BC%E3%82%BD%E3%83%B3_%EF%BC%AC%EF%BC%B3_%E5%85%AB%E7%8E%8B%E5%AD%90%E4%B8%87%E7%94%BA_-_panoramio.jpg",
+   1
+  ]
+ ],
+ "데일리 야마자키": [
+  [
+   "img/258.webp",
+   640,
+   482,
+   "Chacmool",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:Daily_Yamazaki-HimejiBesshosado_Sep_2025.jpg",
+   1
+  ],
+  [
+   "img/259.webp",
+   640,
+   480,
+   "Ono inafu gt7",
+   "CC0",
+   "https://commons.wikimedia.org/wiki/File:%E3%83%87%E3%82%A4%E3%83%AA%E3%83%BC%E3%83%A4%E3%83%9E%E3%82%B6%E3%82%AD.jpg",
+   1
+  ]
+ ],
+ "뉴데이즈": [
+  [
+   "img/260.webp",
+   640,
+   427,
+   "MaedaAkihiko",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:JRE_Shin-Kiba-STA_NEWDAYS.jpg",
+   1
+  ],
+  [
+   "img/261.webp",
+   640,
+   427,
+   "MaedaAkihiko",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:JRE_Shinjuku-STA_Platform3-4_KIOSK.jpg",
+   1
+  ]
+ ],
+ "마쓰모토키요시": [
+  [
+   "img/262.webp",
+   640,
+   480,
+   "Corpse Reviver",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Matsumoto_KiYoshi_Himeji-Ekimae_01.jpg",
+   1
+  ],
+  [
+   "img/263.webp",
+   640,
+   480,
+   "ITA-ATU",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Matukiyo_Musashino-yahatacho.JPG",
+   1
+  ]
+ ],
+ "돈키호테": [
+  [
+   "img/264.webp",
+   640,
+   429,
+   "Aimaimyi",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Don_Quijote_Headquarters_-01.jpg",
+   1
+  ],
+  [
+   "img/265.webp",
+   640,
+   480,
+   "毒島みるく",
+   "CC0",
+   "https://commons.wikimedia.org/wiki/File:Product_display_in_Don_Quijote_Shibuya_branch.jpg",
+   1
+  ]
+ ],
+ "교무슈퍼": [
+  [
+   "img/266.webp",
+   640,
+   480,
+   "日本語版ウィキペディアのHanasakijijiiさん",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:%E6%A5%AD%E5%8B%99%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E7%A6%8F%E7%94%9F%E5%BA%97.JPG",
+   1
+  ],
+  [
+   "img/267.webp",
+   640,
+   480,
+   "日本語版ウィキペディアのHanasakijijiiさん",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:%E6%A5%AD%E5%8B%99%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E5%9B%BD%E7%AB%8B%E5%BC%81%E5%A4%A9%E9%80%9A%E3%82%8A%E5%BA%97.JPG",
+   1
+  ]
+ ],
+ "라이프": [
+  [
+   "img/268.webp",
+   640,
+   480,
+   "Tokumeigakarinoaoshima",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:Yumesse.jpg",
+   1
+  ]
+ ],
+ "마이바스켓": [
+  [
+   "img/269.webp",
+   640,
+   480,
+   "Ninosan",
+   "CC0",
+   "https://commons.wikimedia.org/wiki/File:AEON_mybascket.JPG",
+   1
+  ],
+  [
+   "img/270.webp",
+   640,
+   480,
+   "Hishioh (talk)hishioh",
+   "퍼블릭 도메인",
+   "https://commons.wikimedia.org/wiki/File:Mybascket.jpg",
+   1
+  ]
+ ],
+ "오케이": [
+  [
+   "img/271.webp",
+   640,
+   360,
+   "LERK",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:OK_corporation_Yotsugi_store_20200730_172256.jpg",
+   1
+  ],
+  [
+   "img/272.webp",
+   640,
+   480,
+   "Thirteen-fri",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:OK_Minatomirai_02.jpg",
+   1
+  ]
+ ],
+ "세이조이시이": [
+  [
+   "img/273.webp",
+   640,
+   480,
+   "Fotoinjp",
+   "CC BY 4.0",
+   "https://commons.wikimedia.org/wiki/File:Abeno_CUES_TOWN_%E6%88%90%E5%9F%8E%E7%9F%B3%E4%BA%95_2025.jpg",
+   1
+  ],
+  [
+   "img/274.webp",
+   640,
+   480,
+   "MASA",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Seijyo-Seijyo-Ishii_Mart_at_Whity_Umeda.jpg",
+   1
+  ]
+ ],
+ "선드러그": [
+  [
+   "img/275.webp",
+   480,
+   640,
+   "Kentin",
+   "CC BY-SA 3.0",
+   "https://commons.wikimedia.org/wiki/File:Sun_drug_shibuya_branch_shop_2014.jpg",
+   1
+  ]
+ ],
+ "다이코쿠 드러그": [
+  [
+   "img/277.webp",
+   640,
+   433,
+   "ダイコクドラッグ",
+   "CC BY-SA 4.0",
+   "https://commons.wikimedia.org/wiki/File:Senbanishi_Daikokudrug.jpg",
+   1
+  ]
+ ],
+ "코코카라파인": [
+  [
+   "img/278.webp",
+   640,
+   480,
+   "Fotointheworld",
+   "CC BY 4.0",
+   "https://commons.wikimedia.org/wiki/File:COCOKARAFINE_in_AEON_MALL_OKAYAMA_2025.JPG",
+   1
+  ]
+ ]
 }

@@ -27,6 +27,7 @@ python3 -m http.server 8000 -d app
 | app/rail.json, app/rail.js | 전철 노선과 정차역, 갈아타는 길 찾기. 자료는 `data/rail.py`로 만듭니다 |
 | app/stations.json | 지도에 쓰는 역 이름. `data/stations.py`로 만듭니다 |
 | app/daily.json | 편의점, 마트, 드럭스토어, 약국. `data/daily.py`로 만듭니다 |
+| app/marts.json | 장 보기 좋은 큰 마트 설명. `data/marts.py`로 만들고, 이때 daily.json에 빠진 지점도 더합니다 |
 | app/brands.json | 편의점, 마트, 드럭스토어 체인별 소개, 후기, 영상, 사진. `data/brands.py`로 만듭니다 |
 | app/foods.json | 편의점 추천 음식 |
 | app/img | 장소 사진 |

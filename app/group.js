@@ -109,8 +109,8 @@ function drawVisits() {
   const bar = el('div', 'daybar', iconButton('back', '전날', () => setDay(shift(day, -1))),
     el('label', '', el('b', '', day === today() ? `오늘, ${dateText(day)}` : dateText(day)), date), next);
   const start = !track.isOn() && !only && el('div', 'hint-box',
-    el('p', '', el('b', '', '갔던 곳을 자동으로 기록해 보세요'), '한곳에 20분 넘게 있으면 기록돼요. 처음에는 나만 볼 수 있어요.'),
-    button('btn key', '기록 켜기', turnOn));
+    el('p', '', el('b', '', track.ready() ? '갔던 곳을 자동으로 기록해 보세요' : '1월 7일부터 자동으로 기록할 수 있어요'), '한곳에 20분 넘게 있으면 기록돼요. 처음에는 나만 볼 수 있어요.'),
+    track.ready() && button('btn key', '기록 켜기', turnOn));
   return [bar, start, installHint(), visits ? el('div', 'lines', ...members.map(drawLine)) : loading(), button('btn wide add', '갔던 곳 직접 추가', openAdd)];
 }
 
@@ -370,8 +370,6 @@ async function load() {
     else favs = (await api.groupFavs(item.id)).favs;
     loadedFor = item.id;
     problem = '';
-    draw();
-    await loadCosts();
     draw();
   } catch (error) { handle(error); }
 }

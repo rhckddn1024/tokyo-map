@@ -19,10 +19,13 @@ import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -57,6 +60,11 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "StayNative");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
+        try {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) { return Pack.answer(getApplicationContext(), request); }
+            });
+        } catch (RuntimeException old) { /* 웹뷰를 준비하지 못하면 앱에 든 파일 대신 인터넷에서 받는다. */ }
         if (state == null || web.restoreState(state) == null) web.loadUrl(address(getIntent()));
         // 휴대폰을 껐다 켰거나 시스템이 멈춘 뒤에는 앱을 열 때 이어서 기록한다.
         if (StayTracker.needed(this) && StayTracker.allowed(this)) startForegroundService(new Intent(this, StayTracker.class));
@@ -139,7 +147,10 @@ public class MainActivity extends Activity {
             }));
         }
         /** 이 앱의 버전. app/live.js가 새 버전이 나왔는지 볼 때 쓴다. */
-        @JavascriptInterface public int version() { return 3; }
+        @JavascriptInterface public int version() { return 4; }
+        /** 앱에 들어 있는 파일인지. 있으면 미리 받을 필요가 없다. */
+        @JavascriptInterface public boolean has(String path) { return Pack.has(MainActivity.this, "/" + path); }
+        @JavascriptInterface public void pack(String tiles, String photos) { Pack.tell(MainActivity.this, tiles, photos); }
         @JavascriptInterface public void askLive() {
             runOnUiThread(() -> askLocation(ok -> {
                 if (ok) keepAwake();
@@ -218,6 +229,7 @@ public class MainActivity extends Activity {
     }
 
     private final class Pages extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return Pack.answer(getApplicationContext(), request); }
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (ours(request.getUrl())) return false;
             if (request.isForMainFrame()) outside(request.getUrl());

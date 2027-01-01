@@ -11,13 +11,22 @@ async function paths() {
   }
   return [...list, ...photos];
 }
+// 설치 앱에 지금 쓰는 지도와 사진 버전을 알려 줍니다. 앱이 품은 파일이 옛것이면 앱은 인터넷에서 받습니다.
+if (window.StayNative?.pack) {
+  navigator.serviceWorker?.ready.then(({ active }) => {
+    const line = new MessageChannel();
+    line.port1.onmessage = ({ data }) => window.StayNative.pack(...data);
+    active.postMessage('versions', [line.port2]);
+  });
+}
+
 export const canSave = () => Boolean(globalThis.caches && navigator.serviceWorker?.controller);
 
 export async function missing() {
   const list = await paths();
   const have = new Set();
   for (const name of await caches.keys()) if (/^tokyo-(tiles|img)-/.test(name)) for (const request of await (await caches.open(name)).keys()) have.add(request.url);
-  return list.filter(path => !have.has(new URL(path, document.baseURI).href));
+  return list.filter(path => !have.has(new URL(path, document.baseURI).href) && !window.StayNative?.has?.(path));
 }
 
 // 여섯 개씩 받습니다. 중간에 끊겨도 받은 것은 남아서 다음에 이어집니다.

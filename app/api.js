@@ -112,6 +112,7 @@ export const pushKey = () => call('GET', 'push');
 export const savePush = endpoint => call('PUT', 'push', { endpoint });
 export const dropPush = endpoint => call('DELETE', 'push', { endpoint });
 
+export const openLink = url => call('GET', `link?url=${encodeURIComponent(url)}`);
 export const translatePhoto = blob => call('POST', 'translate', blob);
 
 export const getReviews = () => call('GET', 'reviews');

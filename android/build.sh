@@ -15,7 +15,10 @@ jdk=$(java -XshowSettings:properties -version 2>&1 | awk '/java.home/{print $3}'
 [ -x "$kit/aapt2" ] || { unzip -oq "$kit/aapt2.jar" aapt2 -d "$kit"; chmod +x "$kit/aapt2"; }
 
 "$kit/aapt2" compile --dir res -o $out/res.zip
-"$kit/aapt2" link -I "$kit/android.jar" --manifest AndroidManifest.xml -o $out/base.apk $out/res.zip
+# 무거운 파일을 앱에 넣는다. 사진과 소리는 이미 압축돼 있어서 그대로 담는다.
+app=../app; mkdir -p $out/assets; cp -r $app/way $app/bld $app/walk $app/img $app/voice $app/shops.json $out/assets/
+sed -nE "s/^const (TILES|PHOTOS)='([^']+)'.*/\2/p" $app/sw.js | paste -sd' ' > $out/assets/versions.txt
+"$kit/aapt2" link -I "$kit/android.jar" --manifest AndroidManifest.xml -A $out/assets -0 mp3 -0 jpg -0 webp -0 png -o $out/base.apk $out/res.zip
 javac -nowarn -Xlint:-options --release 11 -encoding UTF-8 -cp "$kit/android.jar" -d $out/classes src/tokyomap/*.java
 java -cp "$kit/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$kit/android.jar" --lib "$jdk" --output $out/dex $out/classes/tokyomap/*.class
 (cd $out && zip -qj base.apk dex/classes.dex)

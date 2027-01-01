@@ -3,7 +3,7 @@ import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
 import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
 import * as track from './track.js';
-import { drawLive, liveOf, liveRow, stopLive, updateRow } from './live.js';
+import { APK, drawLive, liveOf, liveRow, stopLive, updateRow } from './live.js';
 import { drawWritten, loadWritten } from './memo.js';
 import { canSave, missing, saveAll } from './saved.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
@@ -168,7 +168,7 @@ function drawVisits() {
 
 // 안드로이드 브라우저에서 열었을 때만 설치 앱을 알려 줍니다. 설치 앱 안에서는 보이지 않습니다.
 const canInstall = () => /Android/.test(navigator.userAgent) && !track.canRunHidden();
-const installLink = className => Object.assign(link(className, 'tokyo-map.apk', '앱 받기'), { download: 'tokyo-map.apk' });
+const installLink = className => link(className, APK, '앱 받기 (약 45MB)');
 const installHint = () => canInstall() && !only && el('div', 'hint-box',
   el('p', '', el('b', '', '화면을 꺼도 기록하려면'), '안드로이드 앱을 설치하세요. 가게에서 나오면 별점 알림도 보내 줘요. 설치할 때 브라우저가 물어보면 이 출처의 앱 설치를 허용해 주세요.'), installLink('btn'));
 

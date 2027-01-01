@@ -538,3 +538,8 @@ test('여행 코스는 글 목록과 섞이지 않고, 만든 사람만 고친�
   assert.equal((await save({ ...course, title: '바꾸기' }, bob)).status, 404);
   assert.equal((await call('GET', `groups/${grp}/courses`, null, eve.cookie)).status, 404);
 });
+
+test('짧은 주소는 구글 것만 열어 준다', async () => {
+  assert.equal((await call('GET', `link?url=${encodeURIComponent('https://maps.app.goo.gl/x')}`)).status, 401);
+  for (const url of ['https://example.com/', 'http://maps.app.goo.gl/x', 'https://maps.app.goo.gl.evil.com/x', 'https://maps.app.goo.gl:444/x', 'x']) assert.equal((await call('GET', `link?url=${encodeURIComponent(url)}`, null, ann.cookie)).status, 400, url);
+});

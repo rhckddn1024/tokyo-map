@@ -1,6 +1,6 @@
 // 메모와 그룹 글에 붙이는 사진과 장소입니다.
 import { photoUrl, savePhoto } from './api.js';
-import { alertLine, button, el, fill, icon, input, link, openSheet, showToast } from './ui.js';
+import { alertLine, button, el, field, fill, icon, input, link, openSheet, showToast } from './ui.js';
 
 export const MAX_PHOTOS = 6;
 const MAX_PLACES = 10;
@@ -40,8 +40,8 @@ const placeOf = item => (item.id ? window.app?.place(item.id) : null);
 export const placeName = item => (item.kind ? item.title || item.text : placeOf(item)?.k ?? item.name ?? '지도에 없는 장소');
 
 /* 후기, 인스타 게시물, 영상, 메뉴 */
-const KINDS = { review: ['talk', '후기'], insta: ['photo', '인스타'], video: ['video', '영상'], menu: ['conv', '메뉴'] };
-const same = (a, b) => (a.kind ? a.kind === b.kind && a.title === b.title && a.text === b.text : a.id ? a.id === b.id : !b.kind && a.lat === b.lat && a.lng === b.lng);
+const KINDS = { review: ['talk', '후기'], insta: ['photo', '인스타'], video: ['video', '영상'], menu: ['conv', '메뉴'], vote: ['vote', '투표'] };
+const same = (a, b) => (a.kind === 'vote' ? a.id === b.id : a.kind ? a.kind === b.kind && a.title === b.title && a.text === b.text : a.id ? a.id === b.id : !b.kind && a.lat === b.lat && a.lng === b.lng);
 
 export function clipCard(item, plain) {
   const [name, label] = KINDS[item.kind] ?? KINDS.review;
@@ -67,10 +67,11 @@ function photo(id, count) {
   return node;
 }
 
-export function drawAttached({ photos, places = [] }) {
+export function drawAttached({ photos, places = [] }, drawVote = null) {
   return [
     photos.length > 0 && el('div', `shots n${Math.min(photos.length, 3)}`, ...photos.map(id => photo(id, photos.length))),
     places.length > 0 && el('ul', 'spots', ...places.map(item => {
+      if (item.kind === 'vote') return el('li', '', drawVote ? drawVote(item) : el('div', 'clip', el('p', 'clip-by', icon('vote'), '투표'), el('b', '', item.title), el('p', 'clip-text', item.options.map(one => one.text).join(', '))));
       if (item.kind) return el('li', '', clipCard(item));
       const node = button('spot', '', () => openItem(item));
       const place = placeOf(item);
@@ -127,6 +128,7 @@ export function attachBox(first, onlyPhotos = false, fresh = false) {
     return true;
   }
   const addPlace = async () => { if (!full()) add(await window.app?.pick()); };
+  const addVote = () => { if (!full()) openVote(add); };
   const addClip = () => { if (!full()) findClip(add); };
   const tool = (name, text, run) => { const node = button('tool', '', run); node.append(icon(name), text); return node; };
   draw();
@@ -134,6 +136,7 @@ export function attachBox(first, onlyPhotos = false, fresh = false) {
     strip,
     tools: el('div', 'tools', tool('photo', '사진', addPhotos), !onlyPhotos && tool('map', '장소', addPlace), !onlyPhotos && tool('talk', '후기·게시물', addClip)),
     add,
+    addVote,
     value: () => ({ photos: [...state.photos], places: [...state.places] }),
     changed: () => fresh || JSON.stringify(state) !== before,
     waiting: () => busy > 0,
@@ -163,4 +166,35 @@ function findClip(onPick) {
   fill(dialog, '후기·게시물 붙이기', () => dialog.close(), box, note, list);
   draw();
   box.focus();
+}
+
+/* 투표 만들기 */
+function openVote(onDone) {
+  const dialog = openSheet();
+  dialog.dataset.keep = '1';
+  const alert = alertLine();
+  const title = input({ maxLength: 80, placeholder: '예: 내일 점심 어디로 갈까?' });
+  const list = el('div', 'vote-form');
+  const line = () => {
+    const box = input({ maxLength: 60, placeholder: `항목 ${list.children.length + 1}` });
+    box.setAttribute('aria-label', box.placeholder);
+    box.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      (box.nextElementSibling ?? (list.children.length < 8 ? line() : box)).focus();
+    });
+    list.append(box);
+    more.hidden = list.children.length >= 8;
+    return box;
+  };
+  const more = button('text', '항목 추가', () => line().focus());
+  line(); line(); line();
+  fill(dialog, '투표', () => dialog.close(), field('제목', title), el('span', 'label', '항목'), list, more, alert, button('btn key wide', '글에 붙이기', () => {
+    const texts = [...new Set([...list.children].map(box => box.value.trim()).filter(Boolean))];
+    if (!title.value.trim()) { alert.textContent = '투표 제목을 적어 주세요'; return; }
+    if (texts.length < 2) { alert.textContent = '서로 다른 항목을 2개 이상 적어 주세요'; return; }
+    onDone({ kind: 'vote', id: crypto.randomUUID(), title: title.value.trim(), options: texts.map(text => ({ text, users: [] })) });
+    dialog.close();
+  }));
+  title.focus();
 }

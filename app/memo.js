@@ -1,6 +1,6 @@
 import * as api from './api.js';
 import { attachBox, clipCard, drawAttached, placeName } from './attach.js';
-import { drawNoGroup, gate, group, groupSwitch, loadMe, me, onMe, pageHead, signedOut } from './me.js';
+import { drawNoGroup, gate, group, groupSwitch, loadMe, me, onMe, pageHead, signedOut, person } from './me.js';
 import { ago, alertLine, ask, button, dateText, el, face, fill, icon, iconButton, link, openSheet, run, segment, showToast } from './ui.js';
 
 const root = document.getElementById('memo');
@@ -58,7 +58,7 @@ const blank = () => {
 const restOf = body => body.split('\n').slice(1).map(unmark).join(', ').replace(/(, )+/g, ', ').trim();
 
 /* 글쓰기: 개인 메모와 그룹 글이 같은 화면을 씁니다. */
-function drawWriter({ title, item, max, placeholder, hint, action, back, onSave, onDelete, extra }) {
+function drawWriter({ title, item, max, placeholder, hint, action, back, onSave, onDelete, extra, votes }) {
   const text = Object.assign(el('textarea', 'writer'), { value: item.body, maxLength: max, placeholder });
   const list = button('tool', '', () => {
     const start = text.value.lastIndexOf('\n', text.selectionStart - 1) + 1;
@@ -80,6 +80,11 @@ function drawWriter({ title, item, max, placeholder, hint, action, back, onSave,
   });
   const extras = attachBox(item, false, item.fresh);
   extras.tools.append(list);
+  if (votes) {
+    const vote = button('tool', '', extras.addVote);
+    vote.append(icon('vote'), '투표');
+    extras.tools.append(vote);
+  }
   writer = { hash: location.hash, extras };
   const same = () => text.value.trim() === item.body && !extras.changed();
   const alert = alertLine();
@@ -143,7 +148,7 @@ function drawPostForm(id) {
   if (!post) return drawMissing('글을 찾지 못했어요', '#memo/group');
   const back = id === 'new' ? '#memo/group' : `#memo/post/${id}`;
   return drawWriter({
-    title: id === 'new' ? '새 글' : '글 수정', item: post, max: 2000, placeholder: '그룹 사람들과 나눌 이야기를 적어 보세요',
+    title: id === 'new' ? '새 글' : '글 수정', item: post, max: 2000, votes: true, placeholder: '그룹 사람들과 나눌 이야기를 적어 보세요',
     hint: { icon: 'group', text: `${group().name} ${group().members.length}명이 볼 수 있어요` }, action: id === 'new' ? '올리기' : '저장', back,
     onSave: async value => {
       await api.savePost(group().id, post.id, value);
@@ -190,13 +195,37 @@ function likeButton(post) {
   return node;
 }
 
+function drawVote(post, vote) {
+  const box = el('div', 'clip vote');
+  const draw = () => {
+    const voters = new Set(vote.options.flatMap(one => one.users)).size;
+    const top = Math.max(1, ...vote.options.map(one => one.users.length));
+    box.replaceChildren(el('p', 'clip-by', icon('vote'), voters ? `투표, ${voters}명 참여` : '투표'), el('b', '', vote.title), ...vote.options.map(one => {
+      const mine = one.users.includes(me.user.id);
+      const node = button('vote-row', '', async () => {
+        const before = one.users;
+        one.users = mine ? before.filter(id => id !== me.user.id) : [...before, me.user.id];
+        draw();
+        try { await api.votePost(group().id, post.id, vote.id, one.text, !mine); } catch (error) { one.users = before; draw(); showToast(error.message); }
+      });
+      node.setAttribute('aria-pressed', mine);
+      node.setAttribute('aria-label', `${one.text}, ${one.users.length}표`);
+      node.style.setProperty('--part', `${(one.users.length / top) * 100}%`);
+      node.append(el('span', 'vote-text', one.text), ...one.users.slice(0, 5).map(id => face(person(id), 'tiny')), el('span', 'vote-count', one.users.length ? String(one.users.length) : ''));
+      return node;
+    }));
+  };
+  draw();
+  return box;
+}
+
 function drawPostBody(post, full) {
   const head = el('div', 'by', face(post), el('b', '', post.name), el('small', '', ago(post.made), post.at !== post.made && ' · 수정됨'));
   const body = hasChecks(post.body) ? drawChecks(post.body, async (i, line, on) => {
     await api.checkPost(group().id, post.id, i, line, on);
     post.body = setLine(post.body, i, on);
   }) : full ? el('p', 'post-text', post.body) : link('post-text', `#memo/post/${post.id}`, post.body);
-  return [head, post.body && body, ...drawAttached(post)];
+  return [head, post.body && body, ...drawAttached(post, vote => drawVote(post, vote))];
 }
 
 /* 일정을 추가한 소식. 같은 사람이 한 시간 안에 이어서 넣은 일정은 한 줄로 묶습니다. */

@@ -15,9 +15,9 @@ const changed = (result, message) => {
   return empty();
 };
 // 사진이나 장소를 붙이면 글은 비워 둘 수 있습니다.
-async function content(request, env, user, max) {
+async function content(request, env, user, max, old) {
   const body = await readBody(request);
-  const [photos, places] = [await checkPhotos(env, user, body.photos, 6), checkPlaces(body.places)];
+  const [photos, places] = [await checkPhotos(env, user, body.photos, 6), checkPlaces(body.places, old)];
   return [text(body.body, max, photos !== '[]' || places !== '[]'), photos, places];
 }
 const open = row => ({ ...row, photos: JSON.parse(row.photos), places: JSON.parse(row.places) });
@@ -72,7 +72,8 @@ export async function listPosts(request, env, user, grp) {
 
 export async function savePost(request, env, user, grp, id) {
   await requireMember(env, user, grp);
-  const values = await content(request, env, user, 2000);
+  const row = await env.DB.prepare('SELECT places FROM posts WHERE id = ? AND grp = ?').bind(id, grp).first();
+  const values = await content(request, env, user, 2000, JSON.parse(row?.places ?? '[]'));
   const at = now();
   const [result] = await env.DB.batch([env.DB.prepare(`
     INSERT INTO posts (id, grp, user, body, photos, places, made, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -118,6 +119,23 @@ export async function checkPost(request, env, user, grp, id) {
     if (meta.changes) return empty();
   }
   throw new Fail(409, 'busy', '다른 사람도 체크하고 있어요. 다시 눌러 주세요');
+}
+
+// 투표 항목 하나를 고르거나 뺍니다. 여러 개를 골라도 됩니다.
+export async function votePost(request, env, user, grp, id) {
+  await requirePost(env, user, grp, id);
+  const { vote, text: wanted, on } = await readBody(request);
+  for (let i = 0; i < 5; i++) {
+    const { places } = await env.DB.prepare('SELECT places FROM posts WHERE id = ?').bind(id).first();
+    const list = JSON.parse(places);
+    const option = list.find(item => item.kind === 'vote' && item.id === vote)?.options.find(one => one.text === wanted);
+    if (!option) throw new Fail(409, 'changed', '그사이 투표가 바뀌었어요. 다시 확인해 주세요');
+    option.users = option.users.filter(one => one !== user.id);
+    if (on === true) option.users.push(user.id);
+    const { meta } = await env.DB.prepare('UPDATE posts SET places = ? WHERE id = ? AND places = ?').bind(JSON.stringify(list), id, places).run();
+    if (meta.changes) return empty();
+  }
+  throw new Fail(409, 'busy', '다른 사람도 투표하고 있어요. 다시 눌러 주세요');
 }
 
 export async function addComment(request, env, user, grp, post) {

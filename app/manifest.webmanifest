@@ -1,7 +1,8 @@
 {
-  "name": "숙소 주변 지도",
-  "short_name": "숙소 지도",
+  "name": "도쿄 여행",
+  "short_name": "도쿄 여행",
   "lang": "ko",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

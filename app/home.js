@@ -16,6 +16,7 @@ const isOpen = () => /^#home(\/|$)/.test(location.hash);
 const between = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 let left = 0;
 let picked = null;
+let wide = false;
 
 function title() {
   const day = today();
@@ -26,8 +27,8 @@ function title() {
 // 그날 옷차림과 우산
 function tip({ high, low, rain }) {
   if (rain !== null && rain >= 50) return '우산을 챙기세요';
-  if (low <= 0) return '아침저녁으로 영하까지 떨어져요. 장갑을 챙기세요';
-  if (high < 10) return '하루 종일 추워요. 두꺼운 겉옷을 입으세요';
+  if (low <= 0) return '영하로 떨어져요. 장갑을 챙기세요';
+  if (high < 10) return '추워요. 두꺼운 겉옷을 입으세요';
   return '낮에는 겉옷 하나면 괜찮아요';
 }
 
@@ -65,7 +66,10 @@ function sky() {
     node.append(el('small', '', one === day ? '오늘' : WEEK[at.getUTCDay()]), el('span', '', `${at.getUTCMonth() + 1}/${at.getUTCDate()}`), skyIcon(look), el('b', '', `${high}°`), el('small', '', `${low}°`), el('small', 'wet', rain >= 30 ? `${rain}%` : ''));
     strip.append(node);
   }
-  return [box, el('section', 'sky-more', el('p', 'sky-tip', tip(now)), hours, strip)];
+  const more = button('sky-open', '', () => { wide = !wide; if (!wide) picked = null; draw(); });
+  more.setAttribute('aria-expanded', wide);
+  more.append(el('span', '', tip(now)), el('small', '', wide ? '접기' : '날씨 더보기'), icon('down'));
+  return [box, el('section', 'sky-more', more, wide && hours, wide && strip)];
 }
 
 function tool(name, text, color, action) {
@@ -112,7 +116,7 @@ export function start() {
   const check = () => { if (canSave()) missing().then(list => { if (left !== list.length) { left = list.length; draw(); } }).catch(() => {}); };
   onMe(() => { draw(); loadWanted(); });
   document.addEventListener('plan-change', draw);
-  addEventListener('hashchange', () => { if (isOpen()) { picked = null; draw(); check(); loadWanted(); } });
+  addEventListener('hashchange', () => { if (isOpen()) { picked = null; wide = false; draw(); check(); loadWanted(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); loadWanted(); } });
   setInterval(draw, 300_000);
   draw();

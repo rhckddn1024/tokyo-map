@@ -15,7 +15,7 @@ const LOOK = {
 const cloud = (x, y, size, color, move = '') => `<g class="${move}"><path transform="translate(${x} ${y}) scale(${size})" fill="${color}" d="M18 40a16 16 0 0 1 2-32 22 22 0 0 1 41-3 18 18 0 0 1 21 17 9 9 0 0 1-1 18z"/></g>`;
 const FAR = 'M0 300V226h22v-16h26v28h18v-44h24v30h20v-18h30v34h16v-58h10v-12h8v12h10v46h20v-24h28v32h18v-52h24v40h22v-20h26v34h18v-46h22v30h28v72z';
 const NEAR = 'M0 300v-38h30v-24h34v32h22v-46h32v38h26v-20h26v26h58v-8h40v22h30v-52h28v34h24v-22h40v58z';
-const TOWER = '<g transform="translate(226 142) scale(.88)"><path fill="#e2583e" d="M14 0h2l1 34 4 40 7 46 14 62h-9l-11-38H8l-11 38h-9L2 120l7-46 4-40z"/><path fill="#fff" opacity=".9" d="M12 48h6l1 10h-8zM6 86h18l1 9H5z"/></g>';
+const TOWER = '<g transform="translate(250 142) scale(.88)"><path fill="#e2583e" d="M14 0h2l1 34 4 40 7 46 14 62h-9l-11-38H8l-11 38h-9L2 120l7-46 4-40z"/><path fill="#fff" opacity=".9" d="M12 48h6l1 10h-8zM6 86h18l1 9H5z"/></g>';
 const windows = [[36, 246], [46, 256], [92, 232], [104, 246], [98, 262], [150, 262], [162, 270], [286, 262], [318, 232], [328, 248], [322, 264], [372, 256], [380, 270]];
 
 export function scene(code, night) {

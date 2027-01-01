@@ -5,7 +5,7 @@ import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { gate, group, me, onMe, person } from './me.js';
 import { FIRST_DAY, LAST_DAY, addStops } from './plan.js';
 import { bestOrder, travel } from './route.js';
-import { ago, alertLine, ask, button, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast } from './ui.js';
+import { ago, alertLine, ask, button, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, NS, openSheet, run, segment, shift, showToast } from './ui.js';
 
 const MOST = 15;
 const root = document.getElementById('course');
@@ -54,15 +54,58 @@ export function schedule(course) {
 const wayText = way => (way.kind === 'walk' ? `걸어서 ${way.min}분` : `전철 ${way.min}분${way.names?.length ? `, ${way.names.join(', ')}` : ''}`);
 const spanText = rows => `${inClock(rows[0].from)}~${inClock(rows.at(-1).to)}`;
 
+const colorOf = course => `var(--line-${course.who ? 1 : person(course.user ?? me.user?.id).color})`;
+const kindOf = stop => placeOf(stop)?.c ?? '';
+const shotOf = stop => placeOf(stop)?.i?.[0]?.[0];
+const lineOf = (a, b) => wayOf(a, b)?.line ?? [a, b];
+
+/* 코스 그림. 실제 이동하는 길을 노선도처럼 줄여 그리고, 번호마다 장소 종류의 색을 칠합니다. */
+function art(course, width, height) {
+  const points = course.stops.map(at);
+  const node = (name, props) => { const one = document.createElementNS(NS, name); for (const [key, value] of Object.entries(props)) one.setAttribute(key, value); return one; };
+  const svg = node('svg', { viewBox: `0 0 ${width} ${height}`, class: 'trip-art', 'aria-hidden': 'true' });
+  const seen = points.filter(Boolean);
+  if (!seen.length) return svg;
+  const line = seen.slice(1).flatMap((point, i) => lineOf(seen[i], point));
+  const all = [...seen, ...line];
+  const wide = Math.cos(seen[0][0] * Math.PI / 180);
+  const [x0, x1] = [Math.min(...all.map(one => one[1])) * wide, Math.max(...all.map(one => one[1])) * wide];
+  const [y0, y1] = [Math.min(...all.map(one => one[0])), Math.max(...all.map(one => one[0]))];
+  const pad = 24;
+  const scale = Math.min((width - pad * 2) / Math.max(x1 - x0, 1e-4), (height - pad * 2) / Math.max(y1 - y0, 1e-4));
+  const spot = ([lat, lng]) => [width / 2 + (lng * wide - (x0 + x1) / 2) * scale, height / 2 - (lat - (y0 + y1) / 2) * scale];
+  const path = line.map((point, i) => `${i ? 'L' : 'M'}${spot(point).map(value => value.toFixed(1)).join(' ')}`).join('');
+  if (path) svg.append(node('path', { d: path, class: 'edge' }), node('path', { d: path, class: 'way' }));
+  course.stops.forEach((stop, i) => {
+    if (!points[i]) return;
+    const [x, y] = spot(points[i]);
+    const dot = node('g', { class: `dot ${kindOf(stop)}`, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
+    const text = node('text', { 'text-anchor': 'middle', dy: '.35em' });
+    text.textContent = i + 1;
+    dot.append(node('circle', { r: 12 }), text);
+    svg.append(dot);
+  });
+  return svg;
+}
+
 /* 지도에 보기 */
 function showMap(course) {
-  const rows = schedule(course).filter(row => at(row.stop));
+  const rows = schedule(course).map((row, i) => ({ ...row, number: i + 1 })).filter(row => at(row.stop));
   if (!rows.length) return;
   const back = location.hash;
-  const line = rows.slice(1).flatMap((row, i) => { const [a, b] = [at(rows[i].stop), at(row.stop)]; return wayOf(a, b)?.line ?? [a, b]; });
-  const panel = el('div', 'trip-panel', el('p', 'sub', `${spanText(rows)}, ${rows.length}곳`), timeline(course, row => window.app.focus(at(row.stop))));
-  window.app.showDay({ title: course.title, panel, line, back: () => go(back),
-    stops: rows.map(row => ({ start: inClock(row.from), title: nameOf(row.stop), lat: at(row.stop)[0], lng: at(row.stop)[1], open: () => openStop(row.stop) })) });
+  const line = rows.slice(1).flatMap((row, i) => lineOf(at(rows[i].stop), at(row.stop)));
+  const list = timeline(course, row => window.app.focus(at(row.stop)));
+  const panel = el('div', 'trip-panel', facts(course), list);
+  panel.style.setProperty('--line-color', colorOf(course));
+  const pick = row => { const node = list.querySelectorAll('.trip-stop')[row.number - 1]; node.scrollIntoView({ block: 'center', behavior: 'smooth' }); for (const other of list.querySelectorAll('.trip-stop')) other.classList.toggle('on', other === node); };
+  window.app.showDay({ title: course.title, panel, line, color: colorOf(course), back: () => go(back),
+    stops: rows.map(row => ({ mark: el('span', `trip-pin ${kindOf(row.stop)}`, String(row.number)), title: nameOf(row.stop), lat: at(row.stop)[0], lng: at(row.stop)[1], open: () => pick(row) })) });
+}
+
+function facts(course) {
+  const rows = schedule(course);
+  const moving = rows.reduce((sum, row) => sum + (row.way?.min ?? 0), 0);
+  return el('div', 'trip-facts', ...[['clock', spanText(rows)], ['walk', `이동 ${minutesText(moving) || '없음'}`], ['map', `${rows.length}곳`]].map(([name, text]) => el('span', '', icon(name), text)));
 }
 
 function timeline(course, onPick) {
@@ -72,15 +115,16 @@ function timeline(course, onPick) {
       const [a, b] = [at(course.stops[i - 1]), at(row.stop)];
       const back = location.hash;
       const move = button('trip-move', '', () => window.app.openWay({ from: { g: a, name: nameOf(course.stops[i - 1]) }, to: { g: b, name: nameOf(row.stop) }, back: () => go(back) }));
-      move.append(icon(row.way.kind === 'walk' ? 'walk' : 'turn'), el('span', '', wayText(row.way)), icon('next'));
+      move.append(icon(row.way.kind === 'walk' ? 'walk' : 'turn'), wayText(row.way), icon('next'));
       list.append(el('li', 'move', move));
     }
     const place = placeOf(row.stop);
-    const shot = place?.i?.[0]?.[0];
-    const node = button('trip-stop', '', () => onPick(row));
-    node.append(el('div', 'trip-time', el('b', '', inClock(row.from)), el('small', '', `${inClock(row.to)}까지`)),
-      el('span', '', el('b', '', nameOf(row.stop)), el('small', '', [minutesText(row.stop.min), place?.tg?.[0], row.wait >= 15 && `${minutesText(row.wait)} 여유`].filter(Boolean).join(', ')), row.stop.note && el('small', 'trip-note', row.stop.note)),
-      shot ? Object.assign(el('img'), { src: shot, alt: '', loading: 'lazy' }) : el('i', `trip-pic ${place?.c ?? ''}`, icon(place?.c ?? 'map')));
+    const shot = shotOf(row.stop);
+    const node = button(`trip-stop ${kindOf(row.stop)}`, '', () => onPick(row));
+    node.append(el('i', 'trip-no', String(i + 1)),
+      el('span', 'trip-text', el('span', 'trip-time', el('b', '', inClock(row.from)), `${inClock(row.to)}까지`), el('b', 'trip-what', nameOf(row.stop)),
+        el('small', '', [place?.tg?.[0], `${minutesText(row.stop.min)} 머물기`, row.wait >= 15 && `${minutesText(row.wait)} 여유`].filter(Boolean).join(', ')), row.stop.note && el('small', 'trip-note', row.stop.note)),
+      shot ? Object.assign(el('img'), { src: shot, alt: '', loading: 'lazy' }) : el('span', 'trip-pic', icon(place?.c ?? 'map')));
     list.append(el('li', '', node));
   });
   return list;
@@ -91,15 +135,20 @@ const makerOf = course => (course.who ? { name: course.who, color: 7 } : person(
 const fromTube = course => Boolean(course.who);
 function card(course) {
   const node = link('trip-card', `#course/view/${course.id}`);
-  const shots = course.stops.map(stop => placeOf(stop)?.i?.[0]?.[0]).filter(Boolean).slice(0, 3);
-  node.append(shots.length > 0 && el('div', 'trip-shots', ...shots.map(src => Object.assign(el('img'), { src, alt: '', loading: 'lazy' }))) || '',
-    el('b', '', course.title),
+  const shots = course.stops.map(shotOf).filter(Boolean).slice(0, course.stops.length > 1 ? 2 : 1);
+  const many = course.stops.length > 1;
+  const top = el('div', `trip-top-art${many && shots.length ? ' pair' : ''}`, many && art(course, shots.length ? 200 : 330, 132), shots.length > 0 && el('div', 'trip-shots', ...shots.map(src => Object.assign(el('img'), { src, alt: '', loading: 'lazy' }))));
+  node.style.setProperty('--line-color', colorOf(course));
+  node.append(many || shots.length ? top : '', el('b', '', course.title),
     el('p', '', course.stops.length > 1 ? course.stops.map(nameOf).join(' → ') : nameOf(course.stops[0])),
     el('small', '', fromTube(course) ? icon('video') : face(makerOf(course), 'tiny'), `${makerOf(course).name}${fromTube(course) ? '' : '님이 만듦'}`, course.stops.length > 1 && `, ${course.stops.length}곳`, course.stops.length > 1 && `, ${spanText(schedule(course))}`));
   return el('li', '', node);
 }
 
 function drawList() {
+  // 그림의 길을 실제 길로 바꿉니다. 한 번 구한 길은 기억해 둡니다.
+  const need = ((tab === 'tube' ? stars : ours) ?? []).filter(course => course.stops.length > 1).slice(0, 12);
+  Promise.all(need.map(course => measure(course.stops))).then(list => { if (list.includes(true) && route().open && !route().page) draw(); });
   const names = [...new Set((stars ?? []).map(course => course.who))];
   const loading = () => el('div', 'loading', el('i'), el('i'), el('i'));
   let body;
@@ -121,6 +170,8 @@ function drawList() {
 }
 
 /* 코스 하나 */
+const lined = (course, node) => { node.style.setProperty('--line-color', colorOf(course)); return node; };
+const hero = course => { const node = button('trip-hero', '', () => showMap(course)); node.setAttribute('aria-label', '코스를 지도에서 보기'); node.append(art(course, 390, 210), el('span', '', icon('map'), '지도에서 보기')); return lined(course, node); };
 const find = id => [...(ours ?? []), ...(stars ?? [])].find(course => course.id === id);
 const copyOf = course => ({ id: null, title: course.title, about: course.about ?? '', start: course.start, stops: course.stops.map(stop => ({ ...stop })) });
 function openAddDay(course) {
@@ -140,22 +191,21 @@ function openAddDay(course) {
 }
 
 function drawOne(course) {
-  const rows = schedule(course);
   const mine = course.user === me.user?.id;
   const many = course.stops.length > 1;
-  const moving = rows.reduce((sum, row) => sum + (row.way?.min ?? 0), 0);
   measure(course.stops).then(changed => { if (changed && route().id === course.id) draw(); });
   const edit = () => { draft = { ...copyOf(course), id: course.id }; go('#course/edit'); };
   const copy = () => { draft = copyOf(course); go('#course/edit'); };
   return [
     el('header', 'head sub-head', iconButton('back', '목록으로', () => (history.length > 1 ? history.back() : go('#course'))), el('h1', '', fromTube(course) ? course.who : '여행 코스'), mine && button('text', '수정', edit)),
+    many && hero(course),
     el('div', 'trip-page',
       el('h2', 'trip-title', course.title),
       el('p', 'trip-by', fromTube(course) ? icon('video') : face(makerOf(course), 'small'), fromTube(course) ? `${course.who} 영상` : `${makerOf(course).name}님이 만듦, ${ago(course.made)}`),
       course.about && el('p', 'trip-about', course.about),
       course.url && Object.assign(link('btn wide', course.url, icon('video'), '유튜브에서 영상 보기'), { target: '_blank', rel: 'noopener' }),
-      many && el('div', 'trail-facts', ...[['시간', spanText(rows)], ['이동', minutesText(moving) || '없음'], ['장소', `${rows.length}곳`]].map(([label, value]) => el('div', '', el('small', '', label), el('b', '', value)))),
-      timeline(course, row => openStop(row.stop)),
+      many && facts(course),
+      lined(course, timeline(course, row => openStop(row.stop))),
       many && el('p', 'sub', fromTube(course) ? '순서는 영상을 따랐고, 시각은 머무는 시간과 이동 시간으로 계산했어요.' : '이동 시간은 길찾기로 계산한 값이에요.'),
       el('div', 'trip-acts', button('btn key wide', '지도에서 보기', () => showMap(course)),
         me.state === 'in' && group() && button('btn wide', '캘린더에 넣기', () => openAddDay(course)),

@@ -504,15 +504,26 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 
 /* 여행 코스 */
 .trips{display:grid;gap:12px;margin:12px 20px 32px!important}
-.trip-new{padding:16px 20px 0}.trip-panel>.sub{margin:0}.segment+.trip-new{padding-top:12px}
+.trip-new{padding:16px 20px 0}.segment+.trip-new{padding-top:12px}
 .trip-head{margin:20px 20px 0!important;font-size:18px;font-weight:700}
 .trip-card{display:block;padding:14px 16px 16px;border-radius:16px;background:var(--soft);color:inherit;text-decoration:none}
 .trip-card>b{display:block;font-size:19px;font-weight:700;line-height:1.35}
 .trip-card p{margin-top:4px;font-size:15px;line-height:1.5;color:var(--sub);display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .trip-card small{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:15px}
 .trip-card small .ic{width:18px;height:18px}
-.trip-shots{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-bottom:12px;overflow:hidden;border-radius:10px}
-.trip-shots img{width:100%;height:96px;object-fit:cover}
+.trip-top-art{display:grid;gap:4px;height:132px;margin:-14px -16px 14px;overflow:hidden;border-radius:16px 16px 0 0}
+.trip-top-art.pair{grid-template-columns:1.5fr 1fr}
+.trip-shots{display:grid;grid-auto-rows:1fr;gap:4px;min-height:0;height:100%}
+.trip-shots img{width:100%;height:100%;min-height:0;object-fit:cover}
+.trip-art{display:block;width:100%;height:100%;background:color-mix(in srgb,var(--line-color) 14%,var(--panel))}
+.trip-art path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.trip-art .edge{stroke:var(--panel);stroke-width:10}.trip-art .way{stroke:var(--line-color);stroke-width:5}
+.trip-art circle{fill:var(--c,var(--ink));stroke:var(--panel);stroke-width:3}
+.trip-art text{fill:var(--pinink);font-size:13px;font-weight:800}
+.trip-hero{position:relative;flex:none;display:block;width:100%;height:210px;overflow:hidden}
+.trip-hero:active{transform:none}
+.trip-hero>span{position:absolute;right:16px;bottom:14px;display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;background:var(--ink);color:var(--panel);font-size:15px;font-weight:700}
+.trip-hero .ic{width:17px;height:17px}
 #course .choices{margin:12px 20px 0}
 .trip-page{padding:18px 20px 40px}
 .trip-title{font-size:24px!important;font-weight:800;line-height:1.3;letter-spacing:-.02em}
@@ -520,19 +531,32 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .trip-by .ic{width:20px;height:20px}
 .trip-about{margin:0 0 14px!important;font-size:16px;line-height:1.6;white-space:pre-line}
 .trip-page .btn .ic{width:20px;height:20px;margin-right:8px}
-.trip-page .trail-facts{padding:16px 0}
-.trip-page .trail-facts b{font-size:18px}
-.trip-line{margin:8px 0 12px!important;padding:0;list-style:none}
-.trip-stop{display:grid;grid-template-columns:72px 1fr 60px;align-items:center;gap:0 12px;width:100%;min-height:76px;padding:8px 0;text-align:left}
+.trip-facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 16px}
+.trip-facts span{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.trip-facts .ic{width:18px;height:18px;color:var(--sub)}
+.trip-line{margin:8px 0 16px!important;padding:0;list-style:none}
+.trip-line li{position:relative}
+.trip-line li::before{content:"";position:absolute;left:15px;top:0;bottom:0;width:6px;background:var(--line-color)}
+.trip-line li:first-child::before{top:50%}.trip-line li:last-child::before{bottom:50%}
+.trip-line li.move::before{background:repeating-linear-gradient(var(--line-color) 0 6px,transparent 6px 12px)}
+.trip-stop{position:relative;display:grid;grid-template-columns:36px 1fr 84px;align-items:center;gap:0 12px;width:100%;min-height:104px;padding:10px 0;border-radius:14px;text-align:left}
 .trip-stop:active{transform:none}
-.trip-time b{display:block;font-size:20px!important;font-weight:800;font-variant-numeric:tabular-nums}
-.trip-stop small{display:block;font-size:14px;line-height:1.45;color:var(--sub)}
-.trip-stop>span>b{display:block;font-size:18px;font-weight:700;line-height:1.35}
+.trip-no{display:grid;place-items:center;width:36px;height:36px;border:3px solid var(--panel);border-radius:50%;background:var(--c,var(--ink));color:var(--pinink);font-size:16px;font-style:normal;font-weight:800}
+.trip-stop:not([class*=" "]) .trip-no{color:var(--panel)}
+.trip-text{min-width:0}
+.trip-time{display:flex;align-items:baseline;gap:7px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.trip-time b{font-size:17px;font-weight:800;color:var(--c,var(--ink))}
+.trip-what{display:block;margin-top:1px;font-size:18px;font-weight:700;line-height:1.35}
+.trip-stop small{display:block;margin-top:2px;font-size:14px;line-height:1.45;color:var(--sub)}
 .trip-stop .trip-note{color:var(--ink)}
-.trip-stop img,.trip-pic{width:60px;height:60px;border-radius:12px;object-fit:cover}
-.trip-pic{display:grid;place-items:center;background:var(--soft);color:var(--c,var(--ink))}
-.trip-move{display:flex;align-items:center;gap:8px;width:calc(100% - 84px);min-height:44px;margin-left:84px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:15px;text-align:left}
-.trip-move span{flex:1;min-width:0}.trip-move .ic{width:18px;height:18px;flex:none}.trip-move .ic:last-child{width:14px;height:14px;color:var(--sub)}
+.trip-stop img,.trip-pic{width:84px;height:84px;border-radius:14px;object-fit:cover}
+.trip-pic{display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--sub)) 14%,var(--panel));color:var(--c,var(--ink))}
+.trip-pic .ic{width:30px;height:30px}
+.trip-panel .trip-stop.on .trip-no{outline:3px solid var(--ink)}
+.trip-move{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-left:48px;padding:0 4px;font-size:15px;font-weight:600;color:var(--sub);text-align:left}
+.trip-move .ic{width:18px;height:18px;flex:none}.trip-move .ic:last-child{width:13px;height:13px}
+.trip-pin{display:grid;place-items:center;width:34px;height:34px;border:3px solid var(--panel);border-radius:50%;background:var(--c,var(--ink));color:var(--pinink);font-size:15px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.trip-panel{padding-top:4px}
 .trip-acts{display:grid;gap:8px;margin-top:20px}
 .trip-top{display:grid;grid-template-columns:1fr 146px;gap:10px}
 .trip-sum{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}

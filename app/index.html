@@ -625,13 +625,14 @@ const apply=keep=>{
   const f=document.createDocumentFragment();
   const tip=isStore(cat)&&foods&&(cat==='conv'?[tag&&foods.items.some(f=>f.s===tag)?tag:'','편의점에서 꼭 먹어 볼 음식']:cat==='mart'?['마트','마트에서 살 만한 것']:null);
   if(tip){const n=foods.items.filter(f=>tip[0]?f.s===tip[0]:f.s!=='마트').length,li=el('li',cat),b=el('button','it food-link'),x=el('span','tx');b.type='button';x.append(el('strong','',cat==='conv'&&tip[0]?tip[0]+'에서 꼭 먹어 볼 음식':tip[1]),el('span','w',`추천 ${n}가지와 가격`));b.append(x,ic('next'));b.onclick=()=>openFoods(tip[0]);li.append(b);f.append(li)}
-  const linkRow=(t,w,fn,c)=>{const li=el('li',c||''),b=el('button','it food-link plain'),x=el('span','tx');b.type='button';x.append(el('strong','',t),el('span','w',w));b.append(x,ic('next'));b.onclick=fn;li.append(b);f.append(li)};let extra=0;
+  const linkRow=(t,w,fn,c)=>{const li=el('li',c||''),b=el('button','it food-link plain'),x=el('span','tx');b.type='button';x.append(el('strong','',t),el('span','w',w));b.append(x,ic('next'));b.onclick=fn;li.append(b);ex.append(li)},ex=document.createDocumentFragment(),few=shown.length>0&&shown.length<=6;let extra=0;
   if(q.length&&!onlyFav&&!rfOn()){const all=t=>q.every(w=>t.toLowerCase().includes(w));
     const menu=foods&&(!cat||isStore(cat))?foods.items.filter(x=>all([x.s,x.k,x.j,x.w].join(' '))&&!q.every(w=>x.s.toLowerCase().includes(w))):[],post=insta.filter(x=>all(postText(x)));extra=menu.length+post.length;
     for(const x of menu.slice(0,4))linkRow(x.k,[x.s,x.p].filter(Boolean).join(', '),()=>openFoods(x.s,x.k),'conv');
     if(menu.length>4)linkRow(`메뉴 ${menu.length}개 모두 보기`,'편의점과 마트에서 파는 상품',()=>openFoods('',"",menu),'conv');
     if(post.length)linkRow(`인스타 게시물 ${post.length}개`,post.slice(0,2).map(x=>x.t).join(', '),()=>openInsta('',post,$('q').value.trim()))}
   if(extra){$('empty').hidden=true;if(!shown.length)$('cnt').textContent='메뉴와 게시물 '+extra+'개'}
+  if(!few)f.append(ex);
   for(const p of shown){const li=el('li',p.c),b=el('button','it'),x=el('span','tx'),k=el('span','k'),m=el('span','m');b.type='button';
     k.append(ic(p.c),isStore(p.c)?p.kind:p.tg?.[0]||CAT[p.c]);x.append(k,el('strong','',p.k),el('span','w',p.w));
     const bits=[];
@@ -645,6 +646,7 @@ const apply=keep=>{
     const nw=openMark(p);if(nw){const o=el('span','m');o.append(nw);x.append(m,o)}else x.append(m);if(p.kid<0)x.append(el('span','m no','18세 이하 입장 불가'));
     b.append(x);if(isStore(p.c))b.append(brandMark(p,'badge'));else if(p.i.length){const im=el('img');im.src=p.i[0][0];im.alt='';im.loading='lazy';im.width=im.height=84;b.append(im)}
     b.onclick=()=>open(p);li.append(b,favBtn(p));f.append(li)}
+  f.append(ex);
   $('ul').replaceChildren(f);if(!keep)$('list').scrollTop=0;
   const on=new Set(shown);for(const p of P){const m=mk.get(p);on.has(p)||p===sel?m.addTo(map):m.remove()}
   for(const p of near)if(!on.has(p)&&p!==sel)mk.get(p).remove();near=shown.filter(p=>isStore(p.c));for(const p of near)pinOf(p).addTo(map);
@@ -744,14 +746,14 @@ function open(p){
   go.append(a('btn key','길찾기',`https://www.google.com/maps/dir/?api=1${mine?'':`&origin=${home[0]},${home[1]}`}&destination=${e(name)}&travelmode=${p.min<=30?'walking':'transit'}`,p.k+' 구글 지도 길찾기'),a('btn',isStore(p.c)?'구글 지도':p.i.length?'방문자 사진 더 보기':'방문자 사진 보기',isStore(p.c)?'https://www.google.com/maps/search/'+e(p.j)+'/@'+p.g.join(',')+',18z':p.f||'https://www.google.com/maps/search/?api=1&query='+e(name),p.k+(isStore(p.c)?' 구글 지도에서 보기':(p.f?' 타베로그':' 구글 지도')+' 사진 보기')));
   if(p.a&&p.j){const j=el('button','btn','일본어로 보기');j.type='button';j.onclick=()=>showJa(p);go.append(j)}
   const slot=el('span','place-slot');
-  go.append(slot);d.append(go);
+  go.children[0].after(slot);d.append(go);
   const s=score(p),sc=el('p','score');if(s)sc.append(s[0]+' ',el('b','',s[1]));const n=cnt(p);if(n)sc.append((s?', ':'')+n);if(p.gs){const g=rate(p,true);g.append(el('span','','구글 지도'));const k=el('p','rank');k.append('전체 ',el('b','',`상위 ${p.pc[0]}%`),` · ${CAT[p.c]} `,el('b','',`상위 ${p.pcc[0]}%`));d.append(g,k)}if(s||n)d.append(sc);
   if(p.kid<0||p.o)d.append(el('p','tip',p.o));
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
   const ours=el('section','ours');
   row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
-  const st=openMark(p,true);if(st)dl.querySelectorAll('dt').forEach(t=>{if(/시간$/.test(t.textContent))t.nextSibling.prepend(st,el('br'))});
+  const st=nowOpen(p)?.all?null:openMark(p,true);if(st)dl.querySelectorAll('dt').forEach(t=>{if(/시간$/.test(t.textContent))t.nextSibling.prepend(st,el('br'))});
   d.append(dl,ours);
   if(isStore(p.c)){
     if(p.b.d.length){const u=el('ul','know');u.append(...p.b.d.map(t=>el('li','',t)));d.append(el('h3','','알아 두면 좋은 점'),u)}

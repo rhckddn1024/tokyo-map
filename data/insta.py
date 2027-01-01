@@ -124,11 +124,28 @@ G = {
  ['DhkMkRipjhT','shibuyacho_',44,'2026.12','연말연시 시부야 주의할 점',['맛집은 길게는 12월 28일부터 1월 4일까지 쉼','파르코, 미야시타 파크, 로프트도 쉬는 날이 있음','편의점 도시락과 빵이 빨리 떨어짐'],[],[496,497,500]],
 ],
 }
+# 게시물에 나온 장소 중에 나중에 지도에 넣은 곳
+MORE = {
+ 'DhiCIC5qWG_': [632],
+ 'DhiKieAEuGG': [624],
+ 'Dgz19HyzVfL': [613],
+ 'Ddy_MP2pkHF': [612],
+ 'DfUcUi0yGmR': [615],
+ 'DhfM-x1JQSB': [617],
+ 'DhKvvKcBSYb': [618, 619],
+ 'DTNMaRLEtDn': [625],
+ 'DhH10GGmVXC': [616],
+ 'DEbTS8-SNDE': [620],
+ 'DhP17M6INQk': [633],
+ 'DeVj5X2ueEp': [631, 632],
+ 'DaAZ2oKuSQC': [626, 627],
+ 'Dhjtza0SIpl': [634],
+}
 out = []
 for g, rows in G.items():
     for c, acct, n, day, title, items, *to in rows:
         if not acct: continue
-        out.append(dict(g=g, u=f'https://www.instagram.com/p/{c}/', a=acct, n=n, d=day, t=title, x=items, s=(to or [[]])[0], p=['p%03d' % i for i in (to[1] if len(to) > 1 else [])]))
+        out.append(dict(g=g, u=f'https://www.instagram.com/p/{c}/', a=acct, n=n, d=day, t=title, x=items, s=(to or [[]])[0], p=['p%03d' % i for i in dict.fromkeys([*(to[1] if len(to) > 1 else []), *MORE.get(c, [])])]))
 for s, rows in INSTA.items():
     for u, day, title, text in rows:
         out.append(dict(g='편의점' if s != '돈키호테' else '마트·쇼핑', u='https://www.instagram.com/' + u, a=u.split('/')[0], n=0, d=('2026.%s' % day.split('월')[0]), t=title, x=[text], s=[s], p=[], o=1))

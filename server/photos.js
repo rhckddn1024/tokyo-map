@@ -88,11 +88,26 @@ function checkVote(item, old) {
   return { kind: 'vote', id, title, options: texts.map(text => ({ text, users: before.find(one => one.text === text)?.users ?? [] })) };
 }
 
+// 그룹 경비 한 건. by가 냈고 for에 있는 사람들이 똑같이 나눕니다.
+const userId = value => {
+  if (typeof value !== 'string' || !/^[\w-]{8,64}$/.test(value)) throw invalid('사람을 다시 골라 주세요');
+  return value;
+};
+function checkCost(item) {
+  const title = typeof item.title === 'string' ? item.title.trim().slice(0, 40) : '';
+  if (!title) throw invalid('무엇에 썼는지 적어 주세요');
+  if (!Number.isInteger(item.yen) || item.yen < 1 || item.yen > 10_000_000) throw invalid('금액을 확인해 주세요');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(item.day)) throw invalid('날짜를 확인해 주세요');
+  if (!Array.isArray(item.for) || !item.for.length || item.for.length > 30) throw invalid('나눌 사람을 골라 주세요');
+  return { kind: 'cost', title, yen: item.yen, day: item.day, by: userId(item.by), for: [...new Set(item.for.map(userId))], ...(item.paid === true && { paid: true }) };
+}
+
 export function checkPlaces(value, old = []) {
   const places = value ?? [];
   if (!Array.isArray(places) || places.length > 10) throw invalid('장소와 후기는 10개까지 붙일 수 있어요');
   return JSON.stringify(places.map(place => {
     if (place?.kind === 'vote') return checkVote(place, old);
+    if (place?.kind === 'cost') return checkCost(place);
     if (place?.kind !== undefined) return checkClip(place);
     if (place?.id !== undefined) return { id: placeId(place.id) };
     const name = typeof place?.name === 'string' ? place.name.trim().slice(0, 40) : '';

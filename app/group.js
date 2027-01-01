@@ -2,6 +2,7 @@ import * as api from './api.js';
 import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
 import { drawFeed, loadReviews, myReview, openReview, rateLine } from './review.js';
+import { costLink, drawCosts, loadCosts } from './cost.js';
 import * as track from './track.js';
 import { alertLine, ask, button, clock, dateText, el, face, field, fill, icon, iconButton, input, link, minutesText, openSheet, run, segment, shift, showToast, today, toggle } from './ui.js';
 
@@ -299,6 +300,7 @@ function draw() {
   const blocked = gate('서로의 찜과 갔던 곳을 보려면 로그인해 주세요.', need);
   if (blocked) return root.replaceChildren(...blocked);
   if (page === 'me') return root.replaceChildren(...drawProfile());
+  if (page === 'cost') { const top = root.scrollTop; root.replaceChildren(...drawCosts(draw)); root.scrollTop = top; return; }
   const item = group();
   if (only && !item.members.some(member => member.id === only)) only = null;
   const members = el('div', 'members', ...item.members.map(member => {
@@ -322,7 +324,7 @@ function draw() {
   });
   const top = root.scrollTop;
   root.replaceChildren(
-    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members,
+    pageHead('그룹', groupSwitch(), iconButton('gear', '그룹 설정', openGroupSettings)), ...asks, members, costLink(),
     segment('볼 내용', [['visits', '갔던 곳'], ['reviews', '후기'], ['favs', '찜']], tab, key => { tab = key; draw(); load(); }),
     problem ? el('p', 'alert bar', problem) : '', ...(tab === 'visits' ? drawVisits() : tab === 'reviews' ? drawFeed(only) : drawFavs()).filter(Boolean));
   root.scrollTop = top;
@@ -333,6 +335,7 @@ async function load() {
   const item = group();
   if (!open || page === 'me' || me.state !== 'in' || document.hidden) return;
   if (!item) return checkGroups().catch(handle);
+  if (page === 'cost') return loadCosts().then(() => { problem = ''; draw(); }, handle);
   const want = `${item.id} ${day}`;
   try {
     await checkGroups();
@@ -344,6 +347,8 @@ async function load() {
     else favs = (await api.groupFavs(item.id)).favs;
     loadedFor = item.id;
     problem = '';
+    draw();
+    await loadCosts();
     draw();
   } catch (error) { handle(error); }
 }

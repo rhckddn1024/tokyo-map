@@ -51,7 +51,7 @@ export async function listPosts(request, env, user, grp) {
       SELECT posts.id, posts.user, posts.body, posts.photos, posts.places, posts.made, posts.at, users.name, users.color, users.photo,
         (SELECT COUNT(*) FROM likes WHERE post = posts.id) AS likes,
         EXISTS (SELECT 1 FROM likes WHERE post = posts.id AND user = ?1) AS liked
-      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 AND NOT EXISTS (SELECT 1 FROM events WHERE events.id = posts.id) ORDER BY posts.made DESC LIMIT 200
+      FROM posts JOIN users ON users.id = posts.user WHERE posts.grp = ?2 AND posts.places NOT LIKE '[{"kind":"cost"%' AND NOT EXISTS (SELECT 1 FROM events WHERE events.id = posts.id) ORDER BY posts.made DESC LIMIT 200
     `).bind(user.id, grp),
     env.DB.prepare(`
       SELECT comments.id, comments.post, comments.user, comments.body, comments.made, users.name, users.color, users.photo
@@ -78,6 +78,13 @@ export async function listPosts(request, env, user, grp) {
     })),
     news: [...news.results.map(row => ({ ...row, type: 'add' })), ...changes.results.filter(worthTelling).map(({ owner, added, gone, ...row }) => ({ ...row, type: gone ? 'gone' : 'edit' }))],
   });
+}
+
+// 그룹 경비. 글과 같은 표에 두고, 글 목록에는 섞지 않습니다.
+export async function listCosts(request, env, user, grp) {
+  await requireMember(env, user, grp);
+  const { results } = await env.DB.prepare(`SELECT id, user, places, made FROM posts WHERE grp = ? AND places LIKE '[{"kind":"cost"%' ORDER BY made DESC LIMIT 2000`).bind(grp).all();
+  return json({ costs: results.map(({ places, ...row }) => ({ ...JSON.parse(places)[0], ...row })) });
 }
 
 export async function savePost(request, env, user, grp, id) {

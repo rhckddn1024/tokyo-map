@@ -122,13 +122,13 @@ export async function run(node, alert, task) {
   }
 }
 
-export function ask(title, text, action, task) {
+export function ask(title, text, action, task, look = 'btn danger') {
   const dialog = openSheet();
   const alert = alertLine();
   fill(dialog, title, () => dialog.close(),
     el('p', 'sub', text), alert,
     el('div', 'actions', button('btn', '취소', () => dialog.close()),
-      button('btn danger', action, async () => {
+      button(look, action, async () => {
         if (await run(dialog, alert, task)) dialog.close();
       })));
 }

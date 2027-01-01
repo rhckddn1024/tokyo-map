@@ -361,3 +361,37 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 
 /* 인터넷이 끊겨 저장해 둔 내용을 보여 줄 때 */
 body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막으로 받은 내용이에요";flex:none;display:block;padding:10px 20px;background:var(--soft);font-size:14px;font-weight:600;text-align:center}
+
+/* 경비 정산 */
+.cost-link .next-card{border-top:1px solid var(--line)}
+.cost-link{margin-bottom:16px}
+.cost-link small{white-space:normal}
+#group>.cost-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:20px 20px 14px}
+.cost-total small{flex-basis:100%;font-size:15px;color:var(--sub)}
+.cost-total strong{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cost-total span{font-size:16px;color:var(--sub)}
+#group>.cost-total+.btn{width:auto;margin:0 20px}
+#group>.cost-total~h2{margin:28px 20px 6px;font-size:18px;font-weight:700}
+#group>.cost-total~h3{display:flex;justify-content:space-between;margin:16px 20px 4px;font-size:15px;font-weight:600;color:var(--sub)}
+#group>.cost-total~h3 small{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#group>.cost-total~.sub{margin:0 20px}
+:is(.cost-moves,.cost-sum) li,.cost-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 20px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;text-align:left}
+:is(.cost-moves,.cost-sum) li:first-child,.cost-list li:first-child button{border-top:0}
+:is(.cost-moves li,.cost-list button)>span:not(.face){flex:1;min-width:0}
+:is(.cost-moves,.cost-list) b{display:block;font-weight:700;overflow-wrap:anywhere}
+:is(.cost-moves,.cost-list) small{display:block;font-size:14px;color:var(--sub)}
+.cost-moves .btn{flex:none}
+.cost-sum b{flex:1;min-width:0}
+.cost-sum li>span:not(.face){flex:none;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+.cost-sum small{display:block;font-size:14px;color:var(--sub)}
+.cost-list strong{flex:none;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.cost-list .paid strong,.cost-list .paid b{font-weight:600;color:var(--sub)}
+.cost-list li:last-child{margin-bottom:8px}
+#group>.cost-list:last-child{padding-bottom:28px}
+.cost-won{min-height:24px;margin:-12px 0 0}
+.cost-people{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cost-people label{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;font-weight:600}
+.cost-people input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.cost-people label:has(:checked){border-color:var(--ink);background:var(--soft)}
+.cost-people label:not(:has(:checked)){color:var(--sub)}
+.cost-people label:has(:focus-visible){outline:3px solid var(--key);outline-offset:2px}

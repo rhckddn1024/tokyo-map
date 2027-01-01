@@ -470,6 +470,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <script>
 {
 const $=i=>document.getElementById(i),HOME0=[35.6848,139.6976];
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let home=store.get('stay-home',HOME0),favs=new Set(store.get('stay-favs',[]));
 if(!Array.isArray(home)||home.length!==2||!home.every(Number.isFinite))home=HOME0;
@@ -487,9 +488,10 @@ const wide=matchMedia('(min-width:860px)'),calm=matchMedia('(prefers-reduced-mot
 const svg=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
 /* 바탕 지도 */
-const B=[[35.627,139.655],[35.7045,139.736]];
-const ZONE=L.latLngBounds([[35.6235,139.651],[35.7105,139.74]]),DRAWN=L.latLngBounds(B);
-const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:14,maxZoom:19,maxBounds:ZONE,maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
+/* 범위와 칸 수는 tools/basemap.py와 같아야 한다. */
+const B=[[35.605,139.645],[35.735,139.83]],NX=14,NY=10;
+const ZONE=L.latLngBounds([[35.6015,139.641],[35.741,139.834]]),DRAWN=L.latLngBounds(B);
+const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:12,maxZoom:19,maxBounds:ZONE,maxBoundsViscosity:1,zoomAnimation:!calm.matches,fadeAnimation:false,markerZoomAnimation:!calm.matches,tap:false}).setView(home,16);
 const mx=lo=>(lo+180)/360,my=la=>{const s=Math.sin(la*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 const G=65536,grid={base:new Map(),bld:new Map()};
 let stamp=0;
@@ -520,7 +522,7 @@ const Base=L.GridLayer.extend({createTile(co){
   const stroke=(cl,w,s,dash)=>{if(!by_[cl])return;path(by_[cl]);c.lineWidth=w;c.strokeStyle=s;c.setLineDash(dash||[]);c.stroke()};
   c.lineCap='round';
   if(z>=16)stroke('p',Math.max(1,1.2*k),col.path);
-  const rs=z<15?['r1','r2','r3','r4','r5']:['r0','r1','r2','r3','r4','r5'],kk=z<16?Math.max(k,.55):Math.min(k,4.5);
+  const rs=z<14?['r3','r4','r5']:z<15?['r2','r3','r4','r5']:['r0','r1','r2','r3','r4','r5'],kk=z<16?Math.max(k,.55):Math.min(k,4.5);
   for(const r of rs)stroke(r,W[r]*kk+1.6,r==='r5'||r==='r4'?col.hwyedge:col.edge);
   c.lineCap='butt';stroke('rail',Math.max(1,1.1*Math.min(k,3)),col.rail);c.lineCap='round';
   for(const r of rs)stroke(r,W[r]*kk,r==='r5'||r==='r4'?col.hwy:col.road);
@@ -533,11 +535,11 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
 new MutationObserver(repaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* 역 이름 */
-for(const [n,la,lo,z] of [['신주쿠역',35.69026,139.70051,14],['요요기역',35.68395,139.70208,15],['미나미신주쿠역',35.68371,139.69886,15],['산구바시역',35.67874,139.69367,14],['기타산도역',35.6785,139.70541,14],['센다가야역',35.68127,139.71136,14],['신주쿠산초메역',35.69074,139.70478,16],['니시신주쿠역',35.69443,139.69277,15],['도초마에역',35.69061,139.69281,16],['니시신주쿠고초메역',35.68988,139.68452,15],['하쓰다이역',35.68116,139.68624,14],['요요기하치만역',35.66962,139.68884,15],['요요기코엔역',35.66902,139.69012,17],['요요기우에하라역',35.66901,139.67979,14],['하라주쿠역',35.67021,139.70243,14],['신오쿠보역',35.7013,139.70024,14],['오쿠보역',35.70078,139.69732,16],['히가시신주쿠역',35.69893,139.7077,15],['세이부신주쿠역',35.6954,139.70002,16],['신주쿠교엔마에역',35.68857,139.71074,15],['고쿠리쓰쿄기조역',35.6801,139.71394,16],['요쓰야산초메역',35.68799,139.72058,15],['요쓰야역',35.6856,139.7295,14],['시나노마치역',35.68002,139.72049,15],['아케보노바시역',35.69241,139.72286,15],['아오야마잇초메역',35.67278,139.72402,15],['가이엔마에역',35.67046,139.71788,15],['노기자카역',35.6667,139.72634,15],['와카마쓰카와다역',35.69928,139.71841,15],['우시고메야나기초역',35.69946,139.72557,16],['나카노사카우에역',35.69712,139.68175,15],['시부야역',35.6582,139.7017,14],['에비스역',35.6467,139.7101,14],['다이칸야마역',35.6481,139.7032,15],['나카메구로역',35.6442,139.699,14],['유텐지역',35.6373,139.6909,14],['가쿠게이다이가쿠역',35.6286,139.6853,15],['이케지리오하시역',35.6505,139.6845,14],['신센역',35.6572,139.6936,15],['히로오역',35.6513,139.7222,14],['산겐자야역',35.6437,139.6702,14],['시모키타자와역',35.6615,139.6669,14],['고마바토다이마에역',35.6588,139.6844,15],['이케노우에역',35.6604,139.6734,16],['히가시키타자와역',35.6651,139.6731,15],['메구로역',35.634,139.7158,14],['시로카네다이역',35.638,139.7262,15],['롯폰기역',35.6628,139.7314,14],['오모테산도역',35.6652,139.7123,14],['사사즈카역',35.6738,139.6673,14],['하타가야역',35.677,139.6761,15]]){
+get('stations.json').then(a=>{for(const [n,la,lo,z] of a){
   const e=el('div');const s=el('span','',n);e.append(s);
   const m=L.marker([la,lo],{interactive:false,keyboard:false,zIndexOffset:-2000,icon:L.divIcon({className:'stn',html:e.innerHTML,iconSize:[0,0]})});
   const up=()=>map.getZoom()>=z?m.addTo(map):m.remove();map.on('zoomend',up);up();
-}
+}}).catch(()=>{});
 
 /* 자료와 상태 */
 let ours=new Map(),onlyOurs=false;let P=[],D=[],near=[],cat='',tag='',onlyFav=false,onlyKid=false,onlyOpen=false,onlyHot=false,sel=null,shown=[],pos='half';
@@ -697,8 +699,8 @@ const area=z=>z>=16?ZONE:L.latLngBounds(DRAWN.getNorthWest(),map.unproject(map.p
 const limit=L.Map.prototype._limitCenter;
 map._limitCenter=(c,z)=>limit.call(map,c,z,area(z));
 const lim=()=>{const s=map.getSize();if(!s.x||!s.y)return;
-  const d=map.project(DRAWN.getSouthEast(),14).subtract(map.project(DRAWN.getNorthWest(),14));
-  const m=Math.min(16,Math.max(14,14+Math.log2(Math.max(s.x/d.x,(s.y-low())/d.y))));
+  const d=map.project(DRAWN.getSouthEast(),12).subtract(map.project(DRAWN.getNorthWest(),12));
+  const m=Math.min(16,Math.max(12,12+Math.log2(Math.max(s.x/d.x,(s.y-low())/d.y))));
   if(Math.abs(m-map.getMinZoom())>.001)map.setMinZoom(m);map.options.maxBounds=area(map.getZoom())};
 const put=(g,z,animate)=>map.setView(map.unproject(map.project(g,z).add([0,map.getSize().y/2-mid()]),z),z,{animate});
 let spot=L.latLng(home),sizing=false;
@@ -1054,7 +1056,6 @@ function showMap(){
 addEventListener('hashchange',()=>{pickEnd(null);syncTabs()});
 wide.addEventListener('change',syncTabs);
 chips();place();syncTabs();
-const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
 Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json').catch(()=>null),get('caution.json').catch(()=>[]),get('brands.json').catch(()=>({})),get('insta.json').catch(()=>[])]).then(([d,shops,list,care,brand,posts])=>{
   insta=posts.sort((x,y)=>(x.o||0)-(y.o||0)||y.n-x.n);const gs=['편의점','마트·쇼핑','맛집','카페·디저트','놀거리','여행 코스'];insta.sort((x,y)=>gs.indexOf(x.g)-gs.indexOf(y.g));
   zones=care;
@@ -1092,12 +1093,12 @@ Promise.all([get('places.json'),get('daily.json').catch(()=>[]),get('foods.json'
   document.dispatchEvent(new CustomEvent('app-ready'));
 }).catch(()=>{$('cnt').textContent='장소를 불러오지 못했어요. 새로고침해 주세요.'});
 get('base.json').then(d=>{for(const f of d)add(grid.base,f[0],f,1);base.redraw()}).catch(()=>{});
-/* 건물은 6×6으로 나눈 칸 중에서 화면에 걸친 칸만 받는다. tools/basemap.py와 같은 칸이다. */
-const BLD=6,had=new Set();
-const bld=()=>{if(map.getZoom()<16)return;const v=map.getBounds().pad(.3),cell=(x,a,b)=>Math.min(BLD-1,Math.max(0,Math.floor((x-a)/(b-a)*BLD))),want=[];
-  for(let i=cell(v.getWest(),B[0][1],B[1][1]);i<=cell(v.getEast(),B[0][1],B[1][1]);i++)for(let j=cell(v.getSouth(),B[0][0],B[1][0]);j<=cell(v.getNorth(),B[0][0],B[1][0]);j++){const k=i+'-'+j;if(!had.has(k)){had.add(k);want.push(k)}}
-  if(want.length)Promise.all(want.map(k=>get(`bld/${k}.json`).then(d=>{for(const f of d)add(grid.bld,'b',f,0)},()=>had.delete(k)))).then(()=>map.getZoom()>=16&&base.redraw())};
-map.on('moveend',bld);bld();
+/* 골목(way)과 건물(bld)은 칸으로 나눠 두고, 화면에 걸친 칸만 받는다. */
+const had=new Set();
+const tiles=()=>{const z=map.getZoom();if(z<15)return;const v=map.getBounds().pad(.3),cell=(x,a,b,n)=>Math.min(n-1,Math.max(0,Math.floor((x-a)/(b-a)*n))),want=[];
+  for(let i=cell(v.getWest(),B[0][1],B[1][1],NX);i<=cell(v.getEast(),B[0][1],B[1][1],NX);i++)for(let j=cell(v.getSouth(),B[0][0],B[1][0],NY);j<=cell(v.getNorth(),B[0][0],B[1][0],NY);j++)for(const k of z<16?['way']:['way','bld']){const f=`${k}/${i}-${j}.json`;if(!had.has(f)){had.add(f);want.push([k,f])}}
+  if(want.length)Promise.all(want.map(([k,f])=>get(f).then(d=>{for(const x of d)k==='bld'?add(grid.bld,'b',x,0):add(grid.base,x[0],x,1)},()=>had.delete(f)))).then(()=>map.getZoom()>=15&&base.redraw())};
+map.on('moveend',tiles);tiles();
 }
 </script>
 <script type="module" src="main.js"></script>

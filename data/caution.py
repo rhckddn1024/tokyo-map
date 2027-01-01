@@ -14,6 +14,7 @@ near = affinity.scale(Point(139.7313, 35.6628).buffer(1, 32), 300 / 90400, 300 /
 POLICE = ['경시청, 외국인을 노린 번화가 범죄 (한국어)', 'https://www.keishicho.metro.tokyo.lg.jp/multilingual/korean/safe_society/victim_of_crime/hankagai.html']
 TOPICS = ['경시청, 번화가 호객 안내 (한국어)', 'https://www.keishicho.metro.tokyo.lg.jp/multilingual/korean/safe_society/victim_of_crime/sakariba_topics.html']
 LIST = ['경시청, 호객 규제 구역 (일본어)', 'https://www.keishicho.metro.tokyo.lg.jp/about_mpd/keiyaku_horei_kohyo/horei_jorei/kyaku_ku.html']
+CROWD = ['경시청, 번화가 피해 사례 (일본어)', 'https://www.keishicho.metro.tokyo.lg.jp/kurashi/anzen/sakaribasogo/sakaribatopics.html']
 ZONES = [
   dict(id='kabukicho', k='가부키초', at='가부키초 1초메, 신주쿠역 동쪽 출구에서 북쪽', names=['歌舞伎町一丁目'],
     when='해가 진 뒤부터 새벽까지', w='호객과 바가지 피해가 많은 유흥가예요.',
@@ -42,6 +43,26 @@ ZONES = [
     why=['도쿄도가 호객 규제 구역으로 정한 곳이에요.', '미나토구가 2026년에도 역 주변에서 유흥업소 일을 권하는 사람들을 확인했다고 밝혔어요.'],
     do=['미드타운과 롯폰기 힐스는 역에서 큰길로 다니기', '밤에 말을 거는 사람은 따라가지 않기'],
     src=[LIST, ['미나토구 답변, 2026년 5월 (일본어)', 'https://www.city.minato.tokyo.jp/kouchou/kuse/kocho/ikenshokai49/3921.html']]),
+  dict(id='ueno', k='우에노 나카초도리', at='우에노 2초메와 유시마 3초메, 아메요코 서쪽', names=['上野二丁目', '湯島三丁目'],
+    when='저녁부터 새벽까지', w='유흥업소 호객과 카드 바가지 피해가 많은 술집 거리예요.',
+    why=['경시청이 호객꾼을 따라간 가게에서 카드를 몰래 결제하거나 취한 손님에게 돈을 뽑게 하는 피해가 많다고 안내하고 있어요.', '2026년 7월에도 우에노의 한 가게가 손님에게 120만 엔을 내라고 협박한 일로 점장 등 5명이 체포됐어요.'],
+    do=['아메요코와 우에노공원은 낮에 다녀오기', '저녁에는 나카초도리 대신 큰길로 역까지 가기', '말을 거는 사람은 대답하지 말고 지나가기'],
+    src=[CROWD, ['우에노 바가지 체포 보도, 2026년 7월 (일본어)', 'https://times.abema.tv/articles/-/10258463'], LIST]),
+  dict(id='ikebukuro', k='이케부쿠로역 서쪽 출구', at='니시이케부쿠로 1초메와 이케부쿠로 2초메', names=['西池袋一丁目', '池袋二丁目'],
+    when='저녁부터 새벽까지', w='술집과 유흥업소가 모여 있고 호객이 많은 곳이에요.',
+    why=['경시청이 이케부쿠로에서 호객꾼을 따라간 가게가 처음 말과 다르게 비싼 요금을 받는 피해가 있다고 안내하고 있어요.'],
+    do=['선샤인시티와 애니메이트는 동쪽 출구로 나가기', '저녁에 서쪽 출구로 나왔다면 큰길로 다니기'],
+    src=[CROWD, LIST]),
+  dict(id='akihabara', k='아키하바라 메이드 카페 호객', at='소토칸다 1·3·4초메, 주오도리 주변', names=['外神田一丁目', '外神田三丁目', '外神田四丁目'],
+    when='오후부터 밤까지', w='길에서 메이드 복장으로 손님을 부르는 가게가 많아요.',
+    why=['메이드 카페처럼 보여도 시간 요금에 직원 음료값까지 따로 받는 술집 방식의 가게가 늘었어요.'],
+    do=['메이드 카페는 가게 이름과 요금을 미리 찾아보고 가기', '길에서 부르는 사람을 따라 건물 위층으로 올라가지 않기'],
+    src=[['아키하바라 현장 취재 (일본어)', 'https://president.jp/articles/-/115871'], ['콘셉트 카페 요금 설명 (일본어)', 'https://gendai.media/articles/-/95878']]),
+  dict(id='senzoku', k='센조쿠 4초메', at='아사쿠사 센소지 북쪽', names=['千束四丁目'],
+    when='하루 종일', w='유흥업소가 모여 있는 동네예요.',
+    why=['도쿄도가 호객 규제 구역으로 정한 곳이에요.'],
+    do=['아이와 함께라면 센소지에서 북쪽으로 더 올라가지 않기'],
+    src=[LIST]),
 ]
 out = []
 for zone in ZONES:

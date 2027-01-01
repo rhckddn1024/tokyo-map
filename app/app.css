@@ -504,7 +504,7 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 
 /* 여행 코스 */
 .trips{display:grid;gap:12px;margin:12px 20px 32px!important}
-.trip-new{padding:4px 20px 0}.segment+.trip-new{padding-top:12px}
+.trip-new{padding:16px 20px 0}.trip-panel>.sub{margin:0}.segment+.trip-new{padding-top:12px}
 .trip-head{margin:20px 20px 0!important;font-size:18px;font-weight:700}
 .trip-card{display:block;padding:14px 16px 16px;border-radius:16px;background:var(--soft);color:inherit;text-decoration:none}
 .trip-card>b{display:block;font-size:19px;font-weight:700;line-height:1.35}
@@ -534,7 +534,7 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .trip-move{display:flex;align-items:center;gap:8px;width:calc(100% - 84px);min-height:44px;margin-left:84px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:15px;text-align:left}
 .trip-move span{flex:1;min-width:0}.trip-move .ic{width:18px;height:18px;flex:none}.trip-move .ic:last-child{width:14px;height:14px;color:var(--sub)}
 .trip-acts{display:grid;gap:8px;margin-top:20px}
-.trip-top{display:grid;grid-template-columns:1fr 124px;gap:10px}
+.trip-top{display:grid;grid-template-columns:1fr 146px;gap:10px}
 .trip-sum{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}
 .trip-sum b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.trip-sum span{font-size:15px;color:var(--sub)}
 .trip-edit{margin:0!important;padding:0;list-style:none}

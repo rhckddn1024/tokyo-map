@@ -48,7 +48,7 @@ export function schedule(course) {
     const arrive = i ? five(time + (way?.min ?? 0)) : time;
     const from = stop.at ? Math.max(arrive, inMinutes(stop.at)) : arrive;
     time = from + stop.min;
-    return { stop, way, from, to: time, wait: from - arrive };
+    return { stop, way, from, to: time, wait: i ? from - arrive : 0 };
   });
 }
 const wayText = way => (way.kind === 'walk' ? `걸어서 ${way.min}분` : `전철 ${way.min}분${way.names?.length ? `, ${way.names.join(', ')}` : ''}`);
@@ -60,7 +60,7 @@ function showMap(course) {
   if (!rows.length) return;
   const back = location.hash;
   const line = rows.slice(1).flatMap((row, i) => { const [a, b] = [at(rows[i].stop), at(row.stop)]; return wayOf(a, b)?.line ?? [a, b]; });
-  const panel = el('div', 'trail', el('p', 'sub', `${spanText(rows)}, ${rows.length}곳`), timeline(course, row => window.app.focus(at(row.stop))));
+  const panel = el('div', 'trip-panel', el('p', 'sub', `${spanText(rows)}, ${rows.length}곳`), timeline(course, row => window.app.focus(at(row.stop))));
   window.app.showDay({ title: course.title, panel, line, back: () => go(back),
     stops: rows.map(row => ({ start: inClock(row.from), title: nameOf(row.stop), lat: at(row.stop)[0], lng: at(row.stop)[1], open: () => openStop(row.stop) })) });
 }

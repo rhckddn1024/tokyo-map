@@ -103,16 +103,17 @@ function drawCalendar() {
       continue;
     }
     const events = eventsOn(date);
-    const cell = button([date === today() && 'now', date === chosen && 'on', events.length && 'has'].filter(Boolean).join(' '), '', () => { chosen = date; draw(); });
+    const cell = button([date === today() && 'now', date === chosen && 'on', events.length && 'has'].filter(Boolean).join(' '), '', () => { chosen = date; draw(); root.querySelector('.day-box')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
     cell.append(number);
     cell.setAttribute('aria-label', `${dateText(date)}, ${events.length ? `일정 ${events.length}개` : '일정 없음'}`);
     cell.setAttribute('aria-pressed', date === chosen);
-    for (const event of events.slice(0, events.length > 2 ? 1 : 2)) {
-      const mark = el('span', 'plan-chip', event.title);
+    // 일정이 두 개까지면 이름을 두 줄로, 더 많으면 한 줄씩 보여 줍니다.
+    for (const event of events.slice(0, events.length > 3 ? 2 : 3)) {
+      const mark = el('span', `plan-chip${events.length < 3 ? ' two' : ''}`, event.title);
       mark.style.setProperty('--c', `var(--line-${person(event.owner).color})`);
       cell.append(mark);
     }
-    if (events.length > 2) cell.append(el('span', 'plan-more', `+${events.length - 1}개`));
+    if (events.length > 3) cell.append(el('span', 'plan-more', `+${events.length - 2}개`));
     grid.append(cell);
   }
   const members = el('ul', 'plan-who', ...group().members.map(member => el('li', '', face(member, 'tiny'), member.name)));

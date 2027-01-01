@@ -321,3 +321,5 @@ select.input{appearance:none;background:var(--soft) var(--caret) right 12px cent
 .news .by small{flex:none}
 .news .spot i{background:var(--soft);color:var(--ink)!important}
 .notes small.at span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#memo-tab{position:relative}
+#memo-tab[data-n]::after{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 10px);box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--food);color:#fff;font-size:12px;font-weight:700;line-height:18px;text-align:center}

@@ -246,6 +246,28 @@ async function loadNotes() {
   } catch (error) { handle(error); }
 }
 
+/* 메모 탭에 붙는 새 소식 수. 다른 사람이 올린 글, 댓글, 일정만 셉니다. */
+const SEEN = 'stay-seen';
+const CHECK = 180_000;
+const seenAt = () => { try { return JSON.parse(localStorage.getItem(SEEN)) ?? {}; } catch { return {}; } };
+function countNew() {
+  const id = group()?.id;
+  const tab = document.getElementById('memo-tab');
+  if (!posts || !id || postsOf !== id) { delete tab.dataset.n; return; }
+  const seen = seenAt();
+  const rows = [...news, ...posts, ...posts.flatMap(post => post.comments)].filter(row => row.user !== me.user.id);
+  const reading = ['group', 'post'].includes(route().tab) && !document.hidden;
+  if (!seen[id] || reading) {
+    const latest = rows.reduce((last, row) => (row.made > last ? row.made : last), seen[id] ?? '2000');
+    try { localStorage.setItem(SEEN, JSON.stringify({ ...seen, [id]: latest })); } catch { /* 저장하지 못하면 다음에 다시 표시됩니다. */ }
+    seen[id] = latest;
+  }
+  const count = rows.filter(row => row.made > seen[id]).length;
+  if (count) tab.dataset.n = count > 99 ? '99+' : count; else delete tab.dataset.n;
+  tab.href = count ? '#memo/group' : '#memo';
+  tab.setAttribute('aria-label', count ? `메모, 새 소식 ${count}개` : '메모');
+}
+
 async function loadPosts(sent) {
   const target = group()?.id;
   if (!target) return;
@@ -257,6 +279,7 @@ async function loadPosts(sent) {
     ({ posts, news } = next);
     postsOf = target;
     problem = '';
+    countNew();
     // 글이나 댓글을 쓰는 중에는 다시 그리지 않습니다.
     const box = root.querySelector('.reply .input');
     const busy = root.querySelector('.writer') || (box && !sent && (box.value || box === document.activeElement));
@@ -277,11 +300,13 @@ async function refresh(first) {
 }
 
 /* 지도에서 후기나 게시물의 공유 단추를 눌렀을 때 */
-const plainText = item => [item.title, item.text, item.from && `(${item.from})`].filter(Boolean).join('\n');
+const plainText = item => (item.kind ? [item.title, item.text, item.from && `(${item.from})`] : [window.app.place(item.id)?.k, window.app.place(item.id)?.j, window.app.place(item.id)?.a]).filter(Boolean).join('\n');
+const mapUrl = item => { const place = window.app.place(item.id); return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.j} ${place.a || place.g.join(',')}`)}`; };
 function openShare(item) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   const dialog = openSheet();
   const alert = alertLine();
+  const url = item.kind ? item.url : mapUrl(item);
   const row = (name, title, sub, onClick) => {
     const node = button('share-row', '', onClick);
     node.append(icon(name), el('span', '', el('b', '', title), sub && el('small', '', sub)));
@@ -304,15 +329,15 @@ function openShare(item) {
         showToast('메모에 추가했어요', link('', `#memo/note/${note.id}`, '메모 보기'));
       })))));
   } else rows.push(row('group', '로그인하고 그룹에 올리기', '', () => { dialog.close(); go('#group'); }));
-  if (navigator.share) rows.push(row('share', '다른 앱으로 보내기', '카카오톡, 문자', () => navigator.share({ text: plainText(item), url: item.url ?? location.origin }).then(() => dialog.close(), () => {})));
-  else if (navigator.clipboard) rows.push(row('share', '내용 복사', '', async () => { await navigator.clipboard.writeText([plainText(item), item.url].filter(Boolean).join('\n')); dialog.close(); showToast('복사했어요'); }));
-  fill(dialog, '공유', () => dialog.close(), clipCard(item, true), el('div', 'share-rows', ...rows), alert);
+  if (navigator.share) rows.push(row('share', '다른 앱으로 보내기', '카카오톡, 문자', () => navigator.share({ text: plainText(item), url: url ?? location.origin }).then(() => dialog.close(), () => {})));
+  else if (navigator.clipboard) rows.push(row('share', '내용 복사', '', async () => { await navigator.clipboard.writeText([plainText(item), url].filter(Boolean).join('\n')); dialog.close(); showToast('복사했어요'); }));
+  fill(dialog, '공유', () => dialog.close(), item.kind ? clipCard(item, true) : el('div', 'clip', el('b', '', placeName(item)), el('p', 'clip-text', window.app.place(item.id).w)), el('div', 'share-rows', ...rows), alert);
 }
 
 export function start() {
   document.addEventListener('share-clip', event => openShare(event.detail));
   onMe(() => {
-    if (me.state === 'out') { notes = posts = null; news = []; }
+    if (me.state === 'out') { notes = posts = null; news = []; countNew(); }
     if (postsOf !== group()?.id) { posts = null; news = []; }
     draw();
     refresh(true);
@@ -320,11 +345,16 @@ export function start() {
   addEventListener('hashchange', () => {
     if (!route().open) return;
     draw();
+    countNew();
     root.scrollTop = 0;
     if (me.state === 'loading' || me.state === 'off') loadMe();
     refresh(true);
   });
   document.addEventListener('visibilitychange', () => refresh());
   setInterval(refresh, POLL);
+  const check = () => { if (!document.hidden && me.state === 'in' && group() && !['group', 'post', 'edit'].includes(route().open ? route().tab : '')) loadPosts(); };
+  setInterval(check, CHECK);
+  document.addEventListener('visibilitychange', check);
+  onMe(check);
   draw();
 }

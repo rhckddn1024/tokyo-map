@@ -121,6 +121,7 @@ export const savePhoto = (id, blob) => call('PUT', `photos/${id}`, blob);
 
 export const myLive = () => call('GET', 'live');
 export const setLive = groups => call('PUT', 'live', { groups });
+export const setRingMode = mode => call('PUT', 'live/ring', { mode });
 export const saveHere = here => call('PUT', 'here', here);
 export const groupLive = group => call('GET', `groups/${group}/live`);
 export const groupTrail = (group, user, date) => call('GET', `groups/${group}/trail/${user}?date=${date}`);

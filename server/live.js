@@ -1,5 +1,5 @@
 // 가족에게 보여 주는 지금 위치, 크게 울리는 알람, 하루 동안 다닌 길.
-// 표를 새로 만들지 않고 notes에 'live:사용자', 'ring:사용자', 'trail:사용자:날짜' 줄로 둡니다. 메모 목록에는 나오지 않습니다.
+// 표를 새로 만들지 않고 notes에 'live:사용자', 'ring:사용자', 'ringmode:사용자', 'trail:사용자:날짜' 줄로 둡니다. 메모 목록에는 나오지 않습니다.
 import { limit } from './auth.js';
 import { requireMember } from './groups.js';
 import { Fail, coordinate, empty, invalid, json, readBody } from './http.js';
@@ -24,7 +24,8 @@ const meters = (a, b) => {
 
 /* 지금 위치. 본인이 켠 그룹에만 보입니다. */
 export async function myLive(request, env, user) {
-  return json({ groups: (await read(env, `live:${user.id}`))?.groups ?? [] });
+  const [live, mode] = [await read(env, `live:${user.id}`), await modeOf(env, user.id)];
+  return json({ groups: live?.groups ?? [], mode });
 }
 
 export async function setLive(request, env, user) {
@@ -37,8 +38,21 @@ export async function setLive(request, env, user) {
   return empty();
 }
 
+// 알람을 받는 방법. 받는 사람이 정합니다. sound 소리, shake 진동만, off 받지 않기
+const modeOf = async (env, user) => (await read(env, `ringmode:${user}`))?.mode ?? 'sound';
+export async function setRingMode(request, env, user) {
+  const { mode } = await readBody(request);
+  if (!['sound', 'shake', 'off'].includes(mode)) throw invalid('알람 받는 방법을 다시 골라 주세요');
+  await env.DB.batch([save(env, `ringmode:${user.id}`, user.id, { mode }), ...(mode === 'off' ? [drop(env, `ring:${user.id}`)] : [])]);
+  return empty();
+}
+
 const number = (value, min, max) => (typeof value === 'number' && value >= min && value <= max ? Math.round(value) : null);
 const fresh = ring => (ring && !ring.heard && Date.now() - ring.at < RING ? { by: ring.by, name: ring.name, at: ring.at } : null);
+const ringOf = async (env, user) => {
+  const ring = fresh(await read(env, `ring:${user}`));
+  return ring && { ...ring, mode: await modeOf(env, user) };
+};
 
 // 휴대폰이 위치를 보냅니다. line은 지난번에 보낸 뒤로 지나온 점 [초, 위도, 경도]들입니다.
 export async function saveHere(request, env, user) {
@@ -53,7 +67,7 @@ export async function saveHere(request, env, user) {
     work.push(save(env, id, user.id, [...all.values()].sort((a, b) => a[0] - b[0]).slice(-MOST)));
   }
   if (work.length) await env.DB.batch(work);
-  return json({ ring: fresh(await read(env, `ring:${user.id}`)) });
+  return json({ ring: await ringOf(env, user.id) });
 }
 
 function byDay(line) {
@@ -75,8 +89,9 @@ function byDay(line) {
 export async function groupLive(request, env, user, grp) {
   await requireMember(env, user, grp);
   const { results } = await env.DB.prepare(`
-    SELECT members.user, live.body AS live, ring.body AS ring FROM members
+    SELECT members.user, live.body AS live, ring.body AS ring, ringmode.body AS mode FROM members
     JOIN notes live ON live.id = 'live:' || members.user LEFT JOIN notes ring ON ring.id = 'ring:' || members.user
+    LEFT JOIN notes ringmode ON ringmode.id = 'ringmode:' || members.user
     WHERE members.grp = ?
   `).bind(grp).all();
   const people = [];
@@ -84,7 +99,7 @@ export async function groupLive(request, env, user, grp) {
     const { groups, ...at } = JSON.parse(row.live);
     if (!groups.includes(grp)) continue;
     const ring = JSON.parse(row.ring ?? 'null');
-    people.push({ user: row.user, ...at, ring: ring && Date.now() - ring.at < 36e5 ? { by: ring.by, at: ring.at, heard: ring.heard ?? null } : null });
+    people.push({ user: row.user, ...at, mute: JSON.parse(row.mode ?? 'null')?.mode === 'off', ring: ring && Date.now() - ring.at < 36e5 ? { by: ring.by, at: ring.at, heard: ring.heard ?? null } : null });
   }
   return json({ people });
 }
@@ -96,11 +111,12 @@ export async function ringMember(request, env, user, grp, target) {
   const live = await read(env, `live:${target}`);
   const inside = await env.DB.prepare('SELECT 1 FROM members WHERE grp = ? AND user = ?').bind(grp, target).first();
   if (!inside || !live?.groups.includes(grp)) throw new Fail(409, 'off', '위치 공유를 켠 사람에게만 알람을 보낼 수 있어요');
+  if (await modeOf(env, target) === 'off') throw new Fail(409, 'mute', '알람을 받지 않게 해 둔 사람이에요');
   await save(env, `ring:${target}`, target, { by: user.id, name: user.name, at: Date.now() }).run();
   return json({ pushed: await sendPush(env, target) });
 }
 
-export const myRing = async (request, env, user) => json({ ring: fresh(await read(env, `ring:${user.id}`)) });
+export const myRing = async (request, env, user) => json({ ring: await ringOf(env, user.id) });
 
 export async function heardRing(request, env, user) {
   const ring = await read(env, `ring:${user.id}`);

@@ -129,9 +129,17 @@ public class StayTracker extends Service implements LocationListener {
         return START_STICKY;
     }
 
+    /** 알람을 끈다. 알림, 앱 화면, 음량 버튼이 모두 여기로 온다. */
+    static void hush(Context context) {
+        Alarm.stop(context);
+        try { if (needed(context)) context.startForegroundService(new Intent(context, StayTracker.class).setAction("heard")); }
+        catch (RuntimeException blocked) { /* 소리는 이미 껐다. */ }
+    }
+
     /** 확인했다고 서버에 알린다. */
     private void heard() {
         Alarm.stop(this);
+        MainActivity.tell("dispatchEvent(new Event('ring-stop'))");
         work.post(() -> { String cookie = cookie(); if (cookie != null) call("POST", "/api/ring/heard", null, cookie); });
     }
 
@@ -156,7 +164,8 @@ public class StayTracker extends Service implements LocationListener {
             JSONObject ring = answer == null ? null : new JSONObject(answer).optJSONObject("ring");
             if (ring == null || !isLive(this) || ring.getLong("at") == store(this).getLong("rung", 0)) return;
             store(this).edit().putLong("rung", ring.getLong("at")).apply();
-            Alarm.start(this, ring.getString("name"));
+            Alarm.start(this, ring.getString("name"), "shake".equals(ring.optString("mode")));
+            MainActivity.tell("dispatchEvent(new CustomEvent('ring',{detail:" + ring + "}))");
         } catch (JSONException broken) { /* 다음에 다시 확인한다. */ }
     }
 

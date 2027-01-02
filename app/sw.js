@@ -1,6 +1,6 @@
 // 앱 파일과 장소 데이터는 처음 열 때, 사진은 한 번 본 것부터 저장한다.
 // 저장 방식을 바꾸면 버전 숫자를 올린다.
-const CACHE='tokyo-map-v68';
+const CACHE='tokyo-map-v69';
 // 지도 칸(골목, 건물)과 전체 가게 목록은 크기가 커서 따로 둔다. tools/basemap.py나 shops.json을 바꿨을 때만 숫자를 올린다.
 const TILES='tokyo-tiles-1';
 // 사진은 앱을 업데이트해도 그대로 둔다. 같은 이름의 사진을 바꿨을 때만 숫자를 올린다.
@@ -41,7 +41,7 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
   const ring=await fetch('/api/ring').then(r=>r.ok?r.json():null).then(x=>x?.ring).catch(()=>null);
   const pages=await self.clients.matchAll({type:'window'});
   for(const page of pages)page.postMessage('ring');
-  await self.registration.showNotification(ring?`${ring.name}님이 찾고 있어요`:'가족이 찾고 있어요',{body:'눌러서 확인해 주세요.',tag:'ring',renotify:true,requireInteraction:true,vibrate:[600,200,600,200,600,200,600],icon:'icon-192.png',data:'#group/live'});
+  await self.registration.showNotification(ring?`${ring.name}님이 찾고 있어요`:'가족이 찾고 있어요',{body:'눌러서 확인해 주세요.',tag:'ring',renotify:true,requireInteraction:true,silent:ring?.mode==='shake'&&!('vibrate' in navigator),vibrate:[400,600,400,600,400],icon:'icon-192.png',data:'#group/live'});
 })()));
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(async list=>{if(!list[0])return self.clients.openWindow('./'+e.notification.data);const page=await list[0].focus();page.postMessage('ring')}))});
 self.addEventListener('message',e=>{if(e.data==='versions')e.ports[0].postMessage([TILES,PHOTOS])});

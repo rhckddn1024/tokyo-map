@@ -37,6 +37,8 @@ python3 -m http.server 8000 -d app
 | docs/architecture.md | 서버, DB, 배포, 화면 공통 규칙 |
 | data/booking.py, data/phones.json | 예약 페이지와 방법, 가게 전화번호 |
 | data/voice.py, data/voice_lines.py | 일본어 문장과 여성·남성 소리를 만드는 스크립트 |
+| data/spots.py | 시계에 보낼 장소 이름과 좌표(server/spots.txt)를 만드는 스크립트. daily.json이나 marts.json을 새로 만들면 실행합니다 |
+| docs/watch.md | 시계 앱과 주고받는 주소와 형식 |
 | data/build.py | 원본으로 app/places.json을 만드는 스크립트 |
 | data/courses.py | 유튜버 영상 코스를 적고 app/courses.json을 만드는 스크립트 |
 | data/tubes.py | courses.py 다음에 실행합니다. 영상에 나온 가게와 건물을 app/tubes.json으로 모아 지도의 유튜버 추천 탭에 넣는 스크립트 |

@@ -1,6 +1,7 @@
 import { checkColor, checkName, cleanCode, limit, newCode, newId } from './auth.js';
 import { Fail, empty, invalid, json, readBody } from './http.js';
 import { checkPhotos, sweep } from './photos.js';
+import { watchOf } from './watch.js';
 
 const MAX_GROUPS = 10;
 const MAX_MEMBERS = 30;
@@ -28,7 +29,7 @@ const requireOwner = async (env, user, id) => {
 };
 
 export async function me(request, env, user) {
-  const [groups, members, favs, asks] = await env.DB.batch([
+  const [groups, members, favs, asks, watch] = await env.DB.batch([
     env.DB.prepare(`
       SELECT groups.id, groups.name, groups.code, groups.owner, groups.door FROM groups JOIN members ON members.grp = groups.id
       WHERE members.user = ? ORDER BY members.joined
@@ -42,9 +43,11 @@ export async function me(request, env, user) {
       SELECT asks.grp, users.id, users.login, users.name, users.color FROM asks JOIN users ON users.id = asks.user
       WHERE asks.grp IN (SELECT grp FROM members WHERE user = ?) ORDER BY asks.at
     `).bind(user.id),
+    watchOf(env, user.id),
   ]);
   return json({
     user,
+    watch: watch.results.length > 0,
     favs: favs.results.map(row => row.place),
     groups: groups.results.map(group => ({
       ...group,

@@ -14,7 +14,7 @@ export const newCode = length =>
 export const cleanCode = value => (typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 // 비밀번호는 기기에서 PBKDF2로 60만 번 돌린 값만 받습니다. 여기서 서버 열쇠로 한 번 더 바꿔 저장합니다.
-async function seal(env, ...parts) {
+export async function seal(env, ...parts) {
   if (!env.SESSION_KEY) throw new Error('SESSION_KEY 값이 없습니다');
   const key = await crypto.subtle.importKey('raw', bytes(env.SESSION_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return toHex(await crypto.subtle.sign('HMAC', key, bytes(parts.join('\n'))));
@@ -50,7 +50,7 @@ export async function limit(env, key) {
   if (!success) throw new Fail(429, 'slow', '여러 번 시도했어요. 1분 뒤에 다시 해 주세요');
 }
 
-const ipOf = request => request.headers.get('cf-connecting-ip') ?? 'local';
+export const ipOf = request => request.headers.get('cf-connecting-ip') ?? 'local';
 
 async function startSession(env, user) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -102,7 +102,7 @@ export async function login(request, env) {
   return json({ ok: true }, 200, await startSession(env, user.id));
 }
 
-// 복구 코드로 비밀번호를 바꾸면 다른 기기는 모두 로그아웃됩니다.
+// 복구 코드로 비밀번호를 바꾸면 다른 기기는 모두 로그아웃되고 시계 연결도 끊깁니다.
 export async function recover(request, env) {
   const body = await readBody(request);
   const name = checkLogin(body.login);
@@ -115,6 +115,7 @@ export async function recover(request, env) {
     env.DB.prepare('UPDATE users SET pass = ?, recover = ? WHERE id = ?')
       .bind(await seal(env, 'pass', user.id, checkKey(body.key)), await seal(env, 'recover', user.id, recovery), user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user = ?').bind(user.id),
+    env.DB.prepare("DELETE FROM notes WHERE user = ? AND id LIKE 'watch%:%'").bind(user.id),
   ]);
   return json({ recovery }, 200, await startSession(env, user.id));
 }

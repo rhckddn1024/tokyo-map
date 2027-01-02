@@ -235,3 +235,5 @@ def main():
 
 
 main()
+import spots
+spots.main()

@@ -31,3 +31,4 @@ for i,p in enumerate(P):
     out.append(dict(id=pid,c=p['c'],k=p['k'],j=p['j'],w=p['w'],tg=tags(p),s=p['s'],n=p['n'],src=p['src'],p=p['p'],h=p['h'],kid=p['kid'],r=[list(x)+['']*(5-len(x)) if len(x)>3 else list(x) for x in p['r']],gs=p.get('gs',0),gn=p.get('gn',0),hot=p.get('hot',0),o=p['note'],a=p['a'],g=[round(la,5),round(lo,5)],l=L,v=[[u+tm(t),{'ko':'한국어','ja':'일본어','en':'영어'}[g],t,d] for u,g,t,d in p.get('v',[])],i=PH.get(p['k'],[]),f=photo(p),**({'bk':bk} if bk else {}),**({'tb':TABELOG[pid]} if pid in TABELOG else {}),**({'tel':TEL[pid]} if pid in TEL else {}),**({'ev':p['ev']} if p.get('ev') else {})))
 open('app/places.json','w').write('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out)+'\n]\n')
 print(len(out),sum(len(x['r']) for x in out),sum(len(x['l']) for x in out))
+import spots;spots.main()

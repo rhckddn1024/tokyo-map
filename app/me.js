@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { alertLine, button, closeSheet, el, face, field, fill, icon, input, openSheet, run, showToast } from './ui.js';
 
-export const me = { state: 'loading', user: null, groups: [], problem: '' };
+export const me = { state: 'loading', user: null, groups: [], watch: false, problem: '' };
 const GROUP = 'stay-group';
 const listeners = new Set();
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -21,7 +21,7 @@ export const person = id => group()?.members.find(member => member.id === id) ??
 export async function loadMe() {
   try {
     const next = await api.getMe();
-    Object.assign(me, { state: 'in', user: next.user, groups: next.groups, problem: '' });
+    Object.assign(me, { state: 'in', user: next.user, groups: next.groups, watch: next.watch === true, problem: '' });
     if (!api.offlineSince()) syncFavs(next.favs);
   } catch (error) {
     if (error.status === 401) signedOut();
@@ -42,7 +42,7 @@ export async function checkGroups() {
 }
 
 export function signedOut() {
-  Object.assign(me, { state: 'out', user: null, groups: [], problem: '' });
+  Object.assign(me, { state: 'out', user: null, groups: [], watch: false, problem: '' });
   write('stay-synced', null);
   api.clearSaved();
 }

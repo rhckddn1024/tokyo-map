@@ -564,3 +564,61 @@ test('일정 사진은 그룹 사람만 보고, 각자 자기 사진만 바꾼�
   assert.deepEqual((await plan()).shots[event.id], [{ id: other, user: bob.id }]);
   assert.equal(await see(bob, mine), 404);
 });
+
+test('시계는 한 번 쓰는 코드로 연결하고, 시계 열쇠로는 시계용 주소만 읽는다', async () => {
+  const kim = await person('kim');
+  const team = (await call('POST', 'groups', { name: '시계' }, kim.cookie)).body.id;
+  const watch = (token, path = 'watch', method = 'GET') => fetch(`${base}/api/${path}`, { method, headers: { authorization: `Bearer ${token}` } });
+  const link = async (code, from = '10.9.0.1') => {
+    const response = await fetch(`${base}/api/watch/link`, { method: 'POST', headers: { 'cf-connecting-ip': from }, body: JSON.stringify({ code }) });
+    return { status: response.status, body: await response.json() };
+  };
+  const home = { lat: 35.1, lng: 139.1 };
+  assert.equal((await call('POST', 'watch/code', { home })).status, 401);
+  assert.equal((await call('POST', 'watch/code', {}, kim.cookie)).status, 400);
+  assert.equal((await call('PUT', 'watch/goal', { name: '우동 신', ...home }, kim.cookie)).body.error, 'unlinked');
+  const { code } = (await call('POST', 'watch/code', { home }, kim.cookie)).body;
+  assert.match(code, /^\d{8}$/);
+  assert.equal((await link('12')).body.error, 'invalid');
+  assert.deepEqual([(await link(code === '00000000' ? '00000001' : '00000000')).status], [404]);
+  const linked = await link(`${code.slice(0, 4)} ${code.slice(4)}`);
+  assert.equal(linked.status, 201);
+  assert.equal((await link(code)).body.error, 'code');
+  assert.equal((await call('GET', 'me', null, kim.cookie)).body.watch, true);
+
+  const { token } = linked.body;
+  for (const [method, path] of [['GET', 'me'], ['GET', 'notes'], ['DELETE', 'watch/link'], ['PUT', 'watch/goal'], ['GET', `groups/${team}/plan`]]) assert.equal((await watch(token, path, method)).status, 401, path);
+  assert.equal((await fetch(`${base}/api/watch`, { headers: { cookie: kim.cookie } })).status, 401);
+
+  await call('PATCH', 'favs', { add: ['p001', 'p999999'] }, kim.cookie);
+  for (const changes of [{ start: '18:00', title: '직접 적은 일정', place: null }, { start: null, title: '지도에서 고른 곳', place: null, lat: 35.7, lng: 139.7 }, { title: '점심' }]) await call('POST', `groups/${team}/events`, draft(changes), kim.cookie);
+  assert.equal((await call('PUT', 'watch/goal', { name: '우동 신', lat: 35.68648, lng: 139.697 }, kim.cookie)).status, 204);
+  assert.equal((await call('PUT', 'watch/home', { lat: 35.2, lng: 139.2 }, kim.cookie)).status, 204);
+  const seen = await (await watch(token, 'watch?date=2027-01-10')).json();
+  const udon = [35.68648, 139.697];
+  assert.ok(Math.abs(seen.goal.sent - Date.now()) < 6e4);
+  delete seen.goal.sent;
+  assert.deepEqual(seen, {
+    date: '2027-01-10', home: [35.2, 139.2], goal: { name: '우동 신', at: udon },
+    plan: [{ name: '점심', at: udon, start: '11:30' }, { name: '직접 적은 일정', at: null, start: '18:00' }, { name: '지도에서 고른 곳', at: [35.7, 139.7], start: null }],
+    favs: [['p001', '우동 신', udon, 'food']],
+  });
+  assert.equal((await (await watch(token)).json()).date, new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10));
+  assert.deepEqual((await call('GET', 'notes', null, kim.cookie)).body.notes, []);
+
+  assert.equal((await call('DELETE', 'watch/link', null, kim.cookie)).status, 204);
+  const cut = await watch(token);
+  assert.deepEqual([cut.status, (await cut.json()).error], [401, 'unlinked']);
+  assert.equal((await call('PUT', 'watch/home', home, kim.cookie)).status, 409);
+
+  const late = (await call('POST', 'watch/code', { home }, kim.cookie)).body.code;
+  await promisify(execFile)(WRANGLER, ['d1', 'execute', 'tokyo-map', '--local', '--persist-to', dir, '--command', "UPDATE notes SET at = '2026-01-01' WHERE id LIKE 'watchcode:%'"], { env });
+  const expired = await link(late, '10.9.0.2');
+  assert.deepEqual([expired.status, expired.body.error], [410, 'expired']);
+
+  // 비밀번호를 바꾸면 시계 연결도 끊깁니다.
+  const again = (await link((await call('POST', 'watch/code', { home }, kim.cookie)).body.code, '10.9.0.3')).body.token;
+  assert.equal((await watch(again)).status, 200);
+  assert.equal((await call('POST', 'recover', { login: kim.login, code: kim.recovery, key: key('new') })).status, 200);
+  assert.equal((await watch(again)).status, 401);
+});

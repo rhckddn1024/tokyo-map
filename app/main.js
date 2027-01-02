@@ -9,6 +9,7 @@ import { start as startPlan } from './plan.js';
 import { start as startTrip } from './trip.js';
 import { start as startSwipe } from './swipe.js';
 import { start as startReview } from './review.js';
+import { start as startWatch } from './watch.js';
 import { showToast } from './ui.js';
 
 document.addEventListener('say', event => showToast(event.detail));
@@ -23,6 +24,7 @@ function start() {
   startReview();
   startSwipe();
   startAdd();
+  startWatch();
   loadMe();
 }
 

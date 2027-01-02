@@ -9,9 +9,12 @@ import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost,
 import { getPhoto, savePhoto } from './photos.js';
 import { deleteReview, listReviews, saveReview } from './reviews.js';
 import { translatePhoto } from './translate.js';
+import { dropWatch, linkWatch, myWatch, readWatch, saveGoal, saveHome, watchCode } from './watch.js';
 import { deleteVisit, deleteVisits, editVisit, groupVisits, listVisits, saveVisit } from './visits.js';
 
-const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover, 'GET /api/wanted': openWanted };
+const OPEN = { 'POST /api/signup': signup, 'POST /api/login': login, 'POST /api/recover': recover, 'GET /api/wanted': openWanted,
+  // 시계는 쿠키 대신 Authorization 머리말로 확인합니다. 시계 열쇠로 열리는 주소는 GET /api/watch 하나입니다.
+  'POST /api/watch/link': linkWatch, 'GET /api/watch': readWatch };
 
 // *는 id 한 칸이고, 순서대로 함수의 마지막 값으로 들어갑니다.
 const ROUTES = Object.entries({
@@ -66,6 +69,11 @@ const ROUTES = Object.entries({
   'GET /api/reviews': listReviews,
   'PUT /api/reviews/*': saveReview,
   'DELETE /api/reviews/*': deleteReview,
+  'POST /api/watch/code': watchCode,
+  'GET /api/watch/link': myWatch,
+  'DELETE /api/watch/link': dropWatch,
+  'PUT /api/watch/goal': saveGoal,
+  'PUT /api/watch/home': saveHome,
   'GET /api/visits': listVisits,
   'DELETE /api/visits': deleteVisits,
   'PUT /api/visits/*': saveVisit,

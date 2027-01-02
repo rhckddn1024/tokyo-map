@@ -144,3 +144,9 @@ export const saveVisit = (id, visit) => call('PUT', `visits/${id}`, visit);
 export const editVisit = (id, changes) => call('PATCH', `visits/${id}`, changes);
 export const deleteVisit = id => call('DELETE', `visits/${id}`);
 export const deleteVisits = () => call('DELETE', 'visits');
+
+export const watchCode = home => call('POST', 'watch/code', { home });
+export const watchLinked = () => call('GET', 'watch/link');
+export const dropWatch = () => call('DELETE', 'watch/link');
+export const sendGoal = goal => call('PUT', 'watch/goal', goal);
+export const sendHome = home => call('PUT', 'watch/home', home);

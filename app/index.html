@@ -928,7 +928,7 @@ function open(p){
   const dl=el('dl','facts'),row=(k,v)=>{if(v)dl.append(el('dt','',k),el('dd','',v))};
   const ours=el('section','ours');
   row(mine?'내 위치에서':'숙소에서',p.min<=45?`걸어서 약 ${p.min}분`:`약 ${(p.d/1000).toFixed(1)}km`);row(/^(food|cafe|shop|conv|mart|drug)$/.test(p.c)?'영업시간':'이용 시간',p.h||(isStore(p.c)||said[p.id]&&/^(food|cafe|shop)$/.test(p.c)?'구글 지도에서 확인하세요':''));row(/^(food|cafe|shop)$/.test(p.c)?'가격':'요금',p.p);
-  if(p.tel){const t=el('a','',p.tel);t.href='tel:+81'+p.tel.replace(/\D/g,'').slice(1);row('전화',t)}
+  if(p.tel){const t=el('a','',p.tel);t.href='tel:+81'+p.tel.replace(/\D/g,'').slice(1);row('전화',' ');dl.lastChild.replaceChildren(t)}
   if(p.kid===1&&(p.c==='food'||p.c==='cafe'))row('어린이','동반 가능');
   {const r=rideTo(p);if(r)dl.querySelector('dd').append(el('br'),el('span','',`전철로 약 ${r.min}분`))}
   {const w=wonText(p.p);if(w)dl.querySelectorAll('dt').forEach(t=>{if(/^(가격|요금)$/.test(t.textContent)){const b=el('button','won',w);b.type='button';b.setAttribute('aria-label',w+', 환율 계산 열기');b.onclick=()=>openWon(/(\d[\d,]*)(?:엔|~)/.exec(p.p)[1].replace(/,/g,''));t.nextSibling.append(el('br'),b)}})}

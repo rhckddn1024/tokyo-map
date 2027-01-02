@@ -2,7 +2,7 @@ import { login, logout, recover, requireUser, signup } from './auth.js';
 import { addEvent, editEvent, listPlan, saveShots } from './events.js';
 import { acceptAsk, addGroup, askGroup, deleteMe, dropAsk, editFavs, editGroup, editMe, editShare, groupFavs, joinGroup, listGroups, me, removeMember } from './groups.js';
 import { Fail, json } from './http.js';
-import { groupLive, groupTrail, heardRing, myLive, myRing, ringMember, saveHere, setLive } from './live.js';
+import { groupLive, groupTrail, heardRing, myLive, myRing, ringMember, saveHere, setLive, setRingMode } from './live.js';
 import { openLink } from './link.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import { addComment, deleteComment, deleteNote, deletePost, checkPost, votePost, likePost, listNotes, groupCourses, groupWanted, listPosts, openWanted, saveNote, savePost } from './notes.js';
@@ -55,6 +55,7 @@ const ROUTES = Object.entries({
   'GET /api/photos/*': getPhoto,
   'GET /api/live': myLive,
   'PUT /api/live': setLive,
+  'PUT /api/live/ring': setRingMode,
   'PUT /api/here': saveHere,
   'GET /api/groups/*/live': groupLive,
   'GET /api/groups/*/trail/*': groupTrail,

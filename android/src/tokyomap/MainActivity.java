@@ -69,6 +69,15 @@ public class MainActivity extends Activity {
         // 휴대폰을 껐다 켰거나 시스템이 멈춘 뒤에는 앱을 열 때 이어서 기록한다.
         if (StayTracker.needed(this) && StayTracker.allowed(this)) startForegroundService(new Intent(this, StayTracker.class));
         answered(getIntent());
+        open = new java.lang.ref.WeakReference<>(this);
+    }
+
+    private static java.lang.ref.WeakReference<MainActivity> open;
+
+    /** 앱이 열려 있으면 화면에도 알람을 띄우거나 내린다. */
+    static void tell(String script) {
+        MainActivity page = open == null ? null : open.get();
+        if (page != null && !page.isDestroyed()) page.runOnUiThread(() -> page.web.evaluateJavascript(script, null));
     }
 
     /** 가족 알람을 눌러서 열었으면 소리를 끄고 확인했다고 알린다. */
@@ -147,7 +156,7 @@ public class MainActivity extends Activity {
             }));
         }
         /** 이 앱의 버전. app/live.js가 새 버전이 나왔는지 볼 때 쓴다. */
-        @JavascriptInterface public int version() { return 4; }
+        @JavascriptInterface public int version() { return 5; }
         /** 앱에 들어 있는 파일인지. 있으면 미리 받을 필요가 없다. */
         @JavascriptInterface public boolean has(String path) { return Pack.has(MainActivity.this, "/" + path); }
         @JavascriptInterface public void pack(String tiles, String photos) { Pack.tell(MainActivity.this, tiles, photos); }
@@ -158,7 +167,9 @@ public class MainActivity extends Activity {
             }));
         }
         @JavascriptInterface public void live(boolean on) { runOnUiThread(() -> { if (!on || StayTracker.allowed(MainActivity.this)) StayTracker.setLive(MainActivity.this, on); }); }
-        @JavascriptInterface public void testRing() { Alarm.start(MainActivity.this, null); }
+        /** 앱 화면에서 알람을 껐을 때 */
+        @JavascriptInterface public void hushRing() { runOnUiThread(() -> StayTracker.hush(MainActivity.this)); }
+        @JavascriptInterface public void testRing() { Alarm.start(MainActivity.this, null, false); }
         @JavascriptInterface public void speak(String text) { runOnUiThread(() -> say(text)); }
         @JavascriptInterface public void stop() { runOnUiThread(() -> StayTracker.turnOff(MainActivity.this)); }
         @JavascriptInterface public void places(String json) { StayTracker.store(MainActivity.this).edit().putString("places", json).apply(); }

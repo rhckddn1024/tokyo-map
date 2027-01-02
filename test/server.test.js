@@ -489,6 +489,17 @@ test('지금 위치는 켠 그룹에만 보이고, 끄면 바로 지워진다', 
   assert.equal((await call('GET', 'ring', null, bob.cookie)).body.ring, null);
   assert.ok((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people[0].ring.heard);
 
+  // 알람을 받는 방법은 받는 사람이 정합니다.
+  assert.equal((await call('PUT', 'live/ring', { mode: 'loud' }, bob.cookie)).status, 400);
+  await call('PUT', 'live/ring', { mode: 'shake' }, bob.cookie);
+  await call('POST', `groups/${grp}/ring/${bob.id}`, null, ann.cookie);
+  assert.equal((await call('GET', 'ring', null, bob.cookie)).body.ring.mode, 'shake');
+  await call('PUT', 'live/ring', { mode: 'off' }, bob.cookie);
+  assert.equal((await call('GET', 'ring', null, bob.cookie)).body.ring, null);
+  assert.equal((await call('POST', `groups/${grp}/ring/${bob.id}`, null, ann.cookie)).body.error, 'mute');
+  assert.equal((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people[0].mute, true);
+  assert.equal((await call('GET', 'live', null, bob.cookie)).body.mode, 'off');
+
   await call('PUT', 'live', { groups: [] }, bob.cookie);
   assert.deepEqual((await call('GET', `groups/${grp}/live`, null, ann.cookie)).body.people, []);
   assert.ok((await call('GET', 'notes', null, bob.cookie)).body.notes.every(note => !note.id.includes(':')));

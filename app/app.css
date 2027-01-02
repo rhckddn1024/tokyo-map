@@ -602,3 +602,4 @@ body[data-offline] .page::before{content:"인터넷이 끊겼어요. 마지막�
 .book-two{display:flex;gap:8px;margin-top:10px}.book-two .btn{flex:1;min-width:0;gap:6px;padding:0 10px;white-space:nowrap}
 .voice-bar{margin:0}#talk-voice:not(:empty){margin:12px 0 4px}
 .wanted-found .spots{margin:0!important}.wanted-found .wanted-title{margin:4px 0 2px}.wanted-found:empty{display:none}
+.watch-code{font-size:34px;letter-spacing:.1em}.watch-code.over{opacity:.35}.watch-send{margin-top:10px;gap:8px}

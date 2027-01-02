@@ -1,6 +1,7 @@
 import { addEvent, editEvent, getPlan, groupFavs, keepShots, keptShot, offlineSince, photoUrl, saveShots } from './api.js';
 import { attachBox } from './attach.js';
 import { gate, group, groupSwitch, loadMe, me, onMe, pageHead, person, signedOut } from './me.js';
+import { watchButton } from './watch.js';
 import { bookBox, openPickle } from './booking.js';
 import { SLOTS, makeCourse, walkMinutes } from './course.js';
 import { bestOrder, travel, walkThrough } from './route.js';
@@ -319,7 +320,8 @@ function drawEvent(event, clash) {
   edit.setAttribute('aria-label', `${event.title} 수정`);
   edit.append(icon('pen'));
   const shots = drawShots(event);
-  return el('li', `${clash ? 'clash' : ''}${shots ? ' with-shots' : ''}`.trim(), row, edit, shots);
+  const send = located(event) && watchButton('sq', { name: event.title, ...pointOf(event) });
+  return el('li', `${clash ? 'clash' : ''}${shots ? ' with-shots' : ''}`.trim(), row, send, edit, shots);
 }
 
 const located = event => Boolean(event.place ? window.app.place(event.place) : event.lat !== null && event.lat !== undefined);

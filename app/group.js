@@ -1,3 +1,4 @@
+import { watchPart } from './watch.js';
 import * as api from './api.js';
 import { choosePhotos, shrink } from './attach.js';
 import { checkGroups, colorPicker, gate, group, groupSwitch, leave, loadMe, me, onMe, openGroupForm, openGroupList, pageHead, signedOut } from './me.js';
@@ -334,6 +335,7 @@ function drawProfile() {
       visits = null;
       lines = {};
     })),
+    ...watchPart(),
     ...drawSave(),
     el('h2', 'part', '계정'),
     button('text', '로그아웃', () => stopLive().then(leave).catch(error => showToast(error.message))),

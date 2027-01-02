@@ -359,6 +359,7 @@ p.by-us{margin:0 0 10px;font-size:15px}.by-us{display:flex!important;align-items
 <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
 <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-watch" viewBox="0 0 24 24"><rect x="6" y="6.500" width="12" height="11" rx="3"/><path d="M8.500 6.500L9 3h6l.5 3.500M8.500 17.500L9 21h6l.5-3.500M12 9.500V12l1.800 1"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M8.500 12l2.500 2.500 4.500-5"/></symbol>
 <symbol id="i-here" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/><circle cx="12" cy="12" r="1.500"/></symbol>
 <symbol id="i-won" viewBox="0 0 24 24"><path d="M6 4.500l6 8 6-8M12 12.500V20M7.500 13h9M7.500 16.500h9"/></symbol>
@@ -1121,7 +1122,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!location.hash&&!$('big').op
 
 /* 숙소 위치 맞추기 */
 const aim=on=>{$('aim').hidden=!on;document.body.classList.toggle('aiming',on);$('sheet').hidden=$('top').hidden=$('ctl').hidden=on;if(on){hm.remove();map.setView(home,18,{animate:false})}else{hm.addTo(map);place()}};
-const setHome=g=>{home=g;pins.keep=[g];hm.setLatLng(g);dist();aim(false);snap('half');apply();focus(g,16)};
+const setHome=g=>{home=g;pins.keep=[g];hm.setLatLng(g);dist();aim(false);snap('half');apply();focus(g,16);document.dispatchEvent(new CustomEvent('home-change'))};
 /* 주소를 바꿀 때 기기 사이에서 직접 옮기는 파일 */
 const backup=$('backup'), note=$('backup-note'), picker=$('backup-file');
 let pending=null;

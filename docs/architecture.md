@@ -33,6 +33,7 @@ app/
   add.js  links.js    다른 앱에서 공유받기, 구글 지도 저장 목록 가져오기
   trip.js             여행 코스 만들기와 보기. courses.json은 유튜버 영상에 나온 코스
   tubes.json          유튜버 영상에 나온 가게와 건물(data/tubes.py). places는 places.json과 합쳐 쓰고, 번호는 p900001부터
+  watch.js            어메이즈핏 시계 연결, 시계로 보내기. 시계와 주고받는 형식은 docs/watch.md
   course.js           동네를 고르면 하루 코스를 짜는 계산
   memo.js             내 메모, 그룹 글과 댓글
   attach.js           사진 줄이기, 메모와 글에 붙이는 사진, 장소, 후기, 게시물
@@ -45,7 +46,7 @@ app/
   track.js  stay.js   위치 기록, 머문 곳을 가려내는 계산
   app.css  plan.css   공통 모양, 캘린더 모양
   sw.js               오프라인 저장
-server/               index(주소), auth(계정), groups, events, notes, photos, visits, live(가족 위치, 알람, 지나온 길), push(웹 알림), http(응답 형식)
+server/               index(주소), auth(계정), groups, events, notes, photos, visits, live(가족 위치, 알람, 지나온 길), watch(시계), spots.txt(시계에 보낼 장소 이름과 좌표. data/spots.py로 만듭니다), push(웹 알림), http(응답 형식)
 migrations/           DB 표를 바꾸는 SQL. 번호 순서로 실행됩니다
 test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm test)
 ```
@@ -92,6 +93,8 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 | `GET groups/:id/trail/:user?date=` | 그날 지나온 길 `[초, 위도, 경도]` |
 | `POST groups/:id/ring/:user`, `GET ring`, `POST ring/heard` | 알람 보내기, 나에게 온 알람, 확인 |
 | `GET link?url=` | 구글 지도 짧은 주소가 가리키는 긴 주소. 구글 주소만 따라갑니다 |
+| `POST watch/code` `{home}`, `GET·DELETE watch/link`, `PUT watch/goal`, `PUT watch/home` | 시계 연결 코드 받기, 연결 확인과 끊기, 시계로 목적지 보내기, 숙소 위치 |
+| `POST watch/link` `{code}`, `GET watch` | 시계가 쓰는 주소. 로그인 쿠키를 보지 않습니다 |
 | `GET·PUT·DELETE push` | 웹 알림 열쇠, 이 기기에서 알림 받기와 끄기 |
 
 실패하면 `{error, message}`로 답하고, `message`는 화면에 그대로 보여 주는 해요체 문장입니다.
@@ -120,6 +123,13 @@ test/                 서버, 머문 곳 계산, 영업시간 테스트 (npm tes
 - 표를 새로 만들지 않고 `notes`에 `live:사용자`, `ring:사용자`, `trail:사용자:날짜`, `push:사용자`라는 id로 둡니다. id에 `:`가 들어 있는 줄은 메모 목록과 메모 삭제에서 뺍니다.
 - 알람은 위치를 켠 같은 그룹 사람에게만 보낼 수 있고 10분이 지나면 사라집니다. 안드로이드 앱은 30초마다 확인해서 알람 소리로 울리므로 무음이어도 들립니다. 방해 금지에서 알람까지 막아 두면 들리지 않습니다.
 - 아이폰과 브라우저는 웹 알림으로 받습니다. 알림에는 내용을 담지 않고 서비스 워커가 `GET ring`으로 읽습니다. 알림 열쇠는 `SESSION_KEY`에서 만들어 쓰므로 `SESSION_KEY`를 바꾸면 알림도 다시 켜야 합니다. 아이폰의 무음을 뚫고 소리를 내는 방법은 웹에 없습니다.
+
+## 시계
+
+- 시계 열쇠로는 `GET watch`만 읽습니다. 다른 주소는 로그인 쿠키만 확인하므로 시계 열쇠로 열리지 않습니다. 형식은 `docs/watch.md`에 있습니다.
+- 표를 새로 만들지 않고 `notes`에 `watch:사용자`, `watchcode:값`, `watchkey:값`으로 둡니다. 코드와 열쇠는 계산한 값만 저장합니다.
+- 숙소 위치는 기기에만 있습니다. 시계를 연결한 사람 것만 서버에 저장하고 연결을 끊으면 지웁니다.
+- 시계 앱이 `app/walk/`와 `app/places.json`을 그대로 읽습니다. 두 자료의 형식을 바꾸려면 시계 앱도 같이 고쳐야 합니다.
 
 ## 주의 구역
 

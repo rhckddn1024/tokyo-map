@@ -93,6 +93,7 @@ WEB = {
     'p739': ('https://reserve.pokemon-cafe.jp/', '포켓몬 카페 예약이에요. 작년에는 전달 1일 오후 6시에 한 달치가 열렸어요'),
     'p744': ('https://ohkiya.com/reservation.html', '신주쿠 교엔점 예약 요청이에요. 가게에서 답장이 와야 예약이 확정돼요'),
     'p749': ('https://d-dpartment.com/pages/dfesta-the-origin-tickets-en', '해외에 사는 사람을 위한 영어 예매 페이지예요'),
+    'p775': ('https://autoreserve.com/en/restaurants/gpFftvaqBC63qGaz3w7M', '날짜와 시각을 고르면 돼요. 취소 수수료는 예약하기 전에 확인하세요'),
     'p900028': ('https://www.kinkasushibarizakaya.com/jp/reservation', ''),
     'p900036': ('https://ticket.ntj.jac.go.jp/', '공연 표를 사요'),
     'p900094': ('https://www.asoview.com/channel/ticket/2MFST5n2F7/ticket0000059515/', '입장권을 영어로 미리 살 수 있어요'),
